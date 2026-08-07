@@ -1,0 +1,316 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { produtoService } from '../../services/produtoService';
+import { Produto, ProdutoPayload } from '../../types/produto';
+import { formatMoney, toNumber } from '../../utils/formatters';
+import { ProdutoFormModal } from './ProdutoFormModal';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { Badge } from '../../components/ui/Badge';
+import { Card } from '../../components/ui/Card';
+import { Modal } from '../../components/ui/Modal';
+import {
+  Package,
+  Plus,
+  Search,
+  Edit2,
+  Trash2,
+  AlertTriangle,
+  ArrowDownUp,
+  RefreshCw,
+} from 'lucide-react';
+
+export const ProdutosPage: React.FC = () => {
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedProduto, setSelectedProduto] = useState<Produto | null>(null);
+
+  // Movimentação modal
+  const [isMovModalOpen, setIsMovModalOpen] = useState(false);
+  const [movProduto, setMovProduto] = useState<Produto | null>(null);
+  const [movTipo, setMovTipo] = useState<'entrada' | 'saida'>('entrada');
+  const [movQtd, setMovQtd] = useState(1);
+  const [movMotivo, setMovMotivo] = useState('');
+
+  // Queries
+  const { data: produtos = [], isLoading, refetch } = useQuery({
+    queryKey: ['produtos'],
+    queryFn: () => produtoService.listar(),
+  });
+
+  // Mutations
+  const createMutation = useMutation({
+    mutationFn: (payload: ProdutoPayload) => produtoService.criar(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['produtos'] }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: ProdutoPayload }) =>
+      produtoService.atualizar(id, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['produtos'] }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => produtoService.deletar(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['produtos'] }),
+  });
+
+  const movMutation = useMutation({
+    mutationFn: produtoService.registrarMovimentacao,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      setIsMovModalOpen(false);
+      setMovMotivo('');
+    },
+  });
+
+  const filteredProdutos = produtos.filter(
+    (p) =>
+      p.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.codigo_barras && p.codigo_barras.includes(searchTerm))
+  );
+
+  const handleSaveProduto = async (payload: ProdutoPayload) => {
+    if (selectedProduto) {
+      await updateMutation.mutateAsync({ id: selectedProduto.id, payload });
+    } else {
+      await createMutation.mutateAsync(payload);
+    }
+  };
+
+  const handleOpenEdit = (produto: Produto) => {
+    setSelectedProduto(produto);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenCreate = () => {
+    setSelectedProduto(null);
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = async (id: number) => {
+    if (confirm('Tem certeza que deseja excluir este produto do catálogo?')) {
+      await deleteMutation.mutateAsync(id);
+    }
+  };
+
+  const handleOpenMov = (produto: Produto) => {
+    setMovProduto(produto);
+    setMovQtd(1);
+    setMovTipo('entrada');
+    setIsMovModalOpen(true);
+  };
+
+  const handleSaveMovimentacao = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!movProduto) return;
+    await movMutation.mutateAsync({
+      produto_id: movProduto.id,
+      tipo_movimentacao: movTipo,
+      quantidade: Number(movQtd),
+      preco_unitario: movTipo === 'entrada' ? movProduto.preco_custo : movProduto.preco_venda,
+      motivo: movMotivo || (movTipo === 'entrada' ? 'Ajuste manual de estoque' : 'Saída manual'),
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
+            <Package className="w-7 h-7 text-[#002B5B]" />
+            Catálogo de Produtos & Estoque
+          </h1>
+          <p className="text-sm text-[#5E6878] mt-1">
+            Gerencie precificação, inventário e movimentações em tempo real.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="md" onClick={() => refetch()}>
+            <RefreshCw className="w-4 h-4" />
+          </Button>
+          <Button variant="primary" size="md" leftIcon={<Plus className="w-4 h-4" />} onClick={handleOpenCreate}>
+            Novo Produto
+          </Button>
+        </div>
+      </div>
+
+      {/* Filter / Search Bar */}
+      <Card padding="sm" className="flex items-center gap-4">
+        <div className="flex-1">
+          <Input
+            placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
+            leftIcon={<Search className="w-4 h-4" />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      </Card>
+
+      {/* Product List Table */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+                <th className="py-3.5 px-4">SKU / Produto</th>
+                <th className="py-3.5 px-4">Preço Custo</th>
+                <th className="py-3.5 px-4">Preço Venda</th>
+                <th className="py-3.5 px-4">Estoque Atual</th>
+                <th className="py-3.5 px-4">Status Estoque</th>
+                <th className="py-3.5 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#002B5B]/8 bg-white">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-[#5E6878]">
+                    Carregando produtos...
+                  </td>
+                </tr>
+              ) : filteredProdutos.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-[#5E6878]">
+                    {searchTerm ? 'Nenhum produto localizado para esta busca.' : 'Nenhum produto cadastrado ainda.'}
+                  </td>
+                </tr>
+              ) : (
+                filteredProdutos.map((produto) => {
+                  const saldo = produto.estoque_atual ?? 0;
+                  const isCritico = saldo <= produto.estoque_minimo;
+
+                  return (
+                    <tr key={produto.id} className="hover:bg-[#F4F7FA] transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-[#002B5B]">{produto.nome}</span>
+                          <span className="text-xs text-[#5E6878] mono">{produto.sku}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 num-tabular font-medium text-[#5E6878]">
+                        R$ {formatMoney(produto.preco_custo)}
+                      </td>
+                      <td className="py-3.5 px-4 num-tabular font-bold text-[#002B5B]">
+                        R$ {formatMoney(produto.preco_venda)}
+                      </td>
+                      <td className="py-3.5 px-4 num-tabular font-semibold">
+                        {saldo} {produto.unidade_medida}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {isCritico ? (
+                          <Badge variant="danger" className="gap-1">
+                            <AlertTriangle className="w-3 h-3" /> Mínimo: {produto.estoque_minimo}
+                          </Badge>
+                        ) : (
+                          <Badge variant="success">Normal ({saldo})</Badge>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => handleOpenMov(produto)}
+                            title="Movimentar Estoque"
+                            className="p-1.5 text-[#427D9D] hover:bg-[#ECF3F6] rounded-lg transition-colors"
+                          >
+                            <ArrowDownUp className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleOpenEdit(produto)}
+                            title="Editar Produto"
+                            className="p-1.5 text-[#002B5B] hover:bg-[#002B5B]/5 rounded-lg transition-colors"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(produto.id)}
+                            title="Excluir Produto"
+                            className="p-1.5 text-[#C63B3B] hover:bg-[#FBE6E6] rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Modal Form Criar/Editar */}
+      <ProdutoFormModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSaveProduto}
+        produtoInicial={selectedProduto}
+        isLoading={createMutation.isPending || updateMutation.isPending}
+      />
+
+      {/* Modal Movimentação de Estoque */}
+      <Modal
+        isOpen={isMovModalOpen}
+        onClose={() => setIsMovModalOpen(false)}
+        title={`Movimentar Estoque: ${movProduto?.nome}`}
+        description="Registre entradas (compra) ou saídas manuais diretamente no inventário."
+      >
+        <form onSubmit={handleSaveMovimentacao} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setMovTipo('entrada')}
+              className={`p-3 rounded-xl border text-center font-bold text-sm transition-all ${
+                movTipo === 'entrada'
+                  ? 'bg-[#E4F4EC] border-[#2F9E6D] text-[#2F9E6D]'
+                  : 'border-[#002B5B]/14 text-[#5E6878]'
+              }`}
+            >
+              + Entrada (Compra)
+            </button>
+            <button
+              type="button"
+              onClick={() => setMovTipo('saida')}
+              className={`p-3 rounded-xl border text-center font-bold text-sm transition-all ${
+                movTipo === 'saida'
+                  ? 'bg-[#FBE6E6] border-[#C63B3B] text-[#C63B3B]'
+                  : 'border-[#002B5B]/14 text-[#5E6878]'
+              }`}
+            >
+              - Saída (Ajuste)
+            </button>
+          </div>
+
+          <Input
+            label="Quantidade *"
+            type="number"
+            min="1"
+            value={movQtd}
+            onChange={(e) => setMovQtd(Number(e.target.value))}
+            required
+          />
+
+          <Input
+            label="Motivo / Observação"
+            placeholder="Ex: Compra de lote reposição ou avaria"
+            value={movMotivo}
+            onChange={(e) => setMovMotivo(e.target.value)}
+          />
+
+          <div className="flex justify-end gap-2 pt-4">
+            <Button type="button" variant="ghost" onClick={() => setIsMovModalOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" isLoading={movMutation.isPending}>
+              Registrar Movimentação
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};

@@ -1,0 +1,431 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { Modal } from '../../components/ui/Modal';
+import { Input } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Select';
+import { Button } from '../../components/ui/Button';
+import { Badge } from '../../components/ui/Badge';
+import { produtoService } from '../../services/produtoService';
+import { pessoaService } from '../../services/pessoaService';
+import { financeiroService } from '../../services/financeiroService';
+import { vendaService } from '../../services/vendaService';
+import { VendaPayload, ItemVendaPayload, PagamentoVendaPayload } from '../../types/venda';
+import { formatMoney, toNumber } from '../../utils/formatters';
+import { ShoppingCart, Plus, Trash2, DollarSign, UserCheck, AlertCircle } from 'lucide-react';
+
+interface NovaVendaModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const [clienteId, setClienteId] = useState<number | null>(null);
+  const [descontoPerc, setDescontoPerc] = useState<number>(0);
+  const [observacoes, setObservacoes] = useState('');
+  const [itens, setItens] = useState<ItemVendaPayload[]>([]);
+  const [pagamentos, setPagamentos] = useState<PagamentoVendaPayload[]>([]);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Form selection state for new item
+  const [selectedProdId, setSelectedProdId] = useState<number | ''>('');
+  const [itemQtd, setItemQtd] = useState<number>(1);
+  const [itemPreco, setItemPreco] = useState<number>(0);
+
+  // Form selection state for new payment
+  const [selectedFormaId, setSelectedFormaId] = useState<number | ''>('');
+  const [pagamentoValor, setPagamentoValor] = useState<number>(0);
+
+  // Fetch reference data
+  const { data: produtos = [] } = useQuery({
+    queryKey: ['produtos'],
+    queryFn: () => produtoService.listar(),
+    enabled: isOpen,
+  });
+
+  const { data: pessoas = [] } = useQuery({
+    queryKey: ['pessoas'],
+    queryFn: () => pessoaService.listar(),
+    enabled: isOpen,
+  });
+
+  const { data: formasPagamento = [] } = useQuery({
+    queryKey: ['formasPagamento'],
+    queryFn: () => financeiroService.listarFormasPagamento(),
+    enabled: isOpen,
+  });
+
+  const clientes = pessoas.filter((p) => p.is_cliente || (!p.is_fornecedor && !p.is_funcionario));
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setClienteId(null);
+      setDescontoPerc(0);
+      setObservacoes('');
+      setItens([]);
+      setPagamentos([]);
+      setErrorMsg(null);
+      setSelectedProdId('');
+      setItemQtd(1);
+      setItemPreco(0);
+    }
+  }, [isOpen]);
+
+  // When a product is selected in item input, update price default
+  const handleSelectProduto = (prodIdNum: number) => {
+    setSelectedProdId(prodIdNum);
+    const p = produtos.find((item) => item.id === prodIdNum);
+    if (p) {
+      setItemPreco(toNumber(p.preco_venda));
+    }
+  };
+
+  // Add Item to sale
+  const handleAddItem = () => {
+    if (!selectedProdId) return;
+    const existingIndex = itens.findIndex((i) => i.produto_id === selectedProdId);
+    if (existingIndex >= 0) {
+      const updated = [...itens];
+      updated[existingIndex].quantidade += itemQtd;
+      setItens(updated);
+    } else {
+      setItens([
+        ...itens,
+        {
+          produto_id: Number(selectedProdId),
+          quantidade: Number(itemQtd),
+          preco_unitario: Number(itemPreco),
+        },
+      ]);
+    }
+    setSelectedProdId('');
+    setItemQtd(1);
+    setItemPreco(0);
+  };
+
+  const handleRemoveItem = (index: number) => {
+    setItens(itens.filter((_, i) => i !== index));
+  };
+
+  // Add Payment
+  const handleAddPagamento = () => {
+    if (!selectedFormaId || pagamentoValor <= 0) return;
+    setPagamentos([
+      ...pagamentos,
+      {
+        forma_pagamento_id: Number(selectedFormaId),
+        valor: Number(pagamentoValor),
+      },
+    ]);
+    setSelectedFormaId('');
+    setPagamentoValor(0);
+  };
+
+  const handleRemovePagamento = (index: number) => {
+    setPagamentos(pagamentos.filter((_, i) => i !== index));
+  };
+
+  // Calculations
+  const subtotal = itens.reduce((acc, curr) => acc + curr.quantidade * curr.preco_unitario, 0);
+  const valorDesconto = (subtotal * descontoPerc) / 100;
+  const valorLiquido = Math.max(0, subtotal - valorDesconto);
+  const totalPago = pagamentos.reduce((acc, curr) => acc + curr.valor, 0);
+  const saldoRestante = valorLiquido - totalPago;
+
+  // Auto-fill full payment if only one payment clicked
+  const handleAutoFillPayment = () => {
+    if (saldoRestante > 0 && selectedFormaId) {
+      setPagamentoValor(Number(saldoRestante.toFixed(2)));
+    }
+  };
+
+  const createVendaMutation = useMutation({
+    mutationFn: (payload: VendaPayload) => vendaService.criar(payload),
+    onSuccess: () => {
+      onSuccess();
+      onClose();
+    },
+    onError: (err: any) => {
+      const detail = err?.response?.data?.detail;
+      setErrorMsg(typeof detail === 'string' ? detail : 'Erro ao processar venda.');
+    },
+  });
+
+  const handleSubmitVenda = () => {
+    setErrorMsg(null);
+    if (itens.length === 0) {
+      setErrorMsg('Adicione pelo menos um item à venda.');
+      return;
+    }
+    if (pagamentos.length === 0) {
+      setErrorMsg('Adicione pelo menos uma forma de pagamento.');
+      return;
+    }
+
+    const payload: VendaPayload = {
+      cliente_id: clienteId ? Number(clienteId) : null,
+      percentual_desconto: Number(descontoPerc),
+      observacoes,
+      itens,
+      pagamentos,
+    };
+
+    createVendaMutation.mutate(payload);
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Nova Emissão de Venda (PDV)"
+      description="Monte o pedido com itens e parcelas de pagamento acopladas."
+      maxWidth="4xl"
+    >
+      <div className="space-y-6">
+        {errorMsg && (
+          <div className="p-3 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B] font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {/* Cliente */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Select
+            label="Cliente Cadastrado (Opcional)"
+            value={clienteId || ''}
+            onChange={(e) => setClienteId(e.target.value ? Number(e.target.value) : null)}
+            options={[
+              { label: '-- Consumidor Final (Sem cadastro) --', value: '' },
+              ...clientes.map((c) => ({ label: c.nome, value: c.id })),
+            ]}
+          />
+
+          <Input
+            label="Desconto Global (%)"
+            type="number"
+            min="0"
+            max="100"
+            value={descontoPerc}
+            onChange={(e) => setDescontoPerc(Number(e.target.value))}
+          />
+        </div>
+
+        {/* Adicionar Produto Area */}
+        <div className="bg-[#F4F7FA] p-4 rounded-xl border border-[#002B5B]/10 space-y-3">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] flex items-center gap-1.5">
+            <ShoppingCart className="w-4 h-4 text-[#427D9D]" /> Adicionar Produto ao Pedido
+          </span>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div className="sm:col-span-6">
+              <Select
+                label="Selecione o Produto"
+                value={selectedProdId}
+                onChange={(e) => handleSelectProduto(Number(e.target.value))}
+                options={[
+                  { label: '-- Escolha um produto --', value: '' },
+                  ...produtos.map((p) => ({
+                    label: `${p.nome} (${p.sku}) - Stock: ${p.estoque_atual ?? 0} - R$ ${formatMoney(p.preco_venda)}`,
+                    value: p.id,
+                  })),
+                ]}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Input
+                label="Qtd"
+                type="number"
+                min="1"
+                value={itemQtd}
+                onChange={(e) => setItemQtd(Number(e.target.value))}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Input
+                label="Preço Unit. (R$)"
+                type="number"
+                step="0.01"
+                value={itemPreco}
+                onChange={(e) => setItemPreco(Number(e.target.value))}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                className="w-full"
+                onClick={handleAddItem}
+                disabled={!selectedProdId}
+                leftIcon={<Plus className="w-4 h-4" />}
+              >
+                Incluir
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Tabela de Itens */}
+        <div className="border border-[#002B5B]/10 rounded-xl overflow-hidden">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#EDF1F6] text-[#002B5B] font-bold">
+              <tr>
+                <th className="p-3">Produto</th>
+                <th className="p-3">Qtd</th>
+                <th className="p-3">Preço Unit.</th>
+                <th className="p-3">Total</th>
+                <th className="p-3 text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#002B5B]/8">
+              {itens.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-4 text-center text-[#5E6878]">
+                    Nenhum produto adicionado ao carrinho.
+                  </td>
+                </tr>
+              ) : (
+                itens.map((item, idx) => {
+                  const p = produtos.find((prod) => prod.id === item.produto_id);
+                  const totalItem = toNumber(item.quantidade) * toNumber(item.preco_unitario);
+
+                  return (
+                    <tr key={idx} className="hover:bg-[#F4F7FA]">
+                      <td className="p-3 font-semibold text-[#002B5B]">
+                        {p?.nome || `Produto #${item.produto_id}`}
+                      </td>
+                      <td className="p-3 font-medium">{item.quantidade}</td>
+                      <td className="p-3 num-tabular">R$ {formatMoney(item.preco_unitario)}</td>
+                      <td className="p-3 num-tabular font-bold text-[#002B5B]">
+                        R$ {formatMoney(totalItem)}
+                      </td>
+                      <td className="p-3 text-right">
+                        <button
+                          onClick={() => handleRemoveItem(idx)}
+                          className="text-[#C63B3B] hover:bg-[#FBE6E6] p-1 rounded-lg"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Area Pagamentos */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+          {/* Adicionar Pagamento */}
+          <div className="bg-[#F4F7FA] p-4 rounded-xl border border-[#002B5B]/10 space-y-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] flex items-center gap-1.5">
+              <DollarSign className="w-4 h-4 text-[#2F9E6D]" /> Forma de Pagamento
+            </span>
+
+            <div className="space-y-3">
+              <Select
+                label="Selecione a Forma"
+                value={selectedFormaId}
+                onChange={(e) => {
+                  const fId = Number(e.target.value);
+                  setSelectedFormaId(fId);
+                  if (saldoRestante > 0) setPagamentoValor(Number(saldoRestante.toFixed(2)));
+                }}
+                options={[
+                  { label: '-- Selecione --', value: '' },
+                  ...formasPagamento.map((f) => ({ label: f.nome, value: f.id })),
+                ]}
+              />
+
+              <div className="flex items-end gap-2">
+                <Input
+                  label="Valor a Pagar (R$)"
+                  type="number"
+                  step="0.01"
+                  value={pagamentoValor}
+                  onChange={(e) => setPagamentoValor(Number(e.target.value))}
+                />
+                <Button type="button" variant="primary" size="md" onClick={handleAddPagamento}>
+                  Adicionar
+                </Button>
+              </div>
+            </div>
+
+            {/* Listagem de Pagamentos */}
+            <div className="mt-3 space-y-1.5">
+              {pagamentos.map((pag, idx) => {
+                const forma = formasPagamento.find((f) => f.id === pag.forma_pagamento_id);
+                return (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between bg-white p-2 rounded-lg border border-[#002B5B]/8 text-xs"
+                  >
+                    <span className="font-semibold text-[#002B5B]">
+                      {forma?.nome || `Forma #${pag.forma_pagamento_id}`}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#2F9E6D] num-tabular">
+                        R$ {formatMoney(pag.valor)}
+                      </span>
+                      <button
+                        onClick={() => handleRemovePagamento(idx)}
+                        className="text-[#C63B3B] hover:bg-[#FBE6E6] p-1 rounded-md"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Resumo de Totais */}
+          <div className="bg-[#002B5B] text-white p-5 rounded-2xl flex flex-col justify-between shadow-md">
+            <h4 className="text-xs uppercase tracking-widest font-bold text-[#9BBEC8]">
+              Resumo Financeiro da Venda
+            </h4>
+
+            <div className="space-y-2 py-4 border-y border-white/10 text-xs">
+              <div className="flex justify-between text-white/80">
+                <span>Subtotal Itens:</span>
+                <span className="font-semibold num-tabular">R$ {formatMoney(subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-white/80">
+                <span>Desconto ({descontoPerc}%):</span>
+                <span className="font-semibold text-[#9BBEC8] num-tabular">
+                  - R$ {formatMoney(valorDesconto)}
+                </span>
+              </div>
+              <div className="flex justify-between text-base font-extrabold text-white pt-1">
+                <span>Valor Líquido:</span>
+                <span className="num-tabular">R$ {formatMoney(valorLiquido)}</span>
+              </div>
+              <div className="flex justify-between text-xs text-[#2F9E6D] font-bold pt-1">
+                <span>Total Lançado:</span>
+                <span className="num-tabular">R$ {formatMoney(totalPago)}</span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3">
+              <Button type="button" variant="ghost" className="text-white hover:bg-white/10" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                isLoading={createVendaMutation.isPending}
+                onClick={handleSubmitVenda}
+              >
+                Concluir & Emitir Venda
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+};

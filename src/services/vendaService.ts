@@ -1,0 +1,34 @@
+import api from './api';
+import { Venda, VendaPayload, ItemVendaResponse, PagamentoVendaResponse } from '../types/venda';
+
+export const vendaService = {
+  listar: async (params?: { skip?: number; limit?: number }): Promise<Venda[]> => {
+    const response = await api.get<Venda[]>('/vendas/', { params });
+    return response.data;
+  },
+
+  obterPorId: async (id: number): Promise<Venda> => {
+    const response = await api.get<Venda>(`/vendas/${id}`);
+    return response.data;
+  },
+
+  criar: async (payload: VendaPayload): Promise<Venda> => {
+    const response = await api.post<Venda>('/vendas/', payload);
+    return response.data;
+  },
+
+  atualizarStatus: async (id: number, status: 'prospecto' | 'concluida' | 'cancelada'): Promise<Venda> => {
+    const response = await api.put<Venda>(`/vendas/${id}`, { status });
+    return response.data;
+  },
+
+  obterItens: async (vendaId: number): Promise<ItemVendaResponse[]> => {
+    const response = await api.get<ItemVendaResponse[]>(`/vendas/${vendaId}/itens`);
+    return response.data;
+  },
+
+  obterPagamentos: async (vendaId: number): Promise<PagamentoVendaResponse[]> => {
+    const response = await api.get<PagamentoVendaResponse[]>(`/vendas/${vendaId}/pagamentos`);
+    return response.data;
+  },
+};
