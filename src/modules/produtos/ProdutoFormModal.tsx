@@ -6,6 +6,7 @@ import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Produto, ProdutoPayload } from '../../types/produto';
+import { toNumber } from '../../utils/formatters';
 import { Package, DollarSign, Barcode, Hash } from 'lucide-react';
 
 const produtoSchema = z.object({
@@ -65,9 +66,9 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
         codigo_barras: produtoInicial.codigo_barras || '',
         descricao: produtoInicial.descricao || '',
         unidade_medida: produtoInicial.unidade_medida || 'un',
-        preco_custo: produtoInicial.preco_custo || 0,
-        preco_venda: produtoInicial.preco_venda || 0,
-        estoque_minimo: produtoInicial.estoque_minimo || 5,
+        preco_custo: toNumber(produtoInicial.preco_custo),
+        preco_venda: toNumber(produtoInicial.preco_venda),
+        estoque_minimo: toNumber(produtoInicial.estoque_minimo, 5),
         fornecedor_id: produtoInicial.fornecedor_id || null,
       });
     } else {
@@ -97,11 +98,23 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={produtoInicial ? 'Editar Produto' : 'Cadastrar Novo Produto'}
+      title={produtoInicial ? `Editar Produto #${produtoInicial.id}` : 'Cadastrar Novo Produto'}
       description="Preencha os dados do item para manter seu estoque e preços atualizados."
       maxWidth="xl"
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+        {produtoInicial && (
+          <div className="flex items-center justify-between p-3 bg-[#EDF1F6]/70 rounded-xl border border-[#002B5B]/10 text-xs">
+            <span className="text-[#5E6878] font-medium flex items-center gap-1.5">
+              <Hash className="w-3.5 h-3.5 text-[#002B5B]" />
+              Identificador Único do Produto (ID):
+            </span>
+            <span className="font-mono font-bold text-[#002B5B] px-2.5 py-0.5 bg-white rounded-lg border border-[#002B5B]/15 shadow-sm">
+              #{produtoInicial.id}
+            </span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             label="Nome do Produto *"

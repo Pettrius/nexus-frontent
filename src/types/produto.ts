@@ -5,12 +5,14 @@ export interface Produto {
   codigo_barras?: string;
   sku: string;
   unidade_medida: string;
-  preco_custo: number;
-  preco_venda: number;
-  estoque_atual?: number;
-  estoque_minimo: number;
+  preco_custo: number | string;
+  preco_venda: number | string;
+  saldo_atual?: number | string;
+  estoque_atual?: number | string;
+  estoque_minimo: number | string;
   fornecedor_id?: number | null;
   fornecedor_nome?: string;
+  ativo?: boolean;
   data_cadastro?: string;
 }
 

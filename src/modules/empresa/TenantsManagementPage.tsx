@@ -1,0 +1,391 @@
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { tenantService } from '../../services/tenantService';
+import { Tenant, TenantCreatePayload } from '../../types/tenant';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { Badge } from '../../components/ui/Badge';
+import { Modal } from '../../components/ui/Modal';
+import {
+  Building2,
+  Plus,
+  RefreshCw,
+  Search,
+  CheckCircle2,
+  Ban,
+  Database,
+  Calendar,
+  Layers,
+  ShieldCheck,
+  Server,
+} from 'lucide-react';
+
+export const TenantsManagementPage: React.FC = () => {
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+  // Form states para criação manual de tenant
+  const [formIdentificador, setFormIdentificador] = useState('');
+  const [formNome, setFormNome] = useState('');
+  const [formDbHost, setFormDbHost] = useState('localhost');
+  const [formDbPort, setFormDbPort] = useState(3306);
+  const [formDbName, setFormDbName] = useState('');
+  const [formDbUser, setFormDbUser] = useState('');
+  const [formDbSenha, setFormDbSenha] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const { data: tenants = [], isLoading, refetch } = useQuery({
+    queryKey: ['tenantsCatalog'],
+    queryFn: () => tenantService.listar(),
+  });
+
+  // Mutação para ativar/suspender tenant
+  const toggleStatusMutation = useMutation({
+    mutationFn: ({ id, ativo }: { id: number; ativo: boolean }) =>
+      tenantService.atualizarStatus(id, ativo),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tenantsCatalog'] });
+    },
+  });
+
+  // Mutação para criar tenant manual
+  const createTenantMutation = useMutation({
+    mutationFn: (payload: TenantCreatePayload) => tenantService.criar(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tenantsCatalog'] });
+      setIsCreateModalOpen(false);
+      resetForm();
+    },
+    onError: (err: any) => {
+      setErrorMsg(err?.response?.data?.detail || 'Erro ao cadastrar tenant.');
+    },
+  });
+
+  const resetForm = () => {
+    setFormIdentificador('');
+    setFormNome('');
+    setFormDbHost('localhost');
+    setFormDbPort(3306);
+    setFormDbName('');
+    setFormDbUser('');
+    setFormDbSenha('');
+    setErrorMsg(null);
+  };
+
+  const handleOpenCreate = () => {
+    resetForm();
+    setIsCreateModalOpen(true);
+  };
+
+  const handleNomeChange = (nome: string) => {
+    setFormNome(nome);
+    const slug = nome
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '_')
+      .slice(0, 30);
+    setFormIdentificador(slug);
+    setFormDbName(`nexus_tenant_${slug}`);
+  };
+
+  const handleSaveTenant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formIdentificador || !formNome || !formDbName) {
+      setErrorMsg('Preencha os campos obrigatórios.');
+      return;
+    }
+    setErrorMsg(null);
+    await createTenantMutation.mutateAsync({
+      identificador: formIdentificador.toLowerCase().trim(),
+      nome: formNome,
+      db_host: formDbHost,
+      db_port: Number(formDbPort),
+      db_name: formDbName,
+      db_user: formDbUser || undefined,
+      db_senha: formDbSenha || undefined,
+    });
+  };
+
+  const filteredTenants = tenants.filter(
+    (t) =>
+      t.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      t.identificador.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      t.db_name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalAtivos = tenants.filter((t) => t.ativo).length;
+  const totalSuspensos = tenants.filter((t) => !t.ativo).length;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
+            <Layers className="w-7 h-7 text-[#002B5B]" />
+            Gestão Global de Empresas (Tenants)
+          </h1>
+          <p className="text-sm text-[#5E6878] mt-1">
+            Painel de administração mestre do catálogo multi-tenant da plataforma NEXUS.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="md" onClick={() => refetch()}>
+            <RefreshCw className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={handleOpenCreate}
+          >
+            Adicionar Empresa (Tenant)
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card padding="md" className="flex items-center gap-4 bg-white">
+          <div className="p-3.5 bg-[#EDF1F6] text-[#002B5B] rounded-2xl">
+            <Building2 className="w-6 h-6" />
+          </div>
+          <div>
+            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider block">
+              Total de Empresas
+            </span>
+            <span className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+              {tenants.length}
+            </span>
+          </div>
+        </Card>
+
+        <Card padding="md" className="flex items-center gap-4 bg-white">
+          <div className="p-3.5 bg-[#E4F4EC] text-[#2F9E6D] rounded-2xl">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <div>
+            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider block">
+              Empresas Ativas
+            </span>
+            <span className="text-2xl font-extrabold text-[#2F9E6D] num-tabular">
+              {totalAtivos}
+            </span>
+          </div>
+        </Card>
+
+        <Card padding="md" className="flex items-center gap-4 bg-white">
+          <div className="p-3.5 bg-[#FBE6E6] text-[#C63B3B] rounded-2xl">
+            <Ban className="w-6 h-6" />
+          </div>
+          <div>
+            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider block">
+              Empresas Suspensas
+            </span>
+            <span className="text-2xl font-extrabold text-[#C63B3B] num-tabular">
+              {totalSuspensos}
+            </span>
+          </div>
+        </Card>
+      </div>
+
+      {/* Barra de Filtro */}
+      <Card padding="sm" className="flex items-center gap-4">
+        <div className="flex-1">
+          <Input
+            placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
+            leftIcon={<Search className="w-4 h-4" />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      </Card>
+
+      {/* Tabela de Tenants */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+                <th className="py-3.5 px-4 w-16">ID</th>
+                <th className="py-3.5 px-4">Identificador (Tenant ID)</th>
+                <th className="py-3.5 px-4">Razão Social / Nome</th>
+                <th className="py-3.5 px-4">Banco de Dados</th>
+                <th className="py-3.5 px-4">Data de Cadastro</th>
+                <th className="py-3.5 px-4">Status de Acesso</th>
+                <th className="py-3.5 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#002B5B]/8 bg-white">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
+                    Carregando catálogo de empresas...
+                  </td>
+                </tr>
+              ) : filteredTenants.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
+                    {searchTerm ? 'Nenhuma empresa localizada com estes termos.' : 'Nenhuma empresa cadastrada no catálogo.'}
+                  </td>
+                </tr>
+              ) : (
+                filteredTenants.map((tenant) => (
+                  <tr key={tenant.id} className="hover:bg-[#F4F7FA] transition-colors">
+                    <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 text-xs">
+                      #{tenant.id}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span className="font-mono font-bold text-[#002B5B] bg-[#EDF1F6] px-2 py-0.5 rounded border border-[#002B5B]/10 text-xs">
+                        {tenant.identificador}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 font-semibold text-[#002B5B]">
+                      {tenant.nome}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-xs text-[#5E6878]">
+                      <span className="flex items-center gap-1">
+                        <Database className="w-3.5 h-3.5 text-[#427D9D]" />
+                        {tenant.db_name}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-[#5E6878]">
+                      {new Date(tenant.data_criacao).toLocaleDateString('pt-BR')}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      {tenant.ativo ? (
+                        <Badge variant="success">Ativo</Badge>
+                      ) : (
+                        <Badge variant="danger">Suspenso</Badge>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      {tenant.ativo ? (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          className="text-xs"
+                          leftIcon={<Ban className="w-3.5 h-3.5" />}
+                          isLoading={toggleStatusMutation.isPending}
+                          onClick={() => {
+                            if (confirm(`Deseja suspender o acesso da empresa "${tenant.nome}"?`)) {
+                              toggleStatusMutation.mutate({ id: tenant.id, ativo: false });
+                            }
+                          }}
+                        >
+                          Suspender
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          className="text-xs"
+                          leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                          isLoading={toggleStatusMutation.isPending}
+                          onClick={() => toggleStatusMutation.mutate({ id: tenant.id, ativo: true })}
+                        >
+                          Ativar Acesso
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Modal Cadastro Manual de Tenant */}
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Cadastrar Nova Empresa (Tenant)"
+        description="Configure os parâmetros de catálogo e banco de dados para a nova empresa."
+        maxWidth="xl"
+      >
+        <form onSubmit={handleSaveTenant} className="space-y-4">
+          {errorMsg && (
+            <div className="p-3 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B] font-medium">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Razão Social / Nome da Empresa *"
+              placeholder="Ex: Comercial Silva LTDA"
+              value={formNome}
+              onChange={(e) => handleNomeChange(e.target.value)}
+              required
+            />
+
+            <Input
+              label="Identificador do Tenant (Código Login) *"
+              placeholder="Ex: comercial_silva"
+              value={formIdentificador}
+              onChange={(e) => setFormIdentificador(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Input
+              label="Host do Banco *"
+              placeholder="localhost"
+              value={formDbHost}
+              onChange={(e) => setFormDbHost(e.target.value)}
+              required
+            />
+
+            <Input
+              label="Porta *"
+              type="number"
+              value={formDbPort}
+              onChange={(e) => setFormDbPort(Number(e.target.value))}
+              required
+            />
+
+            <Input
+              label="Nome do Database (Schema) *"
+              placeholder="nexus_tenant_silva"
+              value={formDbName}
+              onChange={(e) => setFormDbName(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Usuário do Banco (Opcional)"
+              placeholder="Padrão do servidor"
+              value={formDbUser}
+              onChange={(e) => setFormDbUser(e.target.value)}
+            />
+
+            <Input
+              label="Senha do Banco (Opcional)"
+              type="password"
+              placeholder="Padrão do servidor"
+              value={formDbSenha}
+              onChange={(e) => setFormDbSenha(e.target.value)}
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#002B5B]/8">
+            <Button type="button" variant="ghost" onClick={() => setIsCreateModalOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" isLoading={createTenantMutation.isPending}>
+              Salvar Empresa no Catálogo
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};

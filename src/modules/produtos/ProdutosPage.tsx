@@ -110,7 +110,7 @@ export const ProdutosPage: React.FC = () => {
       produto_id: movProduto.id,
       tipo_movimentacao: movTipo,
       quantidade: Number(movQtd),
-      preco_unitario: movTipo === 'entrada' ? movProduto.preco_custo : movProduto.preco_venda,
+      preco_unitario: movTipo === 'entrada' ? toNumber(movProduto.preco_custo) : toNumber(movProduto.preco_venda),
       motivo: movMotivo || (movTipo === 'entrada' ? 'Ajuste manual de estoque' : 'Saída manual'),
     });
   };
@@ -157,6 +157,7 @@ export const ProdutosPage: React.FC = () => {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+                <th className="py-3.5 px-4 w-16">ID</th>
                 <th className="py-3.5 px-4">SKU / Produto</th>
                 <th className="py-3.5 px-4">Preço Custo</th>
                 <th className="py-3.5 px-4">Preço Venda</th>
@@ -168,23 +169,27 @@ export const ProdutosPage: React.FC = () => {
             <tbody className="divide-y divide-[#002B5B]/8 bg-white">
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
                     Carregando produtos...
                   </td>
                 </tr>
               ) : filteredProdutos.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
                     {searchTerm ? 'Nenhum produto localizado para esta busca.' : 'Nenhum produto cadastrado ainda.'}
                   </td>
                 </tr>
               ) : (
                 filteredProdutos.map((produto) => {
-                  const saldo = produto.estoque_atual ?? 0;
-                  const isCritico = saldo <= produto.estoque_minimo;
+                  const saldo = toNumber(produto.saldo_atual ?? produto.estoque_atual ?? 0);
+                  const minEstoque = toNumber(produto.estoque_minimo ?? 0);
+                  const isCritico = saldo <= minEstoque;
 
                   return (
                     <tr key={produto.id} className="hover:bg-[#F4F7FA] transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 text-xs">
+                        #{produto.id}
+                      </td>
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col">
                           <span className="font-bold text-[#002B5B]">{produto.nome}</span>
@@ -203,7 +208,7 @@ export const ProdutosPage: React.FC = () => {
                       <td className="py-3.5 px-4">
                         {isCritico ? (
                           <Badge variant="danger" className="gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Mínimo: {produto.estoque_minimo}
+                            <AlertTriangle className="w-3 h-3" /> Mínimo: {minEstoque}
                           </Badge>
                         ) : (
                           <Badge variant="success">Normal ({saldo})</Badge>

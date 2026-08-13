@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { authService } from '../../services/authService';
 import { Input } from '../../components/ui/Input';
@@ -248,6 +248,17 @@ export const LoginPage: React.FC = () => {
             >
               Acessar Plataforma NEXUS
             </Button>
+
+            {/* Link para Auto-Cadastro */}
+            <div className="pt-2 text-center text-xs text-slate-400">
+              <span>Não possui uma conta? </span>
+              <Link
+                to="/register"
+                className="font-bold text-sky-400 hover:text-sky-300 transition-colors inline-flex items-center gap-1"
+              >
+                Cadastre sua empresa
+              </Link>
+            </div>
           </form>
 
           {/* Footer info */}

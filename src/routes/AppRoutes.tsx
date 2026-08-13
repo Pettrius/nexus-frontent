@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { LoginPage } from '../modules/auth/LoginPage';
+import { RegisterPage } from '../modules/auth/RegisterPage';
 import { OverviewPage } from '../modules/dashboard/OverviewPage';
 import { ProdutosPage } from '../modules/produtos/ProdutosPage';
 import { VendasPage } from '../modules/vendas/VendasPage';
@@ -10,12 +11,14 @@ import { AIAssistantPage } from '../modules/ai/AIAssistantPage';
 import { PessoasPage } from '../modules/pessoas/PessoasPage';
 import { FinanceiroPage } from '../modules/financeiro/FinanceiroPage';
 import { EmpresaPage } from '../modules/empresa/EmpresaPage';
+import { TenantsManagementPage } from '../modules/empresa/TenantsManagementPage';
 
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
-      {/* Rota pública */}
+      {/* Rotas públicas */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
 
       {/* Rotas protegidas */}
       <Route element={<ProtectedRoute />}>
@@ -26,6 +29,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/pessoas" element={<PessoasPage />} />
           <Route path="/financeiro" element={<FinanceiroPage />} />
           <Route path="/empresa" element={<EmpresaPage />} />
+          <Route path="/tenants" element={<TenantsManagementPage />} />
           <Route path="/ai" element={<AIAssistantPage />} />
         </Route>
       </Route>

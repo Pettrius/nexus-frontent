@@ -32,7 +32,7 @@ export const OverviewPage: React.FC = () => {
 
   const totalFaturamento = vendas.reduce((acc, v) => acc + toNumber(v.valor_liquido), 0);
   const totalVendasConcluidas = vendas.filter((v) => v.status === 'concluida').length;
-  const produtosCriticos = produtos.filter((p) => (toNumber(p.estoque_atual) <= toNumber(p.estoque_minimo)));
+  const produtosCriticos = produtos.filter((p) => (toNumber(p.saldo_atual ?? p.estoque_atual) <= toNumber(p.estoque_minimo)));
 
   return (
     <div className="space-y-6">
@@ -198,9 +198,9 @@ export const OverviewPage: React.FC = () => {
                     </div>
                     <div className="text-right">
                       <span className="font-bold text-[#C63B3B] block">
-                        Saldo: {p.estoque_atual ?? 0} {p.unidade_medida}
+                        Saldo: {toNumber(p.saldo_atual ?? p.estoque_atual)} {p.unidade_medida}
                       </span>
-                      <span className="text-[#5E6878]">Mín: {p.estoque_minimo}</span>
+                      <span className="text-[#5E6878]">Mín: {toNumber(p.estoque_minimo)}</span>
                     </div>
                   </div>
                 ))

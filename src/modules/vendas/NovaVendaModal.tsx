@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
+import { SearchableSelect, SearchableSelectOption } from '../../components/ui/SearchableSelect';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { produtoService } from '../../services/produtoService';
@@ -49,13 +50,42 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
     enabled: isOpen,
   });
 
+  const clientes = useMemo(() => {
+    return pessoas.filter((p) => p.is_cliente || (!p.is_fornecedor && !p.is_funcionario));
+  }, [pessoas]);
+
   const { data: formasPagamento = [] } = useQuery({
     queryKey: ['formasPagamento'],
     queryFn: () => financeiroService.listarFormasPagamento(),
     enabled: isOpen,
   });
 
-  const clientes = pessoas.filter((p) => p.is_cliente || (!p.is_fornecedor && !p.is_funcionario));
+  // Opções estruturadas para o Combobox com layout rico
+  const produtoOptions: SearchableSelectOption[] = useMemo(() => {
+    return produtos.map((p) => {
+      const saldo = toNumber(p.saldo_atual ?? p.estoque_atual ?? 0);
+      const minEstoque = toNumber(p.estoque_minimo ?? 0);
+      const isCritico = saldo <= minEstoque;
+
+      return {
+        value: p.id,
+        label: p.nome,
+        subLabel: p.sku,
+        badge: `Estoque: ${saldo} ${p.unidade_medida || ''}`,
+        badgeVariant: isCritico ? 'danger' : 'success',
+        extra: `R$ ${formatMoney(p.preco_venda)}`,
+      };
+    });
+  }, [produtos]);
+
+  const clienteOptions: SearchableSelectOption[] = useMemo(() => {
+    return clientes.map((c) => ({
+      value: c.id,
+      label: c.nome,
+      subLabel: c.cpf_cnpj || undefined,
+      extra: c.email || undefined,
+    }));
+  }, [clientes]);
 
   // Reset form when modal opens
   useEffect(() => {
@@ -73,7 +103,12 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
   }, [isOpen]);
 
   // When a product is selected in item input, update price default
-  const handleSelectProduto = (prodIdNum: number) => {
+  const handleSelectProduto = (prodIdNum: number | '') => {
+    if (!prodIdNum) {
+      setSelectedProdId('');
+      setItemPreco(0);
+      return;
+    }
     setSelectedProdId(prodIdNum);
     const p = produtos.find((item) => item.id === prodIdNum);
     if (p) {
@@ -127,18 +162,11 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
   };
 
   // Calculations
-  const subtotal = itens.reduce((acc, curr) => acc + curr.quantidade * curr.preco_unitario, 0);
-  const valorDesconto = (subtotal * descontoPerc) / 100;
-  const valorLiquido = Math.max(0, subtotal - valorDesconto);
+  const subtotalItens = itens.reduce((acc, curr) => acc + curr.quantidade * curr.preco_unitario, 0);
+  const valorDesconto = (subtotalItens * (descontoPerc || 0)) / 100;
+  const valorLiquido = Math.max(0, subtotalItens - valorDesconto);
   const totalPago = pagamentos.reduce((acc, curr) => acc + curr.valor, 0);
-  const saldoRestante = valorLiquido - totalPago;
-
-  // Auto-fill full payment if only one payment clicked
-  const handleAutoFillPayment = () => {
-    if (saldoRestante > 0 && selectedFormaId) {
-      setPagamentoValor(Number(saldoRestante.toFixed(2)));
-    }
-  };
+  const saldoRestante = Math.max(0, valorLiquido - totalPago);
 
   const createVendaMutation = useMutation({
     mutationFn: (payload: VendaPayload) => vendaService.criar(payload),
@@ -152,26 +180,50 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
     },
   });
 
-  const handleSubmitVenda = () => {
+  const handleSalvarEmAberto = async () => {
     setErrorMsg(null);
     if (itens.length === 0) {
-      setErrorMsg('Adicione pelo menos um item à venda.');
-      return;
-    }
-    if (pagamentos.length === 0) {
-      setErrorMsg('Adicione pelo menos uma forma de pagamento.');
+      setErrorMsg('Adicione pelo menos um item para salvar a venda em aberto.');
       return;
     }
 
     const payload: VendaPayload = {
       cliente_id: clienteId ? Number(clienteId) : null,
       percentual_desconto: Number(descontoPerc),
+      status: 'prospecto',
       observacoes,
       itens,
       pagamentos,
     };
 
-    createVendaMutation.mutate(payload);
+    await createVendaMutation.mutateAsync(payload);
+  };
+
+  const handleFinalizarVenda = async () => {
+    setErrorMsg(null);
+    if (itens.length === 0) {
+      setErrorMsg('Adicione pelo menos um item à venda.');
+      return;
+    }
+    if (pagamentos.length === 0) {
+      setErrorMsg('Adicione pelo menos uma forma de pagamento para concluir a venda.');
+      return;
+    }
+    if (Math.abs(totalPago - valorLiquido) > 0.01) {
+      setErrorMsg('O total de pagamentos deve ser exatamente igual ao valor líquido da venda.');
+      return;
+    }
+
+    const payload: VendaPayload = {
+      cliente_id: clienteId ? Number(clienteId) : null,
+      percentual_desconto: Number(descontoPerc),
+      status: 'concluida',
+      observacoes,
+      itens,
+      pagamentos,
+    };
+
+    await createVendaMutation.mutateAsync(payload);
   };
 
   return (
@@ -192,14 +244,14 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
 
         {/* Cliente */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Select
+          <SearchableSelect
             label="Cliente Cadastrado (Opcional)"
+            placeholder="Consumidor Final (Sem cadastro) ou busque o cliente..."
             value={clienteId || ''}
-            onChange={(e) => setClienteId(e.target.value ? Number(e.target.value) : null)}
-            options={[
-              { label: '-- Consumidor Final (Sem cadastro) --', value: '' },
-              ...clientes.map((c) => ({ label: c.nome, value: c.id })),
-            ]}
+            onChange={(val) => setClienteId(val ? Number(val) : null)}
+            options={clienteOptions}
+            clearable={true}
+            emptyMessage="Nenhum cliente localizado."
           />
 
           <Input
@@ -220,17 +272,13 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div className="sm:col-span-6">
-              <Select
-                label="Selecione o Produto"
+              <SearchableSelect
+                label="Selecione o Produto *"
+                placeholder="Pesquise por Nome, SKU ou Preço..."
                 value={selectedProdId}
-                onChange={(e) => handleSelectProduto(Number(e.target.value))}
-                options={[
-                  { label: '-- Escolha um produto --', value: '' },
-                  ...produtos.map((p) => ({
-                    label: `${p.nome} (${p.sku}) - Stock: ${p.estoque_atual ?? 0} - R$ ${formatMoney(p.preco_venda)}`,
-                    value: p.id,
-                  })),
-                ]}
+                onChange={(val) => handleSelectProduto(val ? Number(val) : '')}
+                options={produtoOptions}
+                emptyMessage="Nenhum produto coincide com a pesquisa."
               />
             </div>
             <div className="sm:col-span-2">
@@ -392,7 +440,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
             <div className="space-y-2 py-4 border-y border-white/10 text-xs">
               <div className="flex justify-between text-white/80">
                 <span>Subtotal Itens:</span>
-                <span className="font-semibold num-tabular">R$ {formatMoney(subtotal)}</span>
+                <span className="font-semibold num-tabular">R$ {formatMoney(subtotalItens)}</span>
               </div>
               <div className="flex justify-between text-white/80">
                 <span>Desconto ({descontoPerc}%):</span>
@@ -410,15 +458,24 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3">
               <Button type="button" variant="ghost" className="text-white hover:bg-white/10" onClick={onClose}>
                 Cancelar
               </Button>
               <Button
                 type="button"
+                variant="outline"
+                className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                isLoading={createVendaMutation.isPending}
+                onClick={handleSalvarEmAberto}
+              >
+                Salvar em Aberto (Orçamento)
+              </Button>
+              <Button
+                type="button"
                 variant="secondary"
                 isLoading={createVendaMutation.isPending}
-                onClick={handleSubmitVenda}
+                onClick={handleFinalizarVenda}
               >
                 Concluir & Emitir Venda
               </Button>

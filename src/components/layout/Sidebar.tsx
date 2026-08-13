@@ -7,6 +7,7 @@ import {
   Users,
   DollarSign,
   Building2,
+  Layers,
   Bot,
   ChevronLeft,
   ChevronRight,
@@ -26,6 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
     { label: 'Pessoas', icon: Users, path: '/pessoas' },
     { label: 'Financeiro', icon: DollarSign, path: '/financeiro' },
     { label: 'Empresa', icon: Building2, path: '/empresa' },
+    { label: 'Gestão de Tenants', icon: Layers, path: '/tenants' },
     { label: 'Assistente IA', icon: Bot, path: '/ai', highlight: true },
   ];
 

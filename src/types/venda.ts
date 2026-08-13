@@ -9,9 +9,10 @@ export interface ItemVendaResponse {
   venda_id: number;
   produto_id: number;
   produto_nome?: string;
-  quantidade: number;
-  preco_unitario: number;
-  valor_total: number;
+  quantidade: number | string;
+  preco_unitario: number | string;
+  subtotal?: number | string;
+  valor_total?: number | string;
 }
 
 export interface PagamentoVendaPayload {
@@ -24,14 +25,18 @@ export interface PagamentoVendaResponse {
   venda_id: number;
   forma_pagamento_id: number;
   forma_pagamento_nome?: string;
-  valor: number;
-  taxa_aplicada?: number;
+  valor: number | string;
+  valor_taxa?: number | string;
+  valor_liquido?: number | string;
+  taxa_aplicada?: number | string;
 }
 
 export interface VendaPayload {
   cliente_id?: number | null;
   vendedor_id?: number | null;
   percentual_desconto?: number;
+  desconto_percentual?: number;
+  status?: 'prospecto' | 'concluida' | 'cancelada';
   observacoes?: string;
   itens: ItemVendaPayload[];
   pagamentos: PagamentoVendaPayload[];
@@ -44,11 +49,11 @@ export interface Venda {
   cliente_nome?: string;
   vendedor_id?: number | null;
   vendedor_nome?: string;
-  valor_sem_desconto: number;
-  percentual_desconto: number;
-  valor_com_desconto: number;
-  valor_taxa_pagamento: number;
-  valor_liquido: number;
+  valor_sem_desconto: number | string;
+  percentual_desconto: number | string;
+  valor_com_desconto: number | string;
+  valor_taxa_pagamento: number | string;
+  valor_liquido: number | string;
   status: 'prospecto' | 'concluida' | 'cancelada';
   observacoes?: string;
   data_venda: string;
