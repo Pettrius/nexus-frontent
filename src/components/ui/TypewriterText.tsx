@@ -67,7 +67,7 @@ export const TypewriterText: React.FC<TypewriterTextProps> = ({
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
-  // Cálculo inteligente de ritmo de digitação para textos curtos vs textos longos
+  // Cálculo inteligente de ritmo de digitação para produção (fluido e ágil)
   const totalLength = text.length;
   let calculatedSpeed = 12;
   let charsPerTick = 1;
@@ -81,6 +81,9 @@ export const TypewriterText: React.FC<TypewriterTextProps> = ({
   } else if (totalLength > 200) {
     charsPerTick = 2;
     calculatedSpeed = 12;
+  } else {
+    charsPerTick = 1;
+    calculatedSpeed = 14;
   }
 
   const effectiveSpeed = speed ?? calculatedSpeed;

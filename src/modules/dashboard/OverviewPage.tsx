@@ -43,17 +43,17 @@ export const OverviewPage: React.FC = () => {
             Plataforma ERP Multi-Tenant Ativa
           </Badge>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Visão Geral das Operações Comercial & IA
+            Visão Geral da Operação
           </h1>
           <p className="text-sm text-white/80 max-w-xl">
-            Acompanhe o faturamento em tempo real, produtos com estoque crítico e obtenha previsões preditivas do assistente virtual.
+            Acompanhe o faturamento em tempo real, produtos com estoque crítico.
           </p>
         </div>
 
         <Button
           variant="secondary"
           size="lg"
-          className="bg-white text-[#002B5B] hover:bg-white/90 font-bold shrink-0 shadow-md"
+          className="bg-white text-primary hover:bg-white/90 font-bold shrink-0 shadow-md"
           leftIcon={<Sparkles className="w-4 h-4 text-[#427D9D]" />}
           onClick={() => navigate('/ai')}
         >

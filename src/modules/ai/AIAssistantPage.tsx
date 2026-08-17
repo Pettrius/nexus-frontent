@@ -8,6 +8,9 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { TypewriterText } from '../../components/ui/TypewriterText';
 import { MarkdownRenderer } from '../../components/ui/MarkdownRenderer';
+import { AIErrorCard } from '../../components/ui/AIErrorCard';
+import { AIModelSelector } from '../../components/ui/AIModelSelector';
+import { parseAIError, AIErrorInfo } from '../../utils/aiErrorParser';
 import {
   Bot,
   Sparkles,
@@ -45,6 +48,7 @@ import {
   AIInsightsResponse,
   AISugestoesEstoqueResponse,
   TestarChaveResponse,
+  AIProviderId,
 } from '../../types/ai';
 
 interface ChatMessage {
@@ -55,6 +59,8 @@ interface ChatMessage {
   provider?: string;
   time: string;
   animate?: boolean;
+  isError?: boolean;
+  errorInfo?: AIErrorInfo;
 }
 
 export const AIAssistantPage: React.FC = () => {
@@ -67,7 +73,7 @@ export const AIAssistantPage: React.FC = () => {
   const [searchConversa, setSearchConversa] = useState('');
 
   // Provedor e modelo selecionados na sessão de chat/análises
-  const [selectedProvedor, setSelectedProvedor] = useState<'gemini' | 'ollama'>('gemini');
+  const [selectedProvedor, setSelectedProvedor] = useState<AIProviderId>('gemini');
   const [selectedModelo, setSelectedModelo] = useState<string>('');
 
   // Modais de ação de conversas
@@ -82,7 +88,7 @@ export const AIAssistantPage: React.FC = () => {
     {
       id: 'welcome-msg',
       sender: 'ai',
-      text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real usando Google Gemini (Nuvem) ou Ollama (Local). Como posso ajudar hoje?',
+      text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
       model: 'gemini-flash-latest',
       provider: 'gemini',
       time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
@@ -94,12 +100,15 @@ export const AIAssistantPage: React.FC = () => {
   const [geminiApiKeyInput, setGeminiApiKeyInput] = useState('');
   const [geminiModeloConfig, setGeminiModeloConfig] = useState('');
   const [ollamaModeloConfig, setOllamaModeloConfig] = useState('');
-  const [provedorPadraoConfig, setProvedorPadraoConfig] = useState<'gemini' | 'ollama'>('gemini');
+  const [provedorPadraoConfig, setProvedorPadraoConfig] = useState<AIProviderId>('gemini');
   const [testeResultado, setTesteResultado] = useState<TestarChaveResponse | null>(null);
   const [configSuccessMsg, setConfigSuccessMsg] = useState<string | null>(null);
 
   const [insightsData, setInsightsData] = useState<AIInsightsResponse | null>(null);
+  const [insightsError, setInsightsError] = useState<AIErrorInfo | null>(null);
+
   const [estoqueData, setEstoqueData] = useState<AISugestoesEstoqueResponse | null>(null);
+  const [estoqueError, setEstoqueError] = useState<AIErrorInfo | null>(null);
 
   // Queries
   const provedoresQuery = useQuery({
@@ -139,31 +148,41 @@ export const AIAssistantPage: React.FC = () => {
     }
   }, [configuracaoQuery.data]);
 
-  // Sincroniza mensagens ao carregar conversa existente
+  const lastLoadedConversaIdRef = useRef<number | null>(null);
+
+  // Sincroniza mensagens apenas quando o usuário troca explicitamente de conversa
   useEffect(() => {
-    if (selectedConversaId !== null && conversaDetalheQuery.data) {
-      const historicalMessages: ChatMessage[] = conversaDetalheQuery.data.mensagens.map((msg) => ({
-        id: `msg-${msg.id}`,
-        sender: msg.role === 'user' ? 'user' : 'ai',
-        text: msg.conteudo,
-        model: msg.modelo || undefined,
-        provider: msg.modelo?.includes('gemini') ? 'gemini' : 'ollama',
-        time: new Date(msg.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        animate: false,
-      }));
-      setMessages(historicalMessages);
-    } else if (selectedConversaId === null) {
+    if (selectedConversaId !== null) {
+      if (
+        selectedConversaId !== lastLoadedConversaIdRef.current &&
+        conversaDetalheQuery.data &&
+        conversaDetalheQuery.data.id === selectedConversaId
+      ) {
+        const historicalMessages: ChatMessage[] = conversaDetalheQuery.data.mensagens.map((msg) => ({
+          id: `msg-${msg.id}`,
+          sender: msg.role === 'user' ? 'user' : 'ai',
+          text: msg.conteudo,
+          model: msg.modelo || undefined,
+          provider: msg.modelo?.includes('gemini') ? 'gemini' : 'ollama',
+          time: new Date(msg.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          animate: false,
+        }));
+        setMessages(historicalMessages);
+        lastLoadedConversaIdRef.current = selectedConversaId;
+      }
+    } else if (selectedConversaId === null && lastLoadedConversaIdRef.current !== null) {
       setMessages([
         {
           id: 'welcome-msg',
           sender: 'ai',
-          text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real usando Google Gemini (Nuvem) ou Ollama (Local). Como posso ajudar hoje?',
+          text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
           model: selectedModelo || 'gemini-flash-latest',
           provider: selectedProvedor,
           time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
           animate: false,
         },
       ]);
+      lastLoadedConversaIdRef.current = null;
     }
   }, [selectedConversaId, conversaDetalheQuery.data]);
 
@@ -183,14 +202,29 @@ export const AIAssistantPage: React.FC = () => {
       setMessages((prev) => [...prev, aiMsg]);
       setPrompt('');
 
-      if (data.conversa_id && selectedConversaId !== data.conversa_id) {
-        setSelectedConversaId(data.conversa_id);
+      if (data.conversa_id) {
+        lastLoadedConversaIdRef.current = data.conversa_id;
+        if (selectedConversaId !== data.conversa_id) {
+          setSelectedConversaId(data.conversa_id);
+        }
       }
 
       queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
-      if (data.conversa_id) {
-        queryClient.invalidateQueries({ queryKey: ['ai-conversa', data.conversa_id] });
-      }
+    },
+    onError: (error: any, variables) => {
+      const parsed = parseAIError(error, variables.provedor || selectedProvedor, variables.prompt);
+      const errMsg: ChatMessage = {
+        id: `err-${Date.now()}`,
+        sender: 'ai',
+        text: parsed.description,
+        model: variables.modelo || selectedModelo,
+        provider: variables.provedor || selectedProvedor,
+        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        animate: false,
+        isError: true,
+        errorInfo: parsed,
+      };
+      setMessages((prev) => [...prev, errMsg]);
     },
   });
 
@@ -239,15 +273,29 @@ export const AIAssistantPage: React.FC = () => {
 
   const insightsMutation = useMutation({
     mutationFn: () => aiService.insightsVendas({ provedor: selectedProvedor, modelo: selectedModelo || undefined }),
+    onMutate: () => {
+      setInsightsError(null);
+    },
     onSuccess: (data) => {
       setInsightsData(data);
+      setInsightsError(null);
+    },
+    onError: (error: any) => {
+      setInsightsError(parseAIError(error, selectedProvedor));
     },
   });
 
   const estoqueMutation = useMutation({
     mutationFn: () => aiService.sugestoesEstoque({ provedor: selectedProvedor, modelo: selectedModelo || undefined }),
+    onMutate: () => {
+      setEstoqueError(null);
+    },
     onSuccess: (data) => {
       setEstoqueData(data);
+      setEstoqueError(null);
+    },
+    onError: (error: any) => {
+      setEstoqueError(parseAIError(error, selectedProvedor));
     },
   });
 
@@ -285,6 +333,39 @@ export const AIAssistantPage: React.FC = () => {
       contexto_adicional: contexto.trim() ? contexto : undefined,
       provedor: selectedProvedor,
       modelo: selectedModelo || undefined,
+    });
+  };
+
+  const handleRetryChat = (failedPrompt?: string) => {
+    const textToSend = failedPrompt || prompt;
+    if (!textToSend.trim() || chatMutation.isPending) return;
+
+    chatMutation.mutate({
+      prompt: textToSend,
+      conversa_id: selectedConversaId,
+      contexto_adicional: contexto.trim() ? contexto : undefined,
+      provedor: selectedProvedor,
+      modelo: selectedModelo || undefined,
+    });
+  };
+
+  const handleSwitchAndRetry = (targetProvider: AIProviderId, failedPrompt?: string) => {
+    setSelectedProvedor(targetProvider);
+    const targetModel =
+      targetProvider === 'gemini'
+        ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
+        : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b');
+    setSelectedModelo(targetModel);
+
+    const textToSend = failedPrompt || prompt;
+    if (!textToSend.trim() || chatMutation.isPending) return;
+
+    chatMutation.mutate({
+      prompt: textToSend,
+      conversa_id: selectedConversaId,
+      contexto_adicional: contexto.trim() ? contexto : undefined,
+      provedor: targetProvider,
+      modelo: targetModel,
     });
   };
 
@@ -344,6 +425,20 @@ export const AIAssistantPage: React.FC = () => {
       });
     }
   };
+
+  const handleSetModelAsDefault = (prov: AIProviderId, mod: string) => {
+    salvarConfigMutation.mutate({
+      provedor_padrao: prov,
+      gemini_modelo: prov === 'gemini' ? mod : undefined,
+      ollama_modelo: prov === 'ollama' ? mod : undefined,
+    });
+  };
+
+  const defaultProvedor = configuracaoQuery.data?.provedor_padrao;
+  const defaultModelo =
+    defaultProvedor === 'gemini'
+      ? configuracaoQuery.data?.gemini_modelo
+      : configuracaoQuery.data?.ollama_modelo;
 
   const formatDataRelativa = (dateStr: string) => {
     try {
@@ -631,60 +726,23 @@ export const AIAssistantPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Controles de Provedor e Modelo na Sessão */}
+                {/* Seletor Unificado de Modelos de IA (Escalável para N IAs) */}
                 <div className="flex items-center gap-2 shrink-0">
-                  {/* Seletor de Provedor */}
-                  <div className="flex items-center bg-[#EDF1F6] p-0.5 rounded-lg text-xs font-semibold">
-                    <button
-                      onClick={() => {
-                        setSelectedProvedor('gemini');
-                        if (geminiProvedor && !geminiProvedor.modelos.includes(selectedModelo)) {
-                          setSelectedModelo(geminiProvedor.modelo_padrao);
-                        }
-                      }}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
-                        selectedProvedor === 'gemini'
-                          ? 'bg-[#002B5B] text-white shadow-xs'
-                          : 'text-[#5E6878] hover:text-[#002B5B]'
-                      }`}
-                      title={geminiProvedor?.disponivel ? 'Google Gemini (Nuvem Ativa)' : 'Gemini (Chave pendente)'}
-                    >
-                      <Cloud className="w-3 h-3" />
-                      <span>Gemini</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setSelectedProvedor('ollama');
-                        if (ollamaProvedor && !ollamaProvedor.modelos.includes(selectedModelo)) {
-                          setSelectedModelo(ollamaProvedor.modelo_padrao);
-                        }
-                      }}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
-                        selectedProvedor === 'ollama'
-                          ? 'bg-[#002B5B] text-white shadow-xs'
-                          : 'text-[#5E6878] hover:text-[#002B5B]'
-                      }`}
-                      title="Ollama (Servidor Local)"
-                    >
-                      <Server className="w-3 h-3" />
-                      <span>Ollama</span>
-                    </button>
-                  </div>
-
-                  {/* Seletor de Modelo */}
-                  {activeProvedorObj && activeProvedorObj.modelos.length > 0 && (
-                    <select
-                      value={selectedModelo || activeProvedorObj.modelo_padrao}
-                      onChange={(e) => setSelectedModelo(e.target.value)}
-                      className="text-xs bg-white border border-[#002B5B]/14 rounded-lg px-2 py-1 text-[#2E3644] focus:outline-none focus:ring-1 focus:ring-[#002B5B]/20 font-mono font-medium"
-                    >
-                      {activeProvedorObj.modelos.map((mod) => (
-                        <option key={mod} value={mod}>
-                          {mod}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                  <AIModelSelector
+                    provedores={provedoresList}
+                    selectedProvedor={selectedProvedor}
+                    selectedModelo={selectedModelo}
+                    defaultProvedor={defaultProvedor}
+                    defaultModelo={defaultModelo}
+                    onSelect={(prov, mod) => {
+                      setSelectedProvedor(prov);
+                      setSelectedModelo(mod);
+                    }}
+                    onSetAsDefault={handleSetModelAsDefault}
+                    onOpenConfig={() => setActiveTab('configuracoes')}
+                    isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
+                    placement="bottom-end"
+                  />
                 </div>
               </div>
 
@@ -749,31 +807,44 @@ export const AIAssistantPage: React.FC = () => {
                           <span className="text-[10px] text-[#8B95A3]">{msg.time}</span>
                         </div>
 
-                        <div
-                          className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed ${
-                            msg.sender === 'user'
-                              ? 'bg-[#002B5B] text-white rounded-tr-xs shadow-xs'
-                              : 'bg-[#F4F7FA] text-[#2E3644] border border-[#002B5B]/8 rounded-tl-xs shadow-xs'
-                          }`}
-                        >
-                          {msg.sender === 'user' ? (
-                            <span className="whitespace-pre-wrap">{msg.text}</span>
-                          ) : msg.animate ? (
-                            <TypewriterText
-                              text={msg.text}
-                              animate={true}
-                              markdown={true}
-                              onTick={() => scrollToBottom('auto')}
-                              onComplete={() => {
-                                setMessages((prev) =>
-                                  prev.map((m) => (m.id === msg.id ? { ...m, animate: false } : m))
-                                );
-                              }}
+                        {msg.isError && msg.errorInfo ? (
+                          <div className="max-w-[95%] sm:max-w-[85%] w-full">
+                            <AIErrorCard
+                              errorInfo={msg.errorInfo}
+                              onRetry={(failedPrompt) => handleRetryChat(failedPrompt)}
+                              onSwitchProviderAndRetry={(targetProvider, failedPrompt) =>
+                                handleSwitchAndRetry(targetProvider, failedPrompt)
+                              }
+                              onOpenConfig={() => setActiveTab('configuracoes')}
                             />
-                          ) : (
-                            <MarkdownRenderer content={msg.text} />
-                          )}
-                        </div>
+                          </div>
+                        ) : (
+                          <div
+                            className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed ${
+                              msg.sender === 'user'
+                                ? 'bg-[#002B5B] text-white rounded-tr-xs shadow-xs'
+                                : 'bg-[#F4F7FA] text-[#2E3644] border border-[#002B5B]/8 rounded-tl-xs shadow-xs'
+                            }`}
+                          >
+                            {msg.sender === 'user' ? (
+                              <span className="whitespace-pre-wrap">{msg.text}</span>
+                            ) : msg.animate ? (
+                              <TypewriterText
+                                text={msg.text}
+                                animate={true}
+                                markdown={true}
+                                onTick={() => scrollToBottom('auto')}
+                                onComplete={() => {
+                                  setMessages((prev) =>
+                                    prev.map((m) => (m.id === msg.id ? { ...m, animate: false } : m))
+                                  );
+                                }}
+                              />
+                            ) : (
+                              <MarkdownRenderer content={msg.text} />
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
 
@@ -798,13 +869,13 @@ export const AIAssistantPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Form de Envio */}
-              <form onSubmit={handleSendChat} className="p-4 bg-[#EDF1F6] border-t border-[#002B5B]/10">
+              {/* Form de Envio com Seletor de Modelo Estilo IDE */}
+              <form onSubmit={handleSendChat} className="p-3 sm:p-4 bg-[#EDF1F6] border-t border-[#002B5B]/10 space-y-2">
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     placeholder="Pergunte sobre clientes, vendas, saldo de estoque ou finanças..."
-                    className="flex-1 bg-white border border-[#002B5B]/14 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644]"
+                    className="flex-1 bg-white border border-[#002B5B]/14 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644]"
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                   />
@@ -818,6 +889,30 @@ export const AIAssistantPage: React.FC = () => {
                   >
                     Enviar
                   </Button>
+                </div>
+
+                {/* Barra Inferior do Chat: Seletor de Modelo + Dica de Teclado */}
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2">
+                    <AIModelSelector
+                      provedores={provedoresList}
+                      selectedProvedor={selectedProvedor}
+                      selectedModelo={selectedModelo}
+                      defaultProvedor={defaultProvedor}
+                      defaultModelo={defaultModelo}
+                      onSelect={(prov, mod) => {
+                        setSelectedProvedor(prov);
+                        setSelectedModelo(mod);
+                      }}
+                      onSetAsDefault={handleSetModelAsDefault}
+                      onOpenConfig={() => setActiveTab('configuracoes')}
+                      isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
+                      placement="top-start"
+                    />
+                  </div>
+                  <span className="text-[10px] text-[#8B95A3] font-medium hidden sm:inline">
+                    Pressione <strong>Enter</strong> para enviar a pergunta
+                  </span>
                 </div>
               </form>
             </div>
@@ -875,25 +970,22 @@ export const AIAssistantPage: React.FC = () => {
               <TrendingUp className="w-5 h-5 text-[#2F9E6D]" /> Parecer Executivo de Vendas
             </h2>
             <div className="flex items-center gap-2">
-              {/* Seletor rápido de provedor */}
-              <div className="flex items-center bg-white p-0.5 rounded-lg border border-[#002B5B]/10 text-xs font-semibold">
-                <button
-                  onClick={() => setSelectedProvedor('gemini')}
-                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
-                    selectedProvedor === 'gemini' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
-                  }`}
-                >
-                  <Cloud className="w-3 h-3" /> Gemini
-                </button>
-                <button
-                  onClick={() => setSelectedProvedor('ollama')}
-                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
-                    selectedProvedor === 'ollama' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
-                  }`}
-                >
-                  <Server className="w-3 h-3" /> Ollama
-                </button>
-              </div>
+              {/* Seletor Unificado de Modelo */}
+              <AIModelSelector
+                provedores={provedoresList}
+                selectedProvedor={selectedProvedor}
+                selectedModelo={selectedModelo}
+                defaultProvedor={defaultProvedor}
+                defaultModelo={defaultModelo}
+                onSelect={(prov, mod) => {
+                  setSelectedProvedor(prov);
+                  setSelectedModelo(mod);
+                }}
+                onSetAsDefault={handleSetModelAsDefault}
+                onOpenConfig={() => setActiveTab('configuracoes')}
+                isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
+                placement="bottom-end"
+              />
 
               <Button
                 variant="outline"
@@ -913,6 +1005,23 @@ export const AIAssistantPage: React.FC = () => {
                 Processando modelo de IA ({selectedProvedor.toUpperCase()}) sobre transações e faturamento do tenant...
               </p>
             </Card>
+          ) : insightsError ? (
+            <div className="space-y-4">
+              <AIErrorCard
+                errorInfo={insightsError}
+                onRetry={() => insightsMutation.mutate()}
+                onSwitchProviderAndRetry={(targetProvider) => {
+                  setSelectedProvedor(targetProvider);
+                  const targetModel =
+                    targetProvider === 'gemini'
+                      ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
+                      : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b');
+                  setSelectedModelo(targetModel);
+                  setTimeout(() => insightsMutation.mutate(), 50);
+                }}
+                onOpenConfig={() => setActiveTab('configuracoes')}
+              />
+            </div>
           ) : insightsData ? (
             <div className="space-y-4">
               <Card padding="lg" className="border-l-4 border-l-[#2F9E6D] bg-white">
@@ -955,24 +1064,22 @@ export const AIAssistantPage: React.FC = () => {
               <Package className="w-5 h-5 text-[#C98A12]" /> Plano Preditivo de Reposição de Estoque
             </h2>
             <div className="flex items-center gap-2">
-              <div className="flex items-center bg-white p-0.5 rounded-lg border border-[#002B5B]/10 text-xs font-semibold">
-                <button
-                  onClick={() => setSelectedProvedor('gemini')}
-                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
-                    selectedProvedor === 'gemini' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
-                  }`}
-                >
-                  <Cloud className="w-3 h-3" /> Gemini
-                </button>
-                <button
-                  onClick={() => setSelectedProvedor('ollama')}
-                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
-                    selectedProvedor === 'ollama' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
-                  }`}
-                >
-                  <Server className="w-3 h-3" /> Ollama
-                </button>
-              </div>
+              {/* Seletor Unificado de Modelo */}
+              <AIModelSelector
+                provedores={provedoresList}
+                selectedProvedor={selectedProvedor}
+                selectedModelo={selectedModelo}
+                defaultProvedor={defaultProvedor}
+                defaultModelo={defaultModelo}
+                onSelect={(prov, mod) => {
+                  setSelectedProvedor(prov);
+                  setSelectedModelo(mod);
+                }}
+                onSetAsDefault={handleSetModelAsDefault}
+                onOpenConfig={() => setActiveTab('configuracoes')}
+                isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
+                placement="bottom-end"
+              />
 
               <Button
                 variant="outline"
@@ -992,6 +1099,23 @@ export const AIAssistantPage: React.FC = () => {
                 Cruzando saldo atual com limites mínimos cadastrados...
               </p>
             </Card>
+          ) : estoqueError ? (
+            <div className="space-y-4">
+              <AIErrorCard
+                errorInfo={estoqueError}
+                onRetry={() => estoqueMutation.mutate()}
+                onSwitchProviderAndRetry={(targetProvider) => {
+                  setSelectedProvedor(targetProvider);
+                  const targetModel =
+                    targetProvider === 'gemini'
+                      ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
+                      : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b');
+                  setSelectedModelo(targetModel);
+                  setTimeout(() => estoqueMutation.mutate(), 50);
+                }}
+                onOpenConfig={() => setActiveTab('configuracoes')}
+              />
+            </div>
           ) : estoqueData ? (
             <div className="space-y-4">
               <Card padding="md" className="bg-[#FAEFD6] border border-[#C98A12]/30">

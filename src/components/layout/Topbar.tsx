@@ -23,11 +23,6 @@ export const Topbar: React.FC = () => {
             {tenantId || 'demo'}
           </span>
         </div>
-
-        <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#2F9E6D] bg-[#E4F4EC] px-2.5 py-1 rounded-full font-semibold">
-          <span className="w-2 h-2 rounded-full bg-[#2F9E6D] animate-pulse" />
-          <span>API Online</span>
-        </div>
       </div>
 
       {/* Right section / User & Actions */}

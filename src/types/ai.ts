@@ -30,8 +30,10 @@ export interface AIConversaUpdatePayload {
   titulo: string;
 }
 
+export type AIProviderId = 'gemini' | 'ollama' | 'openai' | 'claude' | 'deepseek' | 'groq' | string;
+
 export interface ProvedorItem {
-  id: 'gemini' | 'ollama';
+  id: AIProviderId;
   nome: string;
   descricao: string;
   disponivel: boolean;
@@ -41,12 +43,12 @@ export interface ProvedorItem {
 }
 
 export interface ProvedoresResponse {
-  provedor_padrao: 'gemini' | 'ollama';
+  provedor_padrao: AIProviderId;
   provedores: ProvedorItem[];
 }
 
 export interface AIConfiguracaoResponse {
-  provedor_padrao: 'gemini' | 'ollama';
+  provedor_padrao: AIProviderId;
   gemini_api_key_configurada: boolean;
   gemini_api_key_mascarada: string | null;
   gemini_modelo: string;
@@ -56,7 +58,7 @@ export interface AIConfiguracaoResponse {
 }
 
 export interface AIConfiguracaoUpdatePayload {
-  provedor_padrao?: 'gemini' | 'ollama';
+  provedor_padrao?: AIProviderId;
   gemini_api_key?: string;
   remover_gemini_api_key?: boolean;
   gemini_modelo?: string;
@@ -77,7 +79,7 @@ export interface AIChatPayload {
   prompt: string;
   conversa_id?: number | null;
   contexto_adicional?: string;
-  provedor?: 'gemini' | 'ollama';
+  provedor?: AIProviderId;
   modelo?: string;
 }
 

@@ -230,7 +230,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Nova Emissão de Venda (PDV)"
+      title="Nova Venda"
       description="Monte o pedido com itens e parcelas de pagamento acopladas."
       maxWidth="4xl"
     >
