@@ -34,7 +34,7 @@ export const EmpresaPage: React.FC = () => {
             <p className="text-xs text-[#5E6878] mt-0.5">Perfil de Operação Comercial</p>
           </div>
           <Badge variant="primary" size="md">
-            Tenant: {tenantId || 'demo'}
+            Empresa: {tenantId || 'demo'}
           </Badge>
         </div>
 

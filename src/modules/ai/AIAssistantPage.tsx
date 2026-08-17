@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import React, { useState, useRef, useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { aiService } from '../../services/aiService';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
+import { Modal } from '../../components/ui/Modal';
+import { TypewriterText } from '../../components/ui/TypewriterText';
+import { MarkdownRenderer } from '../../components/ui/MarkdownRenderer';
 import {
   Bot,
   Sparkles,
@@ -16,80 +19,360 @@ import {
   MessageSquare,
   Zap,
   Loader2,
+  Plus,
+  Trash2,
+  Edit3,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  MessageCircle,
+  Clock,
+  Check,
+  Cloud,
+  Server,
+  KeyRound,
+  ShieldCheck,
+  CheckCircle2,
+  XCircle,
+  ExternalLink,
+  Settings,
+  RefreshCw,
+  Info,
 } from 'lucide-react';
-import { AIInsightsResponse, AISugestoesEstoqueResponse } from '../../types/ai';
+import {
+  AIConfiguracaoResponse,
+  AIConversaResumoResponse,
+  AIInsightsResponse,
+  AISugestoesEstoqueResponse,
+  TestarChaveResponse,
+} from '../../types/ai';
 
 interface ChatMessage {
+  id: string;
   sender: 'user' | 'ai';
   text: string;
   model?: string;
+  provider?: string;
   time: string;
+  animate?: boolean;
 }
 
 export const AIAssistantPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'chat' | 'insights' | 'estoque'>('chat');
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'chat' | 'insights' | 'estoque' | 'configuracoes'>('chat');
+
+  // Estado da conversa ativa
+  const [selectedConversaId, setSelectedConversaId] = useState<number | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [searchConversa, setSearchConversa] = useState('');
+
+  // Provedor e modelo selecionados na sessão de chat/análises
+  const [selectedProvedor, setSelectedProvedor] = useState<'gemini' | 'ollama'>('gemini');
+  const [selectedModelo, setSelectedModelo] = useState<string>('');
+
+  // Modais de ação de conversas
+  const [conversaToDelete, setConversaToDelete] = useState<AIConversaResumoResponse | null>(null);
+  const [conversaToRename, setConversaToRename] = useState<AIConversaResumoResponse | null>(null);
+  const [renameTitleInput, setRenameTitleInput] = useState('');
+
+  // Formulário de envio do chat
   const [prompt, setPrompt] = useState('');
   const [contexto, setContexto] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
+      id: 'welcome-msg',
       sender: 'ai',
-      text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Como posso ajudar com suas vendas, margens de lucro ou otimização de estoque hoje?',
-      model: 'ollama:gemma4:e4b',
+      text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real usando Google Gemini (Nuvem) ou Ollama (Local). Como posso ajudar hoje?',
+      model: 'gemini-flash-latest',
+      provider: 'gemini',
       time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      animate: false,
     },
   ]);
 
+  // Estados da aba de Configuração & BYOK
+  const [geminiApiKeyInput, setGeminiApiKeyInput] = useState('');
+  const [geminiModeloConfig, setGeminiModeloConfig] = useState('');
+  const [ollamaModeloConfig, setOllamaModeloConfig] = useState('');
+  const [provedorPadraoConfig, setProvedorPadraoConfig] = useState<'gemini' | 'ollama'>('gemini');
+  const [testeResultado, setTesteResultado] = useState<TestarChaveResponse | null>(null);
+  const [configSuccessMsg, setConfigSuccessMsg] = useState<string | null>(null);
+
   const [insightsData, setInsightsData] = useState<AIInsightsResponse | null>(null);
   const [estoqueData, setEstoqueData] = useState<AISugestoesEstoqueResponse | null>(null);
+
+  // Queries
+  const provedoresQuery = useQuery({
+    queryKey: ['ai-provedores'],
+    queryFn: aiService.listarProvedores,
+  });
+
+  const configuracaoQuery = useQuery({
+    queryKey: ['ai-configuracao'],
+    queryFn: aiService.obterConfiguracao,
+  });
+
+  const conversasQuery = useQuery({
+    queryKey: ['ai-conversas'],
+    queryFn: aiService.listarConversas,
+  });
+
+  const conversaDetalheQuery = useQuery({
+    queryKey: ['ai-conversa', selectedConversaId],
+    queryFn: () => aiService.obterConversa(selectedConversaId!),
+    enabled: selectedConversaId !== null,
+  });
+
+  // Inicializa preferências com base na configuração do tenant
+  useEffect(() => {
+    if (configuracaoQuery.data) {
+      const cfg = configuracaoQuery.data;
+      setProvedorPadraoConfig(cfg.provedor_padrao);
+      setGeminiModeloConfig(cfg.gemini_modelo);
+      setOllamaModeloConfig(cfg.ollama_modelo);
+
+      // Se ainda não escolheu manualmente na sessão
+      if (!selectedModelo) {
+        setSelectedProvedor(cfg.provedor_padrao);
+        setSelectedModelo(cfg.provedor_padrao === 'gemini' ? cfg.gemini_modelo : cfg.ollama_modelo);
+      }
+    }
+  }, [configuracaoQuery.data]);
+
+  // Sincroniza mensagens ao carregar conversa existente
+  useEffect(() => {
+    if (selectedConversaId !== null && conversaDetalheQuery.data) {
+      const historicalMessages: ChatMessage[] = conversaDetalheQuery.data.mensagens.map((msg) => ({
+        id: `msg-${msg.id}`,
+        sender: msg.role === 'user' ? 'user' : 'ai',
+        text: msg.conteudo,
+        model: msg.modelo || undefined,
+        provider: msg.modelo?.includes('gemini') ? 'gemini' : 'ollama',
+        time: new Date(msg.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        animate: false,
+      }));
+      setMessages(historicalMessages);
+    } else if (selectedConversaId === null) {
+      setMessages([
+        {
+          id: 'welcome-msg',
+          sender: 'ai',
+          text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real usando Google Gemini (Nuvem) ou Ollama (Local). Como posso ajudar hoje?',
+          model: selectedModelo || 'gemini-flash-latest',
+          provider: selectedProvedor,
+          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          animate: false,
+        },
+      ]);
+    }
+  }, [selectedConversaId, conversaDetalheQuery.data]);
 
   // Mutations
   const chatMutation = useMutation({
     mutationFn: aiService.chat,
     onSuccess: (data) => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'ai',
-          text: data.resposta,
-          model: data.modelo,
-          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
+      const aiMsg: ChatMessage = {
+        id: `ai-${data.mensagem_assistente_id || Date.now()}`,
+        sender: 'ai',
+        text: data.resposta,
+        model: data.modelo,
+        provider: data.provedor,
+        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        animate: true,
+      };
+      setMessages((prev) => [...prev, aiMsg]);
       setPrompt('');
+
+      if (data.conversa_id && selectedConversaId !== data.conversa_id) {
+        setSelectedConversaId(data.conversa_id);
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
+      if (data.conversa_id) {
+        queryClient.invalidateQueries({ queryKey: ['ai-conversa', data.conversa_id] });
+      }
+    },
+  });
+
+  const renameMutation = useMutation({
+    mutationFn: ({ id, titulo }: { id: number; titulo: string }) =>
+      aiService.renomearConversa(id, { titulo }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
+      if (selectedConversaId) {
+        queryClient.invalidateQueries({ queryKey: ['ai-conversa', selectedConversaId] });
+      }
+      setConversaToRename(null);
+      setRenameTitleInput('');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => aiService.excluirConversa(id),
+    onSuccess: (_, deletedId) => {
+      if (selectedConversaId === deletedId) {
+        setSelectedConversaId(null);
+      }
+      queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
+      setConversaToDelete(null);
+    },
+  });
+
+  const testarChaveMutation = useMutation({
+    mutationFn: aiService.testarChaveGemini,
+    onSuccess: (data) => {
+      setTesteResultado(data);
+    },
+  });
+
+  const salvarConfigMutation = useMutation({
+    mutationFn: aiService.atualizarConfiguracao,
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['ai-configuracao'] });
+      queryClient.invalidateQueries({ queryKey: ['ai-provedores'] });
+      setConfigSuccessMsg('Configurações de IA salvas com sucesso!');
+      setGeminiApiKeyInput('');
+      setTesteResultado(null);
+      setTimeout(() => setConfigSuccessMsg(null), 4000);
     },
   });
 
   const insightsMutation = useMutation({
-    mutationFn: aiService.insightsVendas,
+    mutationFn: () => aiService.insightsVendas({ provedor: selectedProvedor, modelo: selectedModelo || undefined }),
     onSuccess: (data) => {
       setInsightsData(data);
     },
   });
 
   const estoqueMutation = useMutation({
-    mutationFn: aiService.sugestoesEstoque,
+    mutationFn: () => aiService.sugestoesEstoque({ provedor: selectedProvedor, modelo: selectedModelo || undefined }),
     onSuccess: (data) => {
       setEstoqueData(data);
     },
   });
 
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior });
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom('smooth');
+  }, [messages, chatMutation.isPending]);
+
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
     if (!prompt.trim() || chatMutation.isPending) return;
 
+    const currentPrompt = prompt;
     const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
       sender: 'user',
-      text: prompt,
+      text: currentPrompt,
       time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      animate: false,
     };
 
     setMessages((prev) => [...prev, userMsg]);
-    chatMutation.mutate({ prompt, contexto_adicional: contexto });
+
+    chatMutation.mutate({
+      prompt: currentPrompt,
+      conversa_id: selectedConversaId,
+      contexto_adicional: contexto.trim() ? contexto : undefined,
+      provedor: selectedProvedor,
+      modelo: selectedModelo || undefined,
+    });
   };
 
   const handleQuickPrompt = (quickText: string) => {
     setPrompt(quickText);
   };
+
+  const handleStartNewChat = () => {
+    setSelectedConversaId(null);
+    setPrompt('');
+  };
+
+  const handleOpenRename = (conversa: AIConversaResumoResponse, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setConversaToRename(conversa);
+    setRenameTitleInput(conversa.titulo);
+  };
+
+  const handleOpenDelete = (conversa: AIConversaResumoResponse, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setConversaToDelete(conversa);
+  };
+
+  const handleConfirmRename = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!conversaToRename || !renameTitleInput.trim()) return;
+    renameMutation.mutate({
+      id: conversaToRename.id,
+      titulo: renameTitleInput.trim(),
+    });
+  };
+
+  const handleConfirmDelete = () => {
+    if (!conversaToDelete) return;
+    deleteMutation.mutate(conversaToDelete.id);
+  };
+
+  const handleTestarChave = () => {
+    if (!geminiApiKeyInput.trim()) return;
+    testarChaveMutation.mutate({ gemini_api_key: geminiApiKeyInput.trim() });
+  };
+
+  const handleSalvarConfiguracoes = (e: React.FormEvent) => {
+    e.preventDefault();
+    salvarConfigMutation.mutate({
+      provedor_padrao: provedorPadraoConfig,
+      gemini_api_key: geminiApiKeyInput.trim() || undefined,
+      gemini_modelo: geminiModeloConfig || undefined,
+      ollama_modelo: ollamaModeloConfig || undefined,
+    });
+  };
+
+  const handleRemoverChave = () => {
+    if (window.confirm('Deseja realmente remover a chave de API cadastrada da empresa?')) {
+      salvarConfigMutation.mutate({
+        remover_gemini_api_key: true,
+      });
+    }
+  };
+
+  const formatDataRelativa = (dateStr: string) => {
+    try {
+      const d = new Date(dateStr);
+      const now = new Date();
+      const isToday = d.toDateString() === now.toDateString();
+      if (isToday) {
+        return `Hoje às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+      }
+      return d.toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const filteredConversas = (conversasQuery.data || []).filter((c) =>
+    c.titulo.toLowerCase().includes(searchConversa.toLowerCase())
+  );
+
+  const activeConversaObj = (conversasQuery.data || []).find((c) => c.id === selectedConversaId);
+  const provedoresList = provedoresQuery.data?.provedores || [];
+  const geminiProvedor = provedoresList.find((p) => p.id === 'gemini');
+  const ollamaProvedor = provedoresList.find((p) => p.id === 'ollama');
+  const activeProvedorObj = provedoresList.find((p) => p.id === selectedProvedor);
 
   return (
     <div className="space-y-6">
@@ -101,15 +384,15 @@ export const AIAssistantPage: React.FC = () => {
             Assistente de IA Operations Core
           </h1>
           <p className="text-sm text-[#5E6878] mt-1">
-            Inteligência preditiva conectada ao Ollama para análise de vendas, estoque e tomada de decisão.
+            Inteligência híbrida conectada ao Google Gemini (Nuvem / BYOK) e Ollama (Servidor Local).
           </p>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center bg-white p-1 rounded-2xl border border-[#002B5B]/10 shadow-xs">
+        <div className="flex items-center bg-white p-1 rounded-2xl border border-[#002B5B]/10 shadow-xs flex-wrap gap-1">
           <button
             onClick={() => setActiveTab('chat')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'chat'
                 ? 'bg-[#002B5B] text-white shadow-sm'
                 : 'text-[#5E6878] hover:text-[#002B5B]'
@@ -123,7 +406,7 @@ export const AIAssistantPage: React.FC = () => {
               setActiveTab('insights');
               if (!insightsData) insightsMutation.mutate();
             }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'insights'
                 ? 'bg-[#002B5B] text-white shadow-sm'
                 : 'text-[#5E6878] hover:text-[#002B5B]'
@@ -137,7 +420,7 @@ export const AIAssistantPage: React.FC = () => {
               setActiveTab('estoque');
               if (!estoqueData) estoqueMutation.mutate();
             }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'estoque'
                 ? 'bg-[#002B5B] text-white shadow-sm'
                 : 'text-[#5E6878] hover:text-[#002B5B]'
@@ -146,93 +429,409 @@ export const AIAssistantPage: React.FC = () => {
             <Package className="w-3.5 h-3.5" />
             Plano Estoque
           </button>
+          <button
+            onClick={() => setActiveTab('configuracoes')}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'configuracoes'
+                ? 'bg-[#002B5B] text-white shadow-sm'
+                : 'text-[#5E6878] hover:text-[#002B5B]'
+            }`}
+          >
+            <Settings className="w-3.5 h-3.5" />
+            Configurações & BYOK
+          </button>
         </div>
       </div>
 
-      {/* TAB 1: CHAT INTERATIVO */}
+      {/* TAB 1: CHAT INTERATIVO COM SELEÇÃO DE PROVEDOR E PERSISTÊNCIA */}
       {activeTab === 'chat' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Main Chat Box */}
-          <div className="lg:col-span-8 flex flex-col h-[620px] bg-white rounded-3xl border border-[#002B5B]/10 shadow-md overflow-hidden relative">
-            {/* Chat Messages */}
-            <div className="flex-1 p-6 overflow-y-auto space-y-4">
-              {messages.map((msg, index) => (
-                <div
-                  key={index}
-                  className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-bold text-[#5E6878] uppercase">
-                      {msg.sender === 'user' ? 'Você' : 'NEXUS AI Agent'}
-                    </span>
-                    {msg.model && (
-                      <span className="text-[9px] bg-[#427D9D]/10 text-[#427D9D] px-1.5 py-0.2 rounded font-mono font-semibold">
-                        {msg.model}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-[#8B95A3]">{msg.time}</span>
-                  </div>
-
-                  <div
-                    className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed ${
-                      msg.sender === 'user'
-                        ? 'bg-[#002B5B] text-white rounded-tr-xs shadow-xs'
-                        : 'bg-[#F4F7FA] text-[#2E3644] border border-[#002B5B]/8 rounded-tl-xs'
-                    }`}
+          {/* Main Chat Area */}
+          <div className="lg:col-span-8 flex flex-col md:flex-row h-[700px] bg-white rounded-3xl border border-[#002B5B]/10 shadow-md overflow-hidden relative">
+            {/* Sidebar de Histórico de Conversas */}
+            <div
+              className={`${
+                isSidebarOpen ? 'w-full md:w-72' : 'hidden md:flex md:w-16'
+              } bg-[#F8FAFC] border-r border-[#002B5B]/10 flex flex-col transition-all duration-200 shrink-0`}
+            >
+              {/* Header do Sidebar */}
+              <div className="p-3 border-b border-[#002B5B]/8 flex items-center justify-between gap-2">
+                {isSidebarOpen ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleStartNewChat}
+                      className="flex-1 justify-center gap-1.5 shadow-xs font-semibold text-xs"
+                      leftIcon={<Plus className="w-4 h-4" />}
+                    >
+                      Nova Conversa
+                    </Button>
+                    <button
+                      onClick={() => setIsSidebarOpen(false)}
+                      title="Recolher histórico"
+                      className="p-1.5 rounded-lg text-[#5E6878] hover:text-[#002B5B] hover:bg-[#002B5B]/5 transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setIsSidebarOpen(true)}
+                    title="Expandir histórico de chats"
+                    className="w-full py-2 flex flex-col items-center justify-center text-[#002B5B] hover:bg-[#002B5B]/5 rounded-xl transition-colors"
                   >
-                    {msg.text}
+                    <Plus className="w-5 h-5 mb-1" />
+                    <ChevronRight className="w-4 h-4 text-[#5E6878]" />
+                  </button>
+                )}
+              </div>
+
+              {/* Busca de Conversas */}
+              {isSidebarOpen && (
+                <div className="p-2.5 border-b border-[#002B5B]/6">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#5E6878] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Buscar conversas..."
+                      value={searchConversa}
+                      onChange={(e) => setSearchConversa(e.target.value)}
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#002B5B]/10 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#002B5B]/20 text-[#2E3644]"
+                    />
                   </div>
                 </div>
-              ))}
+              )}
 
-              {chatMutation.isPending && (
-                <div className="flex flex-col items-start">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-bold text-[#427D9D] uppercase flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 animate-spin" /> Processando com Ollama...
-                    </span>
-                  </div>
-                  <div className="bg-[#F4F7FA] p-4 rounded-2xl rounded-tl-xs text-sm text-[#5E6878] flex items-center gap-2 border border-[#002B5B]/8">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#427D9D]" />
-                    <span>Analisando base de dados do tenant...</span>
-                  </div>
+              {/* Lista de Sessões / Conversas */}
+              {isSidebarOpen ? (
+                <div className="flex-1 overflow-y-auto p-2 space-y-1 scroll-smooth">
+                  {conversasQuery.isLoading ? (
+                    <div className="flex flex-col items-center justify-center py-10 text-[#5E6878] text-xs gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin text-[#427D9D]" />
+                      <span>Carregando histórico...</span>
+                    </div>
+                  ) : filteredConversas.length === 0 ? (
+                    <div className="text-center py-8 px-3 text-xs text-[#5E6878]">
+                      <MessageCircle className="w-6 h-6 mx-auto mb-2 text-[#427D9D]/50" />
+                      {searchConversa ? 'Nenhuma conversa encontrada.' : 'Nenhuma conversa salva ainda.'}
+                    </div>
+                  ) : (
+                    filteredConversas.map((conversa) => {
+                      const isSelected = selectedConversaId === conversa.id;
+                      return (
+                        <div
+                          key={conversa.id}
+                          onClick={() => setSelectedConversaId(conversa.id)}
+                          className={`group relative p-2.5 rounded-xl cursor-pointer transition-all border ${
+                            isSelected
+                              ? 'bg-white border-[#427D9D] shadow-xs'
+                              : 'bg-transparent border-transparent hover:bg-white/80 hover:border-[#002B5B]/8 text-[#5E6878]'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-1 mb-1">
+                            <h4
+                              className={`text-xs font-bold truncate flex-1 ${
+                                isSelected ? 'text-[#002B5B]' : 'text-[#2E3644]'
+                              }`}
+                              title={conversa.titulo}
+                            >
+                              {conversa.titulo}
+                            </h4>
+
+                            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button
+                                onClick={(e) => handleOpenRename(conversa, e)}
+                                title="Renomear título"
+                                className="p-1 rounded text-[#5E6878] hover:text-[#002B5B] hover:bg-[#002B5B]/8 transition-colors"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </button>
+                              <button
+                                onClick={(e) => handleOpenDelete(conversa, e)}
+                                title="Excluir conversa"
+                                className="p-1 rounded text-[#C63B3B] hover:bg-[#C63B3B]/10 transition-colors"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[10px] text-[#8B95A3]">
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-2.5 h-2.5" />
+                              {formatDataRelativa(conversa.atualizado_em)}
+                            </span>
+                            <span className="font-semibold px-1.5 py-0.2 bg-[#002B5B]/6 rounded text-[#002B5B]">
+                              {conversa.total_mensagens} msgs
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto p-1 space-y-2 flex flex-col items-center">
+                  {(conversasQuery.data || []).map((conversa) => {
+                    const isSelected = selectedConversaId === conversa.id;
+                    return (
+                      <button
+                        key={conversa.id}
+                        onClick={() => setSelectedConversaId(conversa.id)}
+                        title={`${conversa.titulo} (${conversa.total_mensagens} msgs)`}
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                          isSelected
+                            ? 'bg-[#002B5B] text-white shadow-xs'
+                            : 'text-[#5E6878] hover:bg-[#002B5B]/8'
+                        }`}
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            {/* Prompt Input Form */}
-            <form onSubmit={handleSendChat} className="p-4 bg-[#EDF1F6] border-t border-[#002B5B]/10 space-y-3">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Pergunte ao Assistente de IA sobre suas finanças, estoque ou vendas..."
-                  className="flex-1 bg-white border border-[#002B5B]/14 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644]"
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  isLoading={chatMutation.isPending}
-                  disabled={!prompt.trim()}
-                  rightIcon={<Send className="w-4 h-4" />}
-                >
-                  Enviar
-                </Button>
+            {/* Caixa Principal de Chat */}
+            <div className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+              {/* Header do Chat Ativo + Seletor de Modelo e Provedor */}
+              <div className="px-4 py-2.5 border-b border-[#002B5B]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gradient-to-r from-white to-[#F8FAFC]">
+                <div className="flex items-center gap-2 overflow-hidden">
+                  {!isSidebarOpen && (
+                    <button
+                      onClick={() => setIsSidebarOpen(true)}
+                      className="p-1.5 rounded-lg text-[#5E6878] hover:text-[#002B5B] hover:bg-[#002B5B]/5 transition-colors mr-1"
+                      title="Abrir histórico"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  )}
+                  <div className="truncate">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-sm text-[#002B5B] truncate">
+                        {activeConversaObj ? activeConversaObj.titulo : 'Nova Conversa'}
+                      </h3>
+                      {activeConversaObj && (
+                        <button
+                          onClick={(e) => handleOpenRename(activeConversaObj, e)}
+                          className="p-1 text-[#8B95A3] hover:text-[#002B5B] transition-colors"
+                          title="Editar título"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-[#5E6878]">
+                      {activeConversaObj
+                        ? `Sessão persistida no banco • ${activeConversaObj.total_mensagens} interações`
+                        : 'Sessão em tempo real • Conectada ao banco do tenant'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Controles de Provedor e Modelo na Sessão */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Seletor de Provedor */}
+                  <div className="flex items-center bg-[#EDF1F6] p-0.5 rounded-lg text-xs font-semibold">
+                    <button
+                      onClick={() => {
+                        setSelectedProvedor('gemini');
+                        if (geminiProvedor && !geminiProvedor.modelos.includes(selectedModelo)) {
+                          setSelectedModelo(geminiProvedor.modelo_padrao);
+                        }
+                      }}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
+                        selectedProvedor === 'gemini'
+                          ? 'bg-[#002B5B] text-white shadow-xs'
+                          : 'text-[#5E6878] hover:text-[#002B5B]'
+                      }`}
+                      title={geminiProvedor?.disponivel ? 'Google Gemini (Nuvem Ativa)' : 'Gemini (Chave pendente)'}
+                    >
+                      <Cloud className="w-3 h-3" />
+                      <span>Gemini</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSelectedProvedor('ollama');
+                        if (ollamaProvedor && !ollamaProvedor.modelos.includes(selectedModelo)) {
+                          setSelectedModelo(ollamaProvedor.modelo_padrao);
+                        }
+                      }}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all ${
+                        selectedProvedor === 'ollama'
+                          ? 'bg-[#002B5B] text-white shadow-xs'
+                          : 'text-[#5E6878] hover:text-[#002B5B]'
+                      }`}
+                      title="Ollama (Servidor Local)"
+                    >
+                      <Server className="w-3 h-3" />
+                      <span>Ollama</span>
+                    </button>
+                  </div>
+
+                  {/* Seletor de Modelo */}
+                  {activeProvedorObj && activeProvedorObj.modelos.length > 0 && (
+                    <select
+                      value={selectedModelo || activeProvedorObj.modelo_padrao}
+                      onChange={(e) => setSelectedModelo(e.target.value)}
+                      className="text-xs bg-white border border-[#002B5B]/14 rounded-lg px-2 py-1 text-[#2E3644] focus:outline-none focus:ring-1 focus:ring-[#002B5B]/20 font-mono font-medium"
+                    >
+                      {activeProvedorObj.modelos.map((mod) => (
+                        <option key={mod} value={mod}>
+                          {mod}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
               </div>
-            </form>
+
+              {/* Alerta caso o Gemini esteja selecionado mas sem chave configurada */}
+              {selectedProvedor === 'gemini' &&
+                configuracaoQuery.data?.origem_chave_gemini === 'nenhuma' && (
+                  <div className="bg-[#FAEFD6] px-4 py-2 border-b border-[#C98A12]/30 flex items-center justify-between text-xs text-[#C98A12]">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>
+                        Nenhuma chave do Google Gemini foi cadastrada. Configure seu BYOK para inferência rápida na nuvem.
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setActiveTab('configuracoes')}
+                      className="font-bold underline text-[#002B5B] hover:opacity-80"
+                    >
+                      Cadastrar Chave
+                    </button>
+                  </div>
+                )}
+
+              {/* Feed de Mensagens */}
+              <div ref={chatContainerRef} className="flex-1 p-6 overflow-y-auto space-y-4 scroll-smooth">
+                {conversaDetalheQuery.isLoading ? (
+                  <div className="flex flex-col items-center justify-center h-full text-[#5E6878] gap-2">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#427D9D]" />
+                    <span className="text-xs font-medium">Recuperando mensagens da conversa...</span>
+                  </div>
+                ) : (
+                  <>
+                    {messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
+                      >
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-bold text-[#5E6878] uppercase">
+                            {msg.sender === 'user' ? 'Você' : 'NEXUS AI Agent'}
+                          </span>
+                          {msg.provider && (
+                            <span
+                              className={`text-[9px] px-1.5 py-0.2 rounded font-semibold flex items-center gap-1 ${
+                                msg.provider === 'gemini'
+                                  ? 'bg-[#7C3AED]/10 text-[#7C3AED]'
+                                  : 'bg-[#427D9D]/10 text-[#427D9D]'
+                              }`}
+                            >
+                              {msg.provider === 'gemini' ? (
+                                <Cloud className="w-2.5 h-2.5" />
+                              ) : (
+                                <Server className="w-2.5 h-2.5" />
+                              )}
+                              {msg.provider === 'gemini' ? 'Gemini Cloud' : 'Ollama Local'}
+                            </span>
+                          )}
+                          {msg.model && (
+                            <span className="text-[9px] bg-[#002B5B]/5 text-[#5E6878] px-1.5 py-0.2 rounded font-mono">
+                              {msg.model}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-[#8B95A3]">{msg.time}</span>
+                        </div>
+
+                        <div
+                          className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed ${
+                            msg.sender === 'user'
+                              ? 'bg-[#002B5B] text-white rounded-tr-xs shadow-xs'
+                              : 'bg-[#F4F7FA] text-[#2E3644] border border-[#002B5B]/8 rounded-tl-xs shadow-xs'
+                          }`}
+                        >
+                          {msg.sender === 'user' ? (
+                            <span className="whitespace-pre-wrap">{msg.text}</span>
+                          ) : msg.animate ? (
+                            <TypewriterText
+                              text={msg.text}
+                              animate={true}
+                              markdown={true}
+                              onTick={() => scrollToBottom('auto')}
+                              onComplete={() => {
+                                setMessages((prev) =>
+                                  prev.map((m) => (m.id === msg.id ? { ...m, animate: false } : m))
+                                );
+                              }}
+                            />
+                          ) : (
+                            <MarkdownRenderer content={msg.text} />
+                          )}
+                        </div>
+                      </div>
+                    ))}
+
+                    {chatMutation.isPending && (
+                      <div className="flex flex-col items-start">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-bold text-[#427D9D] uppercase flex items-center gap-1">
+                            <Sparkles className="w-3 h-3 animate-spin" />
+                            {selectedProvedor === 'gemini'
+                              ? 'Processando com Google Gemini (Nuvem)...'
+                              : 'Processando com Ollama (Local)...'}
+                          </span>
+                        </div>
+                        <div className="bg-[#F4F7FA] p-4 rounded-2xl rounded-tl-xs text-sm text-[#5E6878] flex items-center gap-2 border border-[#002B5B]/8">
+                          <Loader2 className="w-4 h-4 animate-spin text-[#427D9D]" />
+                          <span>Consultando banco de dados e gerando resposta operacional...</span>
+                        </div>
+                      </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </>
+                )}
+              </div>
+
+              {/* Form de Envio */}
+              <form onSubmit={handleSendChat} className="p-4 bg-[#EDF1F6] border-t border-[#002B5B]/10">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="Pergunte sobre clientes, vendas, saldo de estoque ou finanças..."
+                    className="flex-1 bg-white border border-[#002B5B]/14 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644]"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                  />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    isLoading={chatMutation.isPending}
+                    disabled={!prompt.trim()}
+                    rightIcon={<Send className="w-4 h-4" />}
+                  >
+                    Enviar
+                  </Button>
+                </div>
+              </form>
+            </div>
           </div>
 
-          {/* Side Panel: Context & Quick Prompts */}
+          {/* Painel Lateral: Contexto & Sugestões Rápidas */}
           <div className="lg:col-span-4 space-y-4">
             <Card padding="md" className="space-y-4 border border-[#427D9D]/30 bg-gradient-to-br from-white to-[#F4F8FA]">
               <div className="flex items-center gap-2">
                 <BrainCircuit className="w-5 h-5 text-[#427D9D]" />
-                <h3 className="font-bold text-[#002B5B] text-sm">Contexto de Negócio</h3>
+                <h3 className="font-bold text-[#002B5B] text-sm">Contexto Adicional da Empresa</h3>
               </div>
               <p className="text-xs text-[#5E6878]">
-                Insira detalhes operacionais para enriquecer o contexto do modelo local.
+                Adicione instruções específicas para a IA personalizar a análise das operações.
               </p>
               <Input
                 placeholder="Ex: Empresa de Varejo de Eletrônicos em SP"
@@ -271,33 +870,60 @@ export const AIAssistantPage: React.FC = () => {
       {/* TAB 2: INSIGHTS EXECUTIVOS DE VENDAS */}
       {activeTab === 'insights' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <h2 className="text-lg font-bold text-[#002B5B] flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-[#2F9E6D]" /> Parecer Executivo de Vendas
             </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={insightsMutation.isPending}
-              onClick={() => insightsMutation.mutate()}
-            >
-              Recalcular Insights
-            </Button>
+            <div className="flex items-center gap-2">
+              {/* Seletor rápido de provedor */}
+              <div className="flex items-center bg-white p-0.5 rounded-lg border border-[#002B5B]/10 text-xs font-semibold">
+                <button
+                  onClick={() => setSelectedProvedor('gemini')}
+                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
+                    selectedProvedor === 'gemini' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
+                  }`}
+                >
+                  <Cloud className="w-3 h-3" /> Gemini
+                </button>
+                <button
+                  onClick={() => setSelectedProvedor('ollama')}
+                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
+                    selectedProvedor === 'ollama' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
+                  }`}
+                >
+                  <Server className="w-3 h-3" /> Ollama
+                </button>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={insightsMutation.isPending}
+                onClick={() => insightsMutation.mutate()}
+              >
+                Recalcular Insights
+              </Button>
+            </div>
           </div>
 
           {insightsMutation.isPending ? (
             <Card padding="lg" className="text-center py-16">
               <Loader2 className="w-8 h-8 animate-spin text-[#427D9D] mx-auto mb-3" />
               <p className="text-sm font-semibold text-[#002B5B]">
-                Processando modelo de IA sobre transações e faturamento do tenant...
+                Processando modelo de IA ({selectedProvedor.toUpperCase()}) sobre transações e faturamento do tenant...
               </p>
             </Card>
           ) : insightsData ? (
             <div className="space-y-4">
               <Card padding="lg" className="border-l-4 border-l-[#2F9E6D] bg-white">
-                <h3 className="text-xs uppercase font-extrabold tracking-widest text-[#2F9E6D] mb-2">
-                  Resumo Executivo Preditivo
-                </h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs uppercase font-extrabold tracking-widest text-[#2F9E6D]">
+                    Resumo Executivo Preditivo
+                  </h3>
+                  <Badge variant="info">
+                    {insightsData.provedor === 'gemini' ? '☁️ Google Gemini' : '🖥️ Ollama'} • {insightsData.modelo}
+                  </Badge>
+                </div>
                 <p className="text-base font-semibold text-[#002B5B] leading-relaxed">
                   {insightsData.resumo_executivo}
                 </p>
@@ -306,11 +932,11 @@ export const AIAssistantPage: React.FC = () => {
               <Card padding="lg" className="bg-white">
                 <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#002B5B]/8">
                   <h4 className="text-sm font-bold text-[#002B5B]">Análise Detalhada Operacional</h4>
-                  <Badge variant="info">{insightsData.modelo}</Badge>
+                  <span className="text-xs text-[#8B95A3]">
+                    Gerado em: {new Date(insightsData.data_geracao).toLocaleString('pt-BR')}
+                  </span>
                 </div>
-                <div className="text-sm text-[#2E3644] whitespace-pre-line leading-relaxed font-sans">
-                  {insightsData.analise_detalhada}
-                </div>
+                <MarkdownRenderer content={insightsData.analise_detalhada} />
               </Card>
             </div>
           ) : (
@@ -324,18 +950,39 @@ export const AIAssistantPage: React.FC = () => {
       {/* TAB 3: PLANO PREDITIVO DE ESTOQUE */}
       {activeTab === 'estoque' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <h2 className="text-lg font-bold text-[#002B5B] flex items-center gap-2">
               <Package className="w-5 h-5 text-[#C98A12]" /> Plano Preditivo de Reposição de Estoque
             </h2>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={estoqueMutation.isPending}
-              onClick={() => estoqueMutation.mutate()}
-            >
-              Analisar Inventário
-            </Button>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-white p-0.5 rounded-lg border border-[#002B5B]/10 text-xs font-semibold">
+                <button
+                  onClick={() => setSelectedProvedor('gemini')}
+                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
+                    selectedProvedor === 'gemini' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
+                  }`}
+                >
+                  <Cloud className="w-3 h-3" /> Gemini
+                </button>
+                <button
+                  onClick={() => setSelectedProvedor('ollama')}
+                  className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1 ${
+                    selectedProvedor === 'ollama' ? 'bg-[#002B5B] text-white' : 'text-[#5E6878]'
+                  }`}
+                >
+                  <Server className="w-3 h-3" /> Ollama
+                </button>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={estoqueMutation.isPending}
+                onClick={() => estoqueMutation.mutate()}
+              >
+                Analisar Inventário
+              </Button>
+            </div>
           </div>
 
           {estoqueMutation.isPending ? (
@@ -348,14 +995,19 @@ export const AIAssistantPage: React.FC = () => {
           ) : estoqueData ? (
             <div className="space-y-4">
               <Card padding="md" className="bg-[#FAEFD6] border border-[#C98A12]/30">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-[#C98A12] shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-bold text-[#C98A12]">Parecer Geral da IA</h4>
-                    <p className="text-xs text-[#2E3644] mt-1 font-medium">
-                      {estoqueData.parecer_geral_ia}
-                    </p>
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-[#C98A12] shrink-0 mt-0.5" />
+                    <div>
+                      <h4 className="text-sm font-bold text-[#C98A12]">Parecer Geral da IA</h4>
+                      <p className="text-xs text-[#2E3644] mt-1 font-medium">
+                        {estoqueData.parecer_geral_ia}
+                      </p>
+                    </div>
                   </div>
+                  <Badge variant="warning">
+                    {estoqueData.provedor === 'gemini' ? '☁️ Google Gemini' : '🖥️ Ollama'}
+                  </Badge>
                 </div>
               </Card>
 
@@ -405,6 +1057,348 @@ export const AIAssistantPage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* TAB 4: CONFIGURAÇÕES DE IA & BYOK */}
+      {activeTab === 'configuracoes' && (
+        <div className="space-y-6 max-w-4xl">
+          {configSuccessMsg && (
+            <div className="p-4 bg-[#2F9E6D]/10 border border-[#2F9E6D]/30 rounded-2xl flex items-center gap-3 text-sm text-[#2F9E6D] font-semibold animate-in fade-in">
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+              <span>{configSuccessMsg}</span>
+            </div>
+          )}
+
+          {/* Banner de Apresentação do BYOK */}
+          <Card padding="lg" className="bg-gradient-to-br from-[#002B5B] to-[#1A4574] text-white border-0 shadow-lg">
+            <div className="flex items-start gap-4">
+              <div className="p-3 bg-white/10 rounded-2xl shrink-0">
+                <ShieldCheck className="w-8 h-8 text-[#5EEAD4]" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  Bring Your Own Key (BYOK) & Arquitetura Híbrida
+                </h3>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  Cadastre a chave de API do <strong>Google Gemini</strong> da sua empresa para ter acesso à inteligência de ponta na nuvem.
+                  Suas chaves são criptografadas no banco de dados isolado da sua empresa com chave simétrica segura.
+                  Você também pode alternar a qualquer momento para o <strong>Ollama Local</strong> para inferência offline.
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          <form onSubmit={handleSalvarConfiguracoes} className="space-y-6">
+            {/* Seção 1: Google Gemini Cloud */}
+            <Card padding="lg" className="space-y-5 bg-white border border-[#002B5B]/10">
+              <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-[#7C3AED]/10 text-[#7C3AED] rounded-xl">
+                    <Cloud className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[#002B5B] text-sm">Google Gemini (Nuvem)</h4>
+                    <p className="text-xs text-[#5E6878]">Modelos de linguagem avançados de alta velocidade do Google</p>
+                  </div>
+                </div>
+
+                {configuracaoQuery.data?.origem_chave_gemini === 'tenant' ? (
+                  <Badge variant="success">Chave da Empresa Ativa</Badge>
+                ) : configuracaoQuery.data?.origem_chave_gemini === 'servidor' ? (
+                  <Badge variant="info">Chave Global do Servidor</Badge>
+                ) : (
+                  <Badge variant="warning">Chave não configurada</Badge>
+                )}
+              </div>
+
+              {/* Status da Chave Atual */}
+              {configuracaoQuery.data?.gemini_api_key_mascarada && (
+                <div className="p-3 bg-[#F4F7FA] rounded-xl border border-[#002B5B]/8 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs text-[#2E3644]">
+                    <KeyRound className="w-4 h-4 text-[#427D9D]" />
+                    <span>Chave atual cadastrada:</span>
+                    <code className="bg-white px-2 py-0.5 rounded border border-[#002B5B]/10 font-mono font-bold text-[#002B5B]">
+                      {configuracaoQuery.data.gemini_api_key_mascarada}
+                    </code>
+                  </div>
+                  {configuracaoQuery.data.origem_chave_gemini === 'tenant' && (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={handleRemoverChave}
+                      isLoading={salvarConfigMutation.isPending}
+                      leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                    >
+                      Remover Chave
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {/* Campo para Nova Chave */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#002B5B] block">
+                  {configuracaoQuery.data?.gemini_api_key_mascarada
+                    ? 'Substituir Chave da API (Google Gemini)'
+                    : 'Cadastrar Chave da API (Google Gemini)'}
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="password"
+                    placeholder="Cole sua API Key: AIzaSy..."
+                    value={geminiApiKeyInput}
+                    onChange={(e) => setGeminiApiKeyInput(e.target.value)}
+                    className="flex-1 font-mono text-xs"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    onClick={handleTestarChave}
+                    isLoading={testarChaveMutation.isPending}
+                    disabled={!geminiApiKeyInput.trim()}
+                    leftIcon={<RefreshCw className="w-4 h-4" />}
+                  >
+                    Testar Conexão
+                  </Button>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#5E6878]">
+                  <span>Obtenha sua chave gratuitamente no Google AI Studio.</span>
+                  <a
+                    href="https://aistudio.google.com/app/apikey"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#427D9D] font-bold hover:underline flex items-center gap-1"
+                  >
+                    Abrir Google AI Studio <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Resultado do Teste de Chave */}
+              {testeResultado && (
+                <div
+                  className={`p-3 rounded-xl text-xs border ${
+                    testeResultado.valida
+                      ? 'bg-[#2F9E6D]/10 border-[#2F9E6D]/30 text-[#2F9E6D]'
+                      : 'bg-[#C63B3B]/10 border-[#C63B3B]/30 text-[#C63B3B]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold mb-1">
+                    {testeResultado.valida ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : (
+                      <XCircle className="w-4 h-4" />
+                    )}
+                    <span>{testeResultado.mensagem}</span>
+                  </div>
+                  {testeResultado.modelos_disponiveis.length > 0 && (
+                    <div className="mt-2 text-[11px] text-[#2E3644]">
+                      <span className="font-semibold">Modelos suportados: </span>
+                      {testeResultado.modelos_disponiveis.join(', ')}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Seleção de Modelo Gemini */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div>
+                  <label className="text-xs font-bold text-[#002B5B] block mb-1">
+                    Modelo Padrão do Gemini
+                  </label>
+                  <select
+                    value={geminiModeloConfig}
+                    onChange={(e) => setGeminiModeloConfig(e.target.value)}
+                    className="w-full text-xs bg-white border border-[#002B5B]/14 rounded-xl px-3 py-2 text-[#2E3644] focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
+                  >
+                    <option value="gemini-flash-latest">gemini-flash-latest (Recomendado - Ultra Rápido)</option>
+                    <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+                    <option value="gemini-2.0-flash">gemini-2.0-flash (Nova Geração)</option>
+                    <option value="gemini-1.5-pro">gemini-1.5-pro (Raciocínio Profundo)</option>
+                  </select>
+                </div>
+              </div>
+            </Card>
+
+            {/* Seção 2: Ollama Local */}
+            <Card padding="lg" className="space-y-4 bg-white border border-[#002B5B]/10">
+              <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-[#427D9D]/10 text-[#427D9D] rounded-xl">
+                    <Server className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[#002B5B] text-sm">Ollama (Servidor Local)</h4>
+                    <p className="text-xs text-[#5E6878]">Inferência on-premises local e independente</p>
+                  </div>
+                </div>
+                <Badge variant={ollamaProvedor?.disponivel ? 'success' : 'neutral'}>
+                  {ollamaProvedor?.disponivel ? 'Online (Porta 11434)' : 'Conectado'}
+                </Badge>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-[#002B5B] block mb-1">
+                  Modelo Padrão do Ollama
+                </label>
+                <input
+                  type="text"
+                  value={ollamaModeloConfig}
+                  onChange={(e) => setOllamaModeloConfig(e.target.value)}
+                  placeholder="Ex: gemma4:e4b, llama3:8b, mistral"
+                  className="w-full text-xs bg-white border border-[#002B5B]/14 rounded-xl px-3 py-2 text-[#2E3644] focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
+                />
+              </div>
+            </Card>
+
+            {/* Seção 3: Provedor Padrão do Tenant */}
+            <Card padding="lg" className="space-y-4 bg-white border border-[#002B5B]/10">
+              <h4 className="font-bold text-[#002B5B] text-sm">Provedor Padrão do Tenant</h4>
+              <p className="text-xs text-[#5E6878]">
+                Define qual inteligência artificial será utilizada por padrão em todas as operações do sistema.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label
+                  onClick={() => setProvedorPadraoConfig('gemini')}
+                  className={`p-3.5 rounded-2xl border-2 cursor-pointer flex items-center gap-3 transition-all ${
+                    provedorPadraoConfig === 'gemini'
+                      ? 'border-[#002B5B] bg-[#002B5B]/5 shadow-xs'
+                      : 'border-[#002B5B]/10 hover:border-[#002B5B]/20'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="provedor_padrao"
+                    checked={provedorPadraoConfig === 'gemini'}
+                    onChange={() => setProvedorPadraoConfig('gemini')}
+                    className="text-[#002B5B]"
+                  />
+                  <div>
+                    <span className="font-bold text-xs text-[#002B5B] flex items-center gap-1">
+                      <Cloud className="w-3.5 h-3.5 text-[#7C3AED]" /> Google Gemini (Nuvem)
+                    </span>
+                    <p className="text-[11px] text-[#5E6878] mt-0.5">Maior velocidade e precisão analítica</p>
+                  </div>
+                </label>
+
+                <label
+                  onClick={() => setProvedorPadraoConfig('ollama')}
+                  className={`p-3.5 rounded-2xl border-2 cursor-pointer flex items-center gap-3 transition-all ${
+                    provedorPadraoConfig === 'ollama'
+                      ? 'border-[#002B5B] bg-[#002B5B]/5 shadow-xs'
+                      : 'border-[#002B5B]/10 hover:border-[#002B5B]/20'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="provedor_padrao"
+                    checked={provedorPadraoConfig === 'ollama'}
+                    onChange={() => setProvedorPadraoConfig('ollama')}
+                    className="text-[#002B5B]"
+                  />
+                  <div>
+                    <span className="font-bold text-xs text-[#002B5B] flex items-center gap-1">
+                      <Server className="w-3.5 h-3.5 text-[#427D9D]" /> Ollama (Local)
+                    </span>
+                    <p className="text-[11px] text-[#5E6878] mt-0.5">Privacidade local e inferência sem custos</p>
+                  </div>
+                </label>
+              </div>
+            </Card>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                isLoading={salvarConfigMutation.isPending}
+                leftIcon={<Check className="w-4 h-4" />}
+              >
+                Salvar Configurações de IA
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL DE RENOMEAR CONVERSA */}
+      <Modal
+        isOpen={!!conversaToRename}
+        onClose={() => setConversaToRename(null)}
+        title="Renomear Conversa"
+        description="Digite um novo título para identificar facilmente esta sessão de chat."
+        maxWidth="sm"
+      >
+        <form onSubmit={handleConfirmRename} className="space-y-4">
+          <Input
+            label="Título da Conversa"
+            value={renameTitleInput}
+            onChange={(e) => setRenameTitleInput(e.target.value)}
+            placeholder="Ex: Análise de Estoque de Bebidas"
+            autoFocus
+          />
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setConversaToRename(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              isLoading={renameMutation.isPending}
+              disabled={!renameTitleInput.trim()}
+              leftIcon={<Check className="w-4 h-4" />}
+            >
+              Salvar
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* MODAL DE CONFIRMAÇÃO DE EXCLUSÃO */}
+      <Modal
+        isOpen={!!conversaToDelete}
+        onClose={() => setConversaToDelete(null)}
+        title="Excluir Conversa"
+        description="Tem certeza que deseja excluir esta conversa? Todo o histórico de mensagens vinculado será removido permanentemente."
+        maxWidth="sm"
+      >
+        <div className="space-y-4">
+          <div className="p-3 bg-[#C63B3B]/10 border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B]">
+            <p className="font-bold">Conversa: {conversaToDelete?.titulo}</p>
+            <p className="mt-0.5 text-[11px]">Total de mensagens: {conversaToDelete?.total_mensagens}</p>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setConversaToDelete(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              isLoading={deleteMutation.isPending}
+              onClick={handleConfirmDelete}
+              leftIcon={<Trash2 className="w-4 h-4" />}
+            >
+              Excluir Conversa
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
