@@ -1,15 +1,56 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { financeiroService } from '../../services/financeiroService';
-import { toNumber } from '../../utils/formatters';
+import { pessoaService } from '../../services/pessoaService';
+import { TituloFinanceiro } from '../../types/financeiro';
+import { formatMoney, toNumber } from '../../utils/formatters';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { DollarSign, CreditCard, Layers } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { DatePicker } from '../../components/ui/DatePicker';
+import { NovoTituloModal } from './NovoTituloModal';
+import { ConfiguracoesFinanceirasModal } from './ConfiguracoesFinanceirasModal';
+import {
+  DollarSign,
+  Plus,
+  Settings,
+  RefreshCw,
+  Search,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Filter,
+  X,
+  User,
+  Calendar,
+  Layers,
+} from 'lucide-react';
 
 export const FinanceiroPage: React.FC = () => {
-  const { data: formas = [] } = useQuery({
-    queryKey: ['formasPagamento'],
-    queryFn: () => financeiroService.listarFormasPagamento(),
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [tipoTab, setTipoTab] = useState<'all' | 'receita' | 'despesa'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pendente' | 'pago' | 'vencido' | 'cancelado'>('all');
+  const [dataInicio, setDataInicio] = useState('');
+  const [dataFim, setDataFim] = useState('');
+
+  // Modals
+  const [isNovoTituloOpen, setIsNovoTituloOpen] = useState(false);
+  const [novoTituloTipo, setNovoTituloTipo] = useState<'receita' | 'despesa'>('despesa');
+  const [isConfigOpen, setIsConfigOpen] = useState(false);
+
+  // Queries
+  const { data: titulos = [], isLoading: isLoadingTitulos, refetch } = useQuery({
+    queryKey: ['titulos'],
+    queryFn: () => financeiroService.listarTitulos(),
+  });
+
+  const { data: pessoas = [] } = useQuery({
+    queryKey: ['pessoas'],
+    queryFn: () => pessoaService.listar(),
   });
 
   const { data: categorias = [] } = useQuery({
@@ -17,75 +58,672 @@ export const FinanceiroPage: React.FC = () => {
     queryFn: () => financeiroService.listarCategorias(),
   });
 
+  const pessoasMap = useMemo(() => new Map(pessoas.map((p) => [p.id, p])), [pessoas]);
+  const categoriasMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
+
+  // Helper para verificar se um título está vencido
+  const isVencido = (titulo: TituloFinanceiro): boolean => {
+    if (titulo.status !== 'pendente') return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const [y, m, d] = (titulo.data_vencimento || '').split('-').map(Number);
+    if (!y || !m || !d) return false;
+    const venc = new Date(y, m - 1, d, 23, 59, 59);
+    return venc < today;
+  };
+
+  // Mutations
+  const liquidarMutation = useMutation({
+    mutationFn: (id: number) => financeiroService.liquidarTitulo(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['titulos'] }),
+  });
+
+  const cancelarMutation = useMutation({
+    mutationFn: (id: number) => financeiroService.cancelarTitulo(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['titulos'] }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => financeiroService.deletarTitulo(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['titulos'] }),
+  });
+
+  // KPIs Consolidados
+  const kpis = useMemo(() => {
+    let totalAReceber = 0;
+    let countReceber = 0;
+    let totalAPagar = 0;
+    let countPagar = 0;
+    let totalLiquidadoReceitas = 0;
+    let totalLiquidadoDespesas = 0;
+
+    titulos.forEach((t) => {
+      const val = toNumber(t.valor);
+      if (t.tipo === 'receita') {
+        if (t.status === 'pendente') {
+          totalAReceber += val;
+          countReceber += 1;
+        } else if (t.status === 'pago') {
+          totalLiquidadoReceitas += val;
+        }
+      } else if (t.tipo === 'despesa') {
+        if (t.status === 'pendente') {
+          totalAPagar += val;
+          countPagar += 1;
+        } else if (t.status === 'pago') {
+          totalLiquidadoDespesas += val;
+        }
+      }
+    });
+
+    const saldoPrevisto = totalAReceber - totalAPagar;
+    const totalLiquidadoLiquido = totalLiquidadoReceitas - totalLiquidadoDespesas;
+
+    return {
+      totalAReceber,
+      countReceber,
+      totalAPagar,
+      countPagar,
+      saldoPrevisto,
+      totalLiquidadoReceitas,
+      totalLiquidadoDespesas,
+      totalLiquidadoLiquido,
+    };
+  }, [titulos]);
+
+  // Filtragem de Títulos
+  const filteredTitulos = useMemo(() => {
+    return titulos.filter((titulo) => {
+      // Filtro de Aba (Tipo)
+      if (tipoTab !== 'all' && titulo.tipo !== tipoTab) return false;
+
+      // Filtro de Status
+      if (statusFilter === 'vencido') {
+        if (!isVencido(titulo)) return false;
+      } else if (statusFilter !== 'all' && titulo.status !== statusFilter) {
+        return false;
+      }
+
+      // Filtro de Busca
+      if (searchTerm.trim()) {
+        const term = searchTerm.toLowerCase().trim();
+        const desc = (titulo.descricao || '').toLowerCase();
+        const pessoaNome = (pessoasMap.get(titulo.pessoa_id || 0)?.nome || titulo.pessoa_nome || '').toLowerCase();
+        const catNome = (categoriasMap.get(titulo.categoria_id)?.nome || titulo.categoria_nome || '').toLowerCase();
+        const obs = (titulo.observacoes || '').toLowerCase();
+        const numId = `#${titulo.id}`;
+
+        const matches =
+          desc.includes(term) ||
+          pessoaNome.includes(term) ||
+          catNome.includes(term) ||
+          obs.includes(term) ||
+          numId.includes(term);
+
+        if (!matches) return false;
+      }
+
+      // Filtro de Data
+      if (dataInicio || dataFim) {
+        const [vY, vM, vD] = (titulo.data_vencimento || '').split('-').map(Number);
+        if (vY && vM && vD) {
+          const vDate = new Date(vY, vM - 1, vD);
+          if (dataInicio) {
+            const [sY, sM, sD] = dataInicio.split('-').map(Number);
+            const startDate = new Date(sY, sM - 1, sD, 0, 0, 0, 0);
+            if (vDate < startDate) return false;
+          }
+          if (dataFim) {
+            const [eY, eM, eD] = dataFim.split('-').map(Number);
+            const endDate = new Date(eY, eM - 1, eD, 23, 59, 59, 999);
+            if (vDate > endDate) return false;
+          }
+        }
+      }
+
+      return true;
+    });
+  }, [titulos, tipoTab, statusFilter, searchTerm, dataInicio, dataFim, pessoasMap, categoriasMap]);
+
+  // Helpers de Atalhos Rápidos de Datas
+  const formatToInputDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const handlePresetHoje = () => {
+    const today = formatToInputDate(new Date());
+    setDataInicio(today);
+    setDataFim(today);
+  };
+
+  const handlePreset7Dias = () => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - 6);
+    setDataInicio(formatToInputDate(start));
+    setDataFim(formatToInputDate(end));
+  };
+
+  const handlePresetEsteMes = () => {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    setDataInicio(formatToInputDate(start));
+    setDataFim(formatToInputDate(end));
+  };
+
+  const handlePresetProximos30Dias = () => {
+    const start = new Date();
+    const end = new Date();
+    end.setDate(end.getDate() + 30);
+    setDataInicio(formatToInputDate(start));
+    setDataFim(formatToInputDate(end));
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setTipoTab('all');
+    setStatusFilter('all');
+    setDataInicio('');
+    setDataFim('');
+  };
+
+  const hasActiveFilters = Boolean(
+    searchTerm || tipoTab !== 'all' || statusFilter !== 'all' || dataInicio || dataFim
+  );
+
+  const handleOpenNovoTitulo = (tipo: 'receita' | 'despesa') => {
+    setNovoTituloTipo(tipo);
+    setIsNovoTituloOpen(true);
+  };
+
+  const handleLiquidar = (id: number) => {
+    if (confirm('Deseja confirmar a liquidação (quitação) deste título financeiro?')) {
+      liquidarMutation.mutate(id);
+    }
+  };
+
+  const handleCancelar = (id: number) => {
+    if (confirm('Tem certeza que deseja cancelar este título financeiro?')) {
+      cancelarMutation.mutate(id);
+    }
+  };
+
+  const handleDelete = (id: number) => {
+    if (confirm('Tem certeza que deseja excluir permanentemente este lançamento?')) {
+      deleteMutation.mutate(id);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
-          <DollarSign className="w-7 h-7 text-[#002B5B]" />
-          Módulo Financeiro
-        </h1>
-        <p className="text-sm text-[#5E6878] mt-1">
-          Formas de pagamento ativas e plano de contas/categorias financeiras.
-        </p>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
+            <DollarSign className="w-7 h-7 text-[#002B5B]" />
+            Módulo Financeiro & Contas
+          </h1>
+          <p className="text-sm text-[#5E6878] mt-1">
+            Gestão unificada de Contas a Pagar, Contas a Receber e Projeção de Caixa.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" size="md" onClick={() => refetch()} title="Atualizar listagem">
+            <RefreshCw className="w-4 h-4" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="md"
+            leftIcon={<Settings className="w-4 h-4 text-[#427D9D]" />}
+            onClick={() => setIsConfigOpen(true)}
+          >
+            Configurações
+          </Button>
+
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={() => handleOpenNovoTitulo('despesa')}
+          >
+            Novo Lançamento
+          </Button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Formas de Pagamento */}
-        <Card padding="lg" className="space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[#002B5B]/8">
-            <CreditCard className="w-5 h-5 text-[#427D9D]" />
-            <h3 className="font-bold text-[#002B5B] text-base">Formas de Pagamento</h3>
+      {/* KPI Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* KPI 1: Contas a Receber */}
+        <Card padding="md" className="space-y-2 border-l-4 border-l-[#2F9E6D]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+              Contas a Receber (Em Aberto)
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-[#E4F4EC] text-[#2F9E6D] flex items-center justify-center">
+              <ArrowDownLeft className="w-4 h-4" />
+            </div>
           </div>
-
-          <div className="space-y-2">
-            {formas.length === 0 ? (
-              <p className="text-xs text-[#5E6878]">Nenhuma forma cadastrada.</p>
-            ) : (
-              formas.map((f) => (
-                <div
-                  key={f.id}
-                  className="flex items-center justify-between p-3 bg-[#F4F7FA] rounded-xl border border-[#002B5B]/5 text-xs"
-                >
-                  <span className="font-bold text-[#002B5B]">{f.nome}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="text-[#5E6878]">Taxa: {toNumber(f.taxa_percentual)}%</span>
-                    <Badge variant="info">{f.dias_recebimento} dias</Badge>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+            R$ {formatMoney(kpis.totalAReceber)}
+          </p>
+          <span className="text-xs text-[#2F9E6D] font-semibold">
+            {kpis.countReceber} {kpis.countReceber === 1 ? 'título a receber' : 'títulos a receber'}
+          </span>
         </Card>
 
-        {/* Categorias Financeiras */}
-        <Card padding="lg" className="space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[#002B5B]/8">
-            <Layers className="w-5 h-5 text-[#2F9E6D]" />
-            <h3 className="font-bold text-[#002B5B] text-base">Categorias & Centros de Custo</h3>
+        {/* KPI 2: Contas a Pagar */}
+        <Card padding="md" className="space-y-2 border-l-4 border-l-[#C63B3B]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+              Contas a Pagar (Em Aberto)
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-[#FBE6E6] text-[#C63B3B] flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4" />
+            </div>
           </div>
+          <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+            R$ {formatMoney(kpis.totalAPagar)}
+          </p>
+          <span className="text-xs text-[#C63B3B] font-semibold">
+            {kpis.countPagar} {kpis.countPagar === 1 ? 'compromisso a pagar' : 'compromissos a pagar'}
+          </span>
+        </Card>
 
-          <div className="space-y-2">
-            {categorias.length === 0 ? (
-              <p className="text-xs text-[#5E6878]">Nenhuma categoria cadastrada.</p>
-            ) : (
-              categorias.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between p-3 bg-[#F4F7FA] rounded-xl border border-[#002B5B]/5 text-xs"
-                >
-                  <div>
-                    <span className="font-bold text-[#002B5B] block">{c.nome}</span>
-                    {c.descricao && <span className="text-[#5E6878]">{c.descricao}</span>}
-                  </div>
-                  <Badge variant={c.tipo === 'receita' ? 'success' : 'danger'}>
-                    {c.tipo}
-                  </Badge>
-                </div>
-              ))
-            )}
+        {/* KPI 3: Saldo Previsto */}
+        <Card padding="md" className="space-y-2 border-l-4 border-l-[#002B5B]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+              Saldo Previsto em Aberto
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-[#EDF1F6] text-[#002B5B] flex items-center justify-center">
+              <DollarSign className="w-4 h-4" />
+            </div>
           </div>
+          <p
+            className={`text-2xl font-extrabold num-tabular ${
+              kpis.saldoPrevisto >= 0 ? 'text-[#002B5B]' : 'text-[#C63B3B]'
+            }`}
+          >
+            R$ {formatMoney(kpis.saldoPrevisto)}
+          </p>
+          <span className="text-xs text-[#5E6878]">
+            Projeção líquida de entradas vs saídas
+          </span>
+        </Card>
+
+        {/* KPI 4: Total Liquidado */}
+        <Card padding="md" className="space-y-2 border-l-4 border-l-[#427D9D]">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+              Total Realizado (Quitado)
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-[#ECF3F6] text-[#427D9D] flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+            R$ {formatMoney(kpis.totalLiquidadoReceitas)}
+          </p>
+          <span className="text-xs text-[#427D9D] font-semibold">
+            Recebido | Pago: R$ {formatMoney(kpis.totalLiquidadoDespesas)}
+          </span>
         </Card>
       </div>
+
+      {/* Filtros e Barra de Busca */}
+      <Card padding="md" className="space-y-4">
+        {/* Abas Tipo de Título */}
+        <div className="flex items-center justify-between border-b border-[#002B5B]/8 pb-2 flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTipoTab('all')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                tipoTab === 'all'
+                  ? 'bg-[#002B5B] text-white shadow-sm'
+                  : 'bg-[#EDF1F6] text-[#5E6878] hover:bg-[#002B5B]/10 hover:text-[#002B5B]'
+              }`}
+            >
+              Todos os Títulos ({titulos.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTipoTab('receita')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                tipoTab === 'receita'
+                  ? 'bg-[#2F9E6D] text-white shadow-sm'
+                  : 'bg-[#E4F4EC] text-[#2F9E6D] hover:bg-[#2F9E6D]/20'
+              }`}
+            >
+              <ArrowDownLeft className="w-3.5 h-3.5" />
+              Contas a Receber ({titulos.filter((t) => t.tipo === 'receita').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTipoTab('despesa')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                tipoTab === 'despesa'
+                  ? 'bg-[#C63B3B] text-white shadow-sm'
+                  : 'bg-[#FBE6E6] text-[#C63B3B] hover:bg-[#C63B3B]/20'
+              }`}
+            >
+              <ArrowUpRight className="w-3.5 h-3.5" />
+              Contas a Pagar ({titulos.filter((t) => t.tipo === 'despesa').length})
+            </button>
+          </div>
+
+          {/* Filtro Status Pills */}
+          <div className="flex items-center gap-1 text-xs">
+            <span className="text-[#5E6878] font-medium mr-1">Status:</span>
+            {(['all', 'pendente', 'pago', 'vencido', 'cancelado'] as const).map((st) => {
+              const labels = {
+                all: 'Todos',
+                pendente: 'Pendentes',
+                pago: 'Pagos',
+                vencido: 'Vencidos',
+                cancelado: 'Cancelados',
+              };
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2 py-1 rounded-lg font-medium transition-colors ${
+                    statusFilter === st
+                      ? 'bg-[#002B5B] text-white'
+                      : 'text-[#5E6878] hover:bg-[#EDF1F6]'
+                  }`}
+                >
+                  {labels[st]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Linha de Busca e DatePickers */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          {/* Busca Textual */}
+          <div className="md:col-span-6">
+            <Input
+              label="Buscar Lançamentos"
+              placeholder="Buscar por descrição, cliente/fornecedor, categoria (#123)..."
+              leftIcon={<Search className="w-4 h-4" />}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          {/* Data Inicial */}
+          <div className="md:col-span-3">
+            <DatePicker
+              label="Vencimento Inicial"
+              value={dataInicio}
+              onChange={(val) => setDataInicio(val)}
+              placeholder="DD/MM/AAAA"
+            />
+          </div>
+
+          {/* Data Final */}
+          <div className="md:col-span-3">
+            <DatePicker
+              label="Vencimento Final"
+              value={dataFim}
+              onChange={(val) => setDataFim(val)}
+              placeholder="DD/MM/AAAA"
+            />
+          </div>
+        </div>
+
+        {/* Atalhos Rápidos e Resumo */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 text-xs">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[#5E6878] font-medium mr-1 flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5 text-[#427D9D]" /> Atalhos:
+            </span>
+            <button
+              type="button"
+              onClick={handlePresetHoje}
+              className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+                dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
+                  ? 'bg-[#002B5B] text-white'
+                  : 'bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B]'
+              }`}
+            >
+              Hoje
+            </button>
+            <button
+              type="button"
+              onClick={handlePreset7Dias}
+              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+            >
+              Últimos 7 dias
+            </button>
+            <button
+              type="button"
+              onClick={handlePresetEsteMes}
+              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+            >
+              Este Mês
+            </button>
+            <button
+              type="button"
+              onClick={handlePresetProximos30Dias}
+              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+            >
+              Próximos 30 dias
+            </button>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="px-2.5 py-1 rounded-lg text-[#C63B3B] hover:bg-[#FBE6E6] font-semibold flex items-center gap-1 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" /> Limpar Filtros
+              </button>
+            )}
+          </div>
+
+          <div className="text-[#5E6878]">
+            Exibindo <strong className="text-[#002B5B]">{filteredTitulos.length}</strong> de{' '}
+            <strong className="text-[#002B5B]">{titulos.length}</strong> lançamentos
+          </div>
+        </div>
+      </Card>
+
+      {/* Tabela de Títulos Financeiros */}
+      <Card padding="none" className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+                <th className="py-3.5 px-4 w-28">Tipo / ID</th>
+                <th className="py-3.5 px-4">Descrição</th>
+                <th className="py-3.5 px-4">Favorecido / Contato</th>
+                <th className="py-3.5 px-4">Categoria</th>
+                <th className="py-3.5 px-4">Vencimento</th>
+                <th className="py-3.5 px-4">Valor (R$)</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-4 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#002B5B]/8 bg-white">
+              {isLoadingTitulos ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[#5E6878]">
+                    Carregando títulos financeiros...
+                  </td>
+                </tr>
+              ) : filteredTitulos.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[#5E6878]">
+                    {hasActiveFilters
+                      ? 'Nenhum lançamento financeiro encontrado para os filtros selecionados.'
+                      : 'Nenhum lançamento financeiro cadastrado ainda. Clique em "Novo Lançamento".'}
+                  </td>
+                </tr>
+              ) : (
+                filteredTitulos.map((titulo) => {
+                  const pessoa = titulo.pessoa_id ? pessoasMap.get(titulo.pessoa_id) : null;
+                  const pessoaNome = pessoa?.nome || titulo.pessoa_nome || 'Não vinculado';
+                  const categoria = categoriasMap.get(titulo.categoria_id);
+                  const categoriaNome = categoria?.nome || titulo.categoria_nome || 'Geral';
+                  const vencido = isVencido(titulo);
+                  const isReceita = titulo.tipo === 'receita';
+
+                  return (
+                    <tr key={titulo.id} className="hover:bg-[#F4F7FA] transition-colors">
+                      {/* Tipo / ID */}
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`p-1 rounded-md font-bold text-xs ${
+                              isReceita
+                                ? 'bg-[#E4F4EC] text-[#2F9E6D]'
+                                : 'bg-[#FBE6E6] text-[#C63B3B]'
+                            }`}
+                            title={isReceita ? 'Conta a Receber (Receita)' : 'Conta a Pagar (Despesa)'}
+                          >
+                            {isReceita ? (
+                              <ArrowDownLeft className="w-3.5 h-3.5" />
+                            ) : (
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            )}
+                          </span>
+                          <span className="font-mono font-bold text-xs text-[#002B5B]/80">
+                            #{titulo.id}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Descrição */}
+                      <td className="py-3.5 px-4">
+                        <span className="font-bold text-[#002B5B] block">{titulo.descricao}</span>
+                        {titulo.observacoes && (
+                          <span className="text-[11px] text-[#5E6878] truncate max-w-xs block">
+                            {titulo.observacoes}
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Favorecido / Contato */}
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-1.5 text-xs">
+                          <User className="w-3.5 h-3.5 text-[#5E6878] shrink-0" />
+                          <span className="text-[#2E3644] font-medium">{pessoaNome}</span>
+                        </div>
+                      </td>
+
+                      {/* Categoria */}
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-1.5 text-xs text-[#5E6878]">
+                          <Layers className="w-3.5 h-3.5 text-[#427D9D] shrink-0" />
+                          <span>{categoriaNome}</span>
+                        </div>
+                      </td>
+
+                      {/* Vencimento */}
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-col">
+                          <span className="text-xs font-semibold text-[#002B5B] mono">
+                            {titulo.data_vencimento
+                              ? new Date(`${titulo.data_vencimento}T00:00:00`).toLocaleDateString('pt-BR')
+                              : '-'}
+                          </span>
+                          {vencido ? (
+                            <span className="text-[10px] text-[#C63B3B] font-bold flex items-center gap-0.5 mt-0.5">
+                              <AlertTriangle className="w-3 h-3" /> Vencido
+                            </span>
+                          ) : titulo.data_pagamento ? (
+                            <span className="text-[10px] text-[#2F9E6D]">
+                              Pago em {new Date(`${titulo.data_pagamento}T00:00:00`).toLocaleDateString('pt-BR')}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+
+                      {/* Valor */}
+                      <td className="py-3.5 px-4 num-tabular font-extrabold text-sm">
+                        <span className={isReceita ? 'text-[#2F9E6D]' : 'text-[#C63B3B]'}>
+                          {isReceita ? '+ ' : '- '}R$ {formatMoney(titulo.valor)}
+                        </span>
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-3.5 px-4">
+                        {titulo.status === 'pago' ? (
+                          <Badge variant="success">Quitado</Badge>
+                        ) : vencido ? (
+                          <Badge variant="danger">Vencido</Badge>
+                        ) : titulo.status === 'pendente' ? (
+                          <Badge variant="warning">Em Aberto</Badge>
+                        ) : (
+                          <Badge variant="neutral">Cancelado</Badge>
+                        )}
+                      </td>
+
+                      {/* Ações */}
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {titulo.status === 'pendente' && (
+                            <button
+                              type="button"
+                              onClick={() => handleLiquidar(titulo.id)}
+                              title={isReceita ? 'Marcar como Recebido' : 'Marcar como Pago'}
+                              className="p-1.5 text-[#2F9E6D] hover:bg-[#E4F4EC] rounded-lg transition-colors"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          {titulo.status !== 'cancelado' && titulo.status !== 'pago' && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelar(titulo.id)}
+                              title="Cancelar Lançamento"
+                              className="p-1.5 text-[#5E6878] hover:bg-[#EDF1F6] rounded-lg transition-colors"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(titulo.id)}
+                            title="Excluir Registro"
+                            className="p-1.5 text-[#C63B3B] hover:bg-[#FBE6E6] rounded-lg transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Modal Novo Lançamento (Conta a Pagar / Receber) */}
+      <NovoTituloModal
+        isOpen={isNovoTituloOpen}
+        onClose={() => setIsNovoTituloOpen(false)}
+        tipoInicial={novoTituloTipo}
+      />
+
+      {/* Modal Configurações Financeiras (Formas de Pagamento & Categorias) */}
+      <ConfiguracoesFinanceirasModal
+        isOpen={isConfigOpen}
+        onClose={() => setIsConfigOpen(false)}
+      />
     </div>
   );
 };

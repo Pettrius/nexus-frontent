@@ -1,0 +1,315 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Modal } from '../../components/ui/Modal';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Select';
+import { SearchableSelect, SearchableSelectOption } from '../../components/ui/SearchableSelect';
+import { DatePicker } from '../../components/ui/DatePicker';
+import { financeiroService } from '../../services/financeiroService';
+import { pessoaService } from '../../services/pessoaService';
+import { TituloFinanceiroPayload } from '../../types/financeiro';
+import { DollarSign, AlertCircle, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+
+interface NovoTituloModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  tipoInicial?: 'receita' | 'despesa';
+}
+
+export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
+  isOpen,
+  onClose,
+  tipoInicial = 'despesa',
+}) => {
+  const queryClient = useQueryClient();
+  const [tipo, setTipo] = useState<'receita' | 'despesa'>(tipoInicial);
+  const [descricao, setDescricao] = useState('');
+  const [valor, setValor] = useState<number | ''>('');
+  const [categoriaId, setCategoriaId] = useState<number | ''>('');
+  const [pessoaId, setPessoaId] = useState<number | null>(null);
+  const [dataVencimento, setDataVencimento] = useState('');
+  const [formaPagamentoId, setFormaPagamentoId] = useState<number | ''>('');
+  const [observacoes, setObservacoes] = useState('');
+  const [statusInicial, setStatusInicial] = useState<'pendente' | 'pago'>('pendente');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Queries
+  const { data: categorias = [] } = useQuery({
+    queryKey: ['categoriasFinanceiras'],
+    queryFn: () => financeiroService.listarCategorias(),
+    enabled: isOpen,
+  });
+
+  const { data: pessoas = [] } = useQuery({
+    queryKey: ['pessoas'],
+    queryFn: () => pessoaService.listar(),
+    enabled: isOpen,
+  });
+
+  const { data: formas = [] } = useQuery({
+    queryKey: ['formasPagamento'],
+    queryFn: () => financeiroService.listarFormasPagamento(),
+    enabled: isOpen,
+  });
+
+  // Categorias filtradas pelo tipo selecionado
+  const filteredCategorias = useMemo(() => {
+    return categorias.filter((c) => c.tipo === tipo);
+  }, [categorias, tipo]);
+
+  // Opções para SearchableSelect de Pessoas
+  const pessoaOptions: SearchableSelectOption[] = useMemo(() => {
+    return pessoas.map((p) => ({
+      value: p.id,
+      label: p.nome,
+      subLabel: p.cpf_cnpj || undefined,
+      badge: p.is_fornecedor ? 'Fornecedor' : p.is_cliente ? 'Cliente' : 'Contato',
+      badgeVariant: p.is_fornecedor ? 'warning' : p.is_cliente ? 'info' : 'default',
+    }));
+  }, [pessoas]);
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setTipo(tipoInicial);
+      setDescricao('');
+      setValor('');
+      setCategoriaId('');
+      setPessoaId(null);
+      setDataVencimento(new Date().toISOString().slice(0, 10));
+      setFormaPagamentoId('');
+      setObservacoes('');
+      setStatusInicial('pendente');
+      setErrorMsg(null);
+    }
+  }, [isOpen, tipoInicial]);
+
+  // Mutation para criar título
+  const createMutation = useMutation({
+    mutationFn: (payload: TituloFinanceiroPayload) => financeiroService.criarTitulo(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      onClose();
+    },
+    onError: (err: any) => {
+      setErrorMsg(err?.response?.data?.detail || 'Erro ao registrar título financeiro.');
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    if (!descricao.trim()) {
+      setErrorMsg('Informe a descrição do lançamento.');
+      return;
+    }
+    if (!valor || Number(valor) <= 0) {
+      setErrorMsg('Informe um valor válido maior que zero.');
+      return;
+    }
+    if (!dataVencimento) {
+      setErrorMsg('Informe a data de vencimento.');
+      return;
+    }
+    if (!categoriaId) {
+      setErrorMsg('Selecione uma categoria financeira.');
+      return;
+    }
+
+    const payload: TituloFinanceiroPayload = {
+      tipo,
+      descricao: descricao.trim(),
+      valor: Number(valor),
+      categoria_id: Number(categoriaId),
+      data_vencimento: dataVencimento,
+      pessoa_id: pessoaId ? Number(pessoaId) : null,
+      forma_pagamento_id: formaPagamentoId ? Number(formaPagamentoId) : null,
+      observacoes: observacoes.trim() || undefined,
+      status: statusInicial,
+      data_pagamento: statusInicial === 'pago' ? dataVencimento : null,
+    };
+
+    createMutation.mutate(payload);
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={tipo === 'despesa' ? 'Novo Título: Conta a Pagar' : 'Novo Título: Conta a Receber'}
+      description="Registre um compromisso financeiro com vencimento, categoria e favorecido."
+      maxWidth="2xl"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMsg && (
+          <div className="p-3 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B] font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {/* Tipo de Lançamento (Despesa / Receita) */}
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setTipo('despesa');
+              setCategoriaId('');
+            }}
+            className={`p-3 rounded-xl border font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
+              tipo === 'despesa'
+                ? 'bg-[#FBE6E6] border-[#C63B3B] text-[#C63B3B] shadow-sm'
+                : 'border-[#002B5B]/14 text-[#5E6878] hover:bg-[#F4F7FA]'
+            }`}
+          >
+            <ArrowUpRight className="w-4 h-4" />
+            Conta a Pagar (Despesa)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTipo('receita');
+              setCategoriaId('');
+            }}
+            className={`p-3 rounded-xl border font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
+              tipo === 'receita'
+                ? 'bg-[#E4F4EC] border-[#2F9E6D] text-[#2F9E6D] shadow-sm'
+                : 'border-[#002B5B]/14 text-[#5E6878] hover:bg-[#F4F7FA]'
+            }`}
+          >
+            <ArrowDownLeft className="w-4 h-4" />
+            Conta a Receber (Receita)
+          </button>
+        </div>
+
+        {/* Descrição & Valor */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-2">
+            <Input
+              label="Descrição do Título *"
+              placeholder={tipo === 'despesa' ? 'Ex: Fornecedor de Insumos, Aluguel...' : 'Ex: Venda de Serviços, Consultoria...'}
+              required
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <Input
+              label="Valor (R$) *"
+              type="number"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              required
+              value={valor}
+              onChange={(e) => setValor(e.target.value === '' ? '' : Number(e.target.value))}
+              leftIcon={<DollarSign className="w-4 h-4 text-[#427D9D]" />}
+            />
+          </div>
+        </div>
+
+        {/* Categoria Financeira & Data de Vencimento */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Select
+            label="Categoria / Centro de Custo *"
+            value={categoriaId}
+            onChange={(e) => setCategoriaId(e.target.value === '' ? '' : Number(e.target.value))}
+            options={[
+              { label: '-- Selecione a Categoria --', value: '' },
+              ...filteredCategorias.map((c) => ({ label: c.nome, value: c.id })),
+            ]}
+          />
+
+          <DatePicker
+            label="Data de Vencimento *"
+            value={dataVencimento}
+            onChange={(val) => setDataVencimento(val)}
+            placeholder="DD/MM/AAAA"
+          />
+        </div>
+
+        {/* Favorecido / Cliente / Fornecedor */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <SearchableSelect
+            label={tipo === 'despesa' ? 'Fornecedor / Favorecido (Opcional)' : 'Cliente / Pagador (Opcional)'}
+            placeholder="Selecione ou busque o contato..."
+            value={pessoaId || ''}
+            onChange={(val) => setPessoaId(val ? Number(val) : null)}
+            options={pessoaOptions}
+            clearable={true}
+            emptyMessage="Nenhum contato encontrado."
+          />
+
+          <Select
+            label="Forma de Pagamento (Opcional)"
+            value={formaPagamentoId}
+            onChange={(e) => setFormaPagamentoId(e.target.value === '' ? '' : Number(e.target.value))}
+            options={[
+              { label: '-- Não especificado --', value: '' },
+              ...formas.map((f) => ({ label: f.nome, value: f.id })),
+            ]}
+          />
+        </div>
+
+        {/* Status Inicial */}
+        <div className="p-3 bg-[#F4F7FA] rounded-xl border border-[#002B5B]/8 flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold text-[#002B5B] block">Status Inicial do Lançamento:</span>
+            <span className="text-[11px] text-[#5E6878]">
+              {statusInicial === 'pago'
+                ? 'Será lançado diretamente como liquidado / quitado hoje.'
+                : 'Ficará registrado em aberto aguardando vencimento/pagamento.'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setStatusInicial('pendente')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                statusInicial === 'pendente'
+                  ? 'bg-[#002B5B] text-white shadow-sm'
+                  : 'bg-white text-[#5E6878] border border-[#002B5B]/10 hover:bg-[#EDF1F6]'
+              }`}
+            >
+              Em Aberto (Pendente)
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusInicial('pago')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                statusInicial === 'pago'
+                  ? 'bg-[#2F9E6D] text-white shadow-sm'
+                  : 'bg-white text-[#5E6878] border border-[#002B5B]/10 hover:bg-[#EDF1F6]'
+              }`}
+            >
+              Já Quitado (Pago)
+            </button>
+          </div>
+        </div>
+
+        {/* Observações */}
+        <Input
+          label="Observações / Detalhes Adicionais"
+          placeholder="Ex: Nota fiscal Nº 4589, parcela 1 de 3..."
+          value={observacoes}
+          onChange={(e) => setObservacoes(e.target.value)}
+        />
+
+        {/* Ações */}
+        <div className="flex justify-end gap-2 pt-3 border-t border-[#002B5B]/10">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" isLoading={createMutation.isPending}>
+            Salvar Lançamento
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
