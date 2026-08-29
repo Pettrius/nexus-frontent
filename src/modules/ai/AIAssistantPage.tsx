@@ -10,6 +10,7 @@ import { TypewriterText } from '../../components/ui/TypewriterText';
 import { MarkdownRenderer } from '../../components/ui/MarkdownRenderer';
 import { AIErrorCard } from '../../components/ui/AIErrorCard';
 import { AIModelSelector } from '../../components/ui/AIModelSelector';
+import { AIAgentLiveStatus, AIAgentToolHistory } from '../../components/ui/AIAgentActivity';
 import { parseAIError, AIErrorInfo } from '../../utils/aiErrorParser';
 import {
   Bot,
@@ -49,6 +50,7 @@ import {
   AISugestoesEstoqueResponse,
   TestarChaveResponse,
   AIProviderId,
+  AIToolCall,
 } from '../../types/ai';
 
 interface ChatMessage {
@@ -61,6 +63,8 @@ interface ChatMessage {
   animate?: boolean;
   isError?: boolean;
   errorInfo?: AIErrorInfo;
+  toolCalls?: AIToolCall[];
+  isStreaming?: boolean;
 }
 
 export const AIAssistantPage: React.FC = () => {
@@ -187,46 +191,172 @@ export const AIAssistantPage: React.FC = () => {
   }, [selectedConversaId, conversaDetalheQuery.data]);
 
   // Mutations
-  const chatMutation = useMutation({
-    mutationFn: aiService.chat,
-    onSuccess: (data) => {
-      const aiMsg: ChatMessage = {
-        id: `ai-${data.mensagem_assistente_id || Date.now()}`,
-        sender: 'ai',
-        text: data.resposta,
-        model: data.modelo,
-        provider: data.provedor,
-        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        animate: true,
-      };
-      setMessages((prev) => [...prev, aiMsg]);
-      setPrompt('');
+  // Estados de streaming do chat & visualização de tools
+  const [isChatLoading, setIsChatLoading] = useState(false);
+  const [activeLiveTool, setActiveLiveTool] = useState<AIToolCall | null>(null);
+  const [activeLiveStatus, setActiveLiveStatus] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-      if (data.conversa_id) {
-        lastLoadedConversaIdRef.current = data.conversa_id;
-        if (selectedConversaId !== data.conversa_id) {
-          setSelectedConversaId(data.conversa_id);
-        }
+  // Cancela stream ativo caso o componente seja desmontado
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
+    };
+  }, []);
 
-      queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
-    },
-    onError: (error: any, variables) => {
-      const parsed = parseAIError(error, variables.provedor || selectedProvedor, variables.prompt);
-      const errMsg: ChatMessage = {
-        id: `err-${Date.now()}`,
-        sender: 'ai',
-        text: parsed.description,
-        model: variables.modelo || selectedModelo,
-        provider: variables.provedor || selectedProvedor,
-        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        animate: false,
-        isError: true,
-        errorInfo: parsed,
-      };
-      setMessages((prev) => [...prev, errMsg]);
-    },
-  });
+  const executeSendChat = async (
+    textToSend: string,
+    providerOverride?: AIProviderId,
+    modelOverride?: string
+  ) => {
+    if (!textToSend.trim() || isChatLoading) return;
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
+    const currentProvider = providerOverride || selectedProvedor;
+    const currentModel =
+      modelOverride ||
+      selectedModelo ||
+      (currentProvider === 'gemini'
+        ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
+        : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b'));
+
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      sender: 'user',
+      text: textToSend,
+      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      animate: false,
+    };
+
+    const liveMsgId = `ai-live-${Date.now()}`;
+    const liveAiMsg: ChatMessage = {
+      id: liveMsgId,
+      sender: 'ai',
+      text: '',
+      model: currentModel,
+      provider: currentProvider,
+      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      animate: false,
+      toolCalls: [],
+      isStreaming: true,
+    };
+
+    setMessages((prev) => [...prev, userMsg, liveAiMsg]);
+    setPrompt('');
+    setIsChatLoading(true);
+    setActiveLiveTool(null);
+    setActiveLiveStatus('Consultando base do ERP e formulando raciocínio...');
+
+    try {
+      await aiService.chatStream(
+        {
+          prompt: textToSend,
+          conversa_id: selectedConversaId,
+          contexto_adicional: contexto.trim() ? contexto : undefined,
+          provedor: currentProvider,
+          modelo: currentModel || undefined,
+        },
+        {
+          onToolCall: (toolCall) => {
+            setActiveLiveTool(toolCall);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === liveMsgId
+                  ? { ...m, toolCalls: [...(m.toolCalls || []), toolCall] }
+                  : m
+              )
+            );
+          },
+          onChunk: (_chunk, accumulated) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === liveMsgId ? { ...m, text: accumulated } : m))
+            );
+          },
+          onStatus: (status) => {
+            setActiveLiveStatus(status);
+          },
+          onDone: (response, accumulatedTools) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === liveMsgId
+                  ? {
+                      ...m,
+                      id: `ai-${response.mensagem_assistente_id || Date.now()}`,
+                      text: response.resposta || m.text,
+                      model: response.modelo || currentModel,
+                      provider: response.provedor || currentProvider,
+                      toolCalls: accumulatedTools && accumulatedTools.length > 0 ? accumulatedTools : m.toolCalls,
+                      isStreaming: false,
+                      animate: false,
+                    }
+                  : m
+              )
+            );
+
+            if (response.conversa_id) {
+              lastLoadedConversaIdRef.current = response.conversa_id;
+              if (selectedConversaId !== response.conversa_id) {
+                setSelectedConversaId(response.conversa_id);
+              }
+            }
+
+            queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
+          },
+          onError: (error) => {
+            const parsed = parseAIError(error, currentProvider, textToSend);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === liveMsgId
+                  ? {
+                      ...m,
+                      id: `err-${Date.now()}`,
+                      text: parsed.description,
+                      model: currentModel,
+                      provider: currentProvider,
+                      isError: true,
+                      errorInfo: parsed,
+                      isStreaming: false,
+                    }
+                  : m
+              )
+            );
+          },
+        },
+        abortController.signal
+      );
+    } catch (error: any) {
+      if (abortController.signal.aborted) return;
+      const parsed = parseAIError(error, currentProvider, textToSend);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === liveMsgId
+            ? {
+                ...m,
+                id: `err-${Date.now()}`,
+                text: parsed.description,
+                model: currentModel,
+                provider: currentProvider,
+                isError: true,
+                errorInfo: parsed,
+                isStreaming: false,
+              }
+            : m
+        )
+      );
+    } finally {
+      setIsChatLoading(false);
+      setActiveLiveTool(null);
+      setActiveLiveStatus(null);
+      abortControllerRef.current = null;
+    }
+  };
 
   const renameMutation = useMutation({
     mutationFn: ({ id, titulo }: { id: number; titulo: string }) =>
@@ -310,43 +440,18 @@ export const AIAssistantPage: React.FC = () => {
 
   useEffect(() => {
     scrollToBottom('smooth');
-  }, [messages, chatMutation.isPending]);
+  }, [messages, isChatLoading]);
 
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prompt.trim() || chatMutation.isPending) return;
-
-    const currentPrompt = prompt;
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      text: currentPrompt,
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      animate: false,
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-
-    chatMutation.mutate({
-      prompt: currentPrompt,
-      conversa_id: selectedConversaId,
-      contexto_adicional: contexto.trim() ? contexto : undefined,
-      provedor: selectedProvedor,
-      modelo: selectedModelo || undefined,
-    });
+    if (!prompt.trim() || isChatLoading) return;
+    executeSendChat(prompt);
   };
 
   const handleRetryChat = (failedPrompt?: string) => {
     const textToSend = failedPrompt || prompt;
-    if (!textToSend.trim() || chatMutation.isPending) return;
-
-    chatMutation.mutate({
-      prompt: textToSend,
-      conversa_id: selectedConversaId,
-      contexto_adicional: contexto.trim() ? contexto : undefined,
-      provedor: selectedProvedor,
-      modelo: selectedModelo || undefined,
-    });
+    if (!textToSend.trim() || isChatLoading) return;
+    executeSendChat(textToSend);
   };
 
   const handleSwitchAndRetry = (targetProvider: AIProviderId, failedPrompt?: string) => {
@@ -358,15 +463,8 @@ export const AIAssistantPage: React.FC = () => {
     setSelectedModelo(targetModel);
 
     const textToSend = failedPrompt || prompt;
-    if (!textToSend.trim() || chatMutation.isPending) return;
-
-    chatMutation.mutate({
-      prompt: textToSend,
-      conversa_id: selectedConversaId,
-      contexto_adicional: contexto.trim() ? contexto : undefined,
-      provedor: targetProvider,
-      modelo: targetModel,
-    });
+    if (!textToSend.trim() || isChatLoading) return;
+    executeSendChat(textToSend, targetProvider, targetModel);
   };
 
   const handleQuickPrompt = (quickText: string) => {
@@ -828,40 +926,56 @@ export const AIAssistantPage: React.FC = () => {
                           >
                             {msg.sender === 'user' ? (
                               <span className="whitespace-pre-wrap">{msg.text}</span>
-                            ) : msg.animate ? (
-                              <TypewriterText
-                                text={msg.text}
-                                animate={true}
-                                markdown={true}
-                                onTick={() => scrollToBottom('auto')}
-                                onComplete={() => {
-                                  setMessages((prev) =>
-                                    prev.map((m) => (m.id === msg.id ? { ...m, animate: false } : m))
-                                  );
-                                }}
-                              />
                             ) : (
-                              <MarkdownRenderer content={msg.text} />
+                              <>
+                                {/* Histórico de Ferramentas / Tool Calls do Agente */}
+                                <AIAgentToolHistory toolCalls={msg.toolCalls} />
+
+                                {/* Durante Streaming: se estiver executando ferramentas ou sem texto ainda */}
+                                {msg.isStreaming && (!msg.text || activeLiveTool) && (
+                                  <AIAgentLiveStatus
+                                    activeTool={activeLiveTool}
+                                    statusText={activeLiveStatus}
+                                    provider={msg.provider || selectedProvedor}
+                                  />
+                                )}
+
+                                {/* Conteúdo Textual */}
+                                {msg.text ? (
+                                  msg.isStreaming ? (
+                                    <MarkdownRenderer content={msg.text} />
+                                  ) : msg.animate ? (
+                                    <TypewriterText
+                                      text={msg.text}
+                                      animate={true}
+                                      markdown={true}
+                                      onTick={() => scrollToBottom('auto')}
+                                      onComplete={() => {
+                                        setMessages((prev) =>
+                                          prev.map((m) => (m.id === msg.id ? { ...m, animate: false } : m))
+                                        );
+                                      }}
+                                    />
+                                  ) : (
+                                    <MarkdownRenderer content={msg.text} />
+                                  )
+                                ) : msg.isStreaming ? null : (
+                                  <span className="text-xs text-[#5E6878] italic">Resposta vazia retornada pela IA.</span>
+                                )}
+                              </>
                             )}
                           </div>
                         )}
                       </div>
                     ))}
 
-                    {chatMutation.isPending && (
+                    {isChatLoading && !messages.some((m) => m.isStreaming) && (
                       <div className="flex flex-col items-start">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-[10px] font-bold text-[#427D9D] uppercase flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 animate-spin" />
-                            {selectedProvedor === 'gemini'
-                              ? 'Processando com Google Gemini (Nuvem)...'
-                              : 'Processando com Ollama (Local)...'}
-                          </span>
-                        </div>
-                        <div className="bg-[#F4F7FA] p-4 rounded-2xl rounded-tl-xs text-sm text-[#5E6878] flex items-center gap-2 border border-[#002B5B]/8">
-                          <Loader2 className="w-4 h-4 animate-spin text-[#427D9D]" />
-                          <span>Consultando banco de dados e gerando resposta operacional...</span>
-                        </div>
+                        <AIAgentLiveStatus
+                          activeTool={activeLiveTool}
+                          statusText={activeLiveStatus}
+                          provider={selectedProvedor}
+                        />
                       </div>
                     )}
                     <div ref={messagesEndRef} />
@@ -883,8 +997,8 @@ export const AIAssistantPage: React.FC = () => {
                     type="submit"
                     variant="primary"
                     size="md"
-                    isLoading={chatMutation.isPending}
-                    disabled={!prompt.trim()}
+                    isLoading={isChatLoading}
+                    disabled={!prompt.trim() || isChatLoading}
                     rightIcon={<Send className="w-4 h-4" />}
                   >
                     Enviar

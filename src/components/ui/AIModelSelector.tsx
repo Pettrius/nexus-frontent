@@ -54,39 +54,72 @@ function getModelMetadata(providerId: string, modelId: string): {
 
   // 1. Google Gemini
   if (providerId === 'gemini' || m.includes('gemini')) {
-    if (m.includes('2.0-flash') || m.includes('gemini-2.0')) {
+    // Extrai versão dinâmica caso exista (ex: 3.7, 3.6, 2.0, 1.5)
+    const versionMatch = m.match(/gemini-(\d+(?:\.\d+)?)/);
+    const versionStr = versionMatch ? versionMatch[1] : '';
+    const isFlash = m.includes('flash');
+    const isPro = m.includes('pro');
+
+    if (versionStr) {
+      const typeLabel = isFlash ? 'Flash' : isPro ? 'Pro' : 'Cloud';
+      const isNewGen = parseFloat(versionStr) >= 2.0;
+
       return {
-        displayName: 'Gemini 2.0 Flash',
-        badgeText: 'Nova Geração',
-        badgeVariant: 'new',
-        description: 'Velocidade extrema e suporte multimodal de última geração',
+        displayName: `Gemini ${versionStr} ${typeLabel}`,
+        badgeText: isNewGen ? 'Nova Geração' : isFlash ? 'Fast' : 'Thinking',
+        badgeVariant: isNewGen ? 'new' : isFlash ? 'fast' : 'pro',
+        description: isFlash
+          ? 'Ultra rápido e otimizado para operações diárias do ERP'
+          : 'Raciocínio aprofundado para relatórios e análises complexas',
       };
     }
-    if (m.includes('flash-latest') || m.includes('1.5-flash') || m.includes('flash')) {
+
+    if (m.includes('flash-latest') || isFlash) {
       return {
-        displayName: 'Gemini 1.5 Flash High',
+        displayName: 'Gemini Flash Latest',
         badgeText: 'Fast',
         badgeVariant: 'fast',
         description: 'Ultra rápido e otimizado para operações diárias',
       };
     }
-    if (m.includes('1.5-pro') || m.includes('pro-latest') || m.includes('pro')) {
+
+    if (m.includes('pro-latest') || isPro) {
       return {
-        displayName: 'Gemini 1.5 Pro',
-        badgeText: 'Thinking / Pro',
+        displayName: 'Gemini Pro Latest',
+        badgeText: 'Thinking',
         badgeVariant: 'pro',
         description: 'Raciocínio aprofundado para relatórios e análises complexas',
       };
     }
+
     return {
       displayName: modelId,
       badgeText: 'Cloud',
       badgeVariant: 'default',
+      description: 'Modelo de inteligência na nuvem Google Gemini',
     };
   }
 
-  // 2. Ollama Local
-  if (providerId === 'ollama' || m.includes('gemma') || m.includes('llama') || m.includes('mistral') || m.includes('deepseek')) {
+  // 2. Ollama Local / On-Premises
+  if (
+    providerId === 'ollama' ||
+    m.includes('granite') ||
+    m.includes('gemma') ||
+    m.includes('llama') ||
+    m.includes('mistral') ||
+    m.includes('deepseek') ||
+    m.includes('qwen')
+  ) {
+    if (m.includes('granite')) {
+      const versionMatch = m.match(/granite(\d+(?:\.\d+)?)/) || m.match(/granite-(\d+(?:\.\d+)?)/);
+      const version = versionMatch ? versionMatch[1] : '';
+      return {
+        displayName: `IBM Granite ${version || modelId}`,
+        badgeText: 'Local On-Premises',
+        badgeVariant: 'local',
+        description: 'Modelo local da IBM otimizado para tarefas corporativas e agentes',
+      };
+    }
     if (m.includes('gemma')) {
       return {
         displayName: `Google Gemma (${modelId})`,

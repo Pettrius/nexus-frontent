@@ -118,3 +118,37 @@ export interface AISugestoesEstoqueResponse {
   modelo: string;
   provedor: string;
 }
+
+export interface AIToolCall {
+  tool: string;
+  arguments?: Record<string, any>;
+  timestamp?: string;
+}
+
+export interface AISSEEvent {
+  type: 'tool_call' | 'content' | 'chunk' | 'token' | 'delta' | 'status' | 'done' | 'error' | string;
+  tool?: string;
+  arguments?: Record<string, any>;
+  content?: string;
+  text?: string;
+  delta?: string;
+  status?: string;
+  message?: string;
+  resposta?: string;
+  conversa_id?: number | null;
+  titulo?: string | null;
+  modelo?: string;
+  provedor?: string;
+  mensagem_usuario_id?: number | null;
+  mensagem_assistente_id?: number | null;
+  error?: string;
+  detail?: string;
+}
+
+export interface AIChatStreamCallbacks {
+  onToolCall?: (toolCall: AIToolCall) => void;
+  onChunk?: (chunkText: string, accumulatedText: string) => void;
+  onStatus?: (status: string) => void;
+  onDone?: (response: AIChatResponse, toolCalls: AIToolCall[]) => void;
+  onError?: (error: any) => void;
+}
