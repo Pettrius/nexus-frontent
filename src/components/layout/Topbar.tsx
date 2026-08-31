@@ -1,9 +1,13 @@
 import React from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
-import { LogOut, User, Building, Sparkles } from 'lucide-react';
+import { LogOut, User, Building, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-export const Topbar: React.FC = () => {
+interface TopbarProps {
+  onOpenMobileMenu?: () => void;
+}
+
+export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
   const { user, tenantId, logout } = useAuthStore();
   const navigate = useNavigate();
 
@@ -13,12 +17,21 @@ export const Topbar: React.FC = () => {
   };
 
   return (
-    <header className="h-16 bg-white border-b border-[#002B5B]/8 px-6 flex items-center justify-between sticky top-0 z-20 shadow-xs">
-      {/* Left section / Context badge */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 bg-[#F4F7FA] px-3 py-1.5 rounded-xl border border-[#002B5B]/8">
-          <Building className="w-4 h-4 text-[#002B5B]" />
-          <span className="text-xs font-semibold text-[#5E6878]">Tenant:</span>
+    <header className="h-16 bg-white border-b border-[#002B5B]/8 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 shadow-xs shrink-0">
+      {/* Left section / Mobile menu button & Context badge */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={onOpenMobileMenu}
+          title="Abrir Menu de Navegação"
+          className="md:hidden p-2 -ml-1 text-[#002B5B] hover:bg-[#F4F7FA] active:bg-[#EDF1F6] rounded-xl transition-colors"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        <div className="flex items-center gap-2 bg-[#F4F7FA] px-2.5 sm:px-3 py-1.5 rounded-xl border border-[#002B5B]/8">
+          <Building className="w-4 h-4 text-[#002B5B] shrink-0" />
+          <span className="text-xs font-semibold text-[#5E6878] hidden xs:inline">Tenant:</span>
           <span className="text-xs font-bold text-[#002B5B] uppercase tracking-wider bg-[#002B5B]/10 px-2 py-0.5 rounded-md">
             {tenantId || 'demo'}
           </span>
@@ -27,14 +40,6 @@ export const Topbar: React.FC = () => {
 
       {/* Right section / User & Actions */}
       <div className="flex items-center gap-4">
-        <button
-          onClick={() => navigate('/ai')}
-          className="hidden md:flex items-center gap-2 text-xs font-semibold text-[#002B5B] bg-[#427D9D]/10 hover:bg-[#427D9D]/20 px-3 py-1.5 rounded-xl transition-colors border border-[#427D9D]/20"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-[#427D9D]" />
-          <span>Insights IA</span>
-        </button>
-
         {/* User Info */}
         <div className="flex items-center gap-3 pl-3 border-l border-[#002B5B]/10">
           <div className="w-8 h-8 rounded-full bg-[#002B5B] text-white flex items-center justify-center font-bold text-xs shadow-xs">
@@ -42,7 +47,7 @@ export const Topbar: React.FC = () => {
           </div>
           <div className="hidden sm:flex flex-col text-left">
             <span className="text-sm font-bold text-[#002B5B] leading-none">
-              {user?.nome || 'Operador Nexus'}
+              {user?.nome || 'Operador IntelliData'}
             </span>
             <span className="text-[11px] text-[#5E6878] mt-0.5">{user?.email || 'admin@demo.com'}</span>
           </div>

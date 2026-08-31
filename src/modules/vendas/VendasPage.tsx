@@ -168,96 +168,97 @@ export const VendasPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filtros e Barra de Busca */}
-      <Card padding="md" className="space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          {/* Campo de Busca */}
-          <div className="md:col-span-6">
-            <Input
-              label="Buscar Vendas"
-              placeholder="Buscar por nome do cliente, nº da venda (#123)..."
-              leftIcon={<Search className="w-4 h-4" />}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+      {/* Container Unificado de Filtros e Tabela de Vendas */}
+      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+        {/* Barra de Filtros e Busca */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            {/* Campo de Busca */}
+            <div className="md:col-span-6">
+              <Input
+                label="Buscar Vendas"
+                placeholder="Buscar por nome do cliente, nº da venda (#123)..."
+                leftIcon={<Search className="w-4 h-4" />}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            {/* Filtro Data Inicial */}
+            <div className="md:col-span-3">
+              <DatePicker
+                label="Data Inicial"
+                value={dataInicio}
+                onChange={(val) => setDataInicio(val)}
+                placeholder="DD/MM/AAAA"
+              />
+            </div>
+
+            {/* Filtro Data Final */}
+            <div className="md:col-span-3">
+              <DatePicker
+                label="Data Final"
+                value={dataFim}
+                onChange={(val) => setDataFim(val)}
+                placeholder="DD/MM/AAAA"
+              />
+            </div>
           </div>
 
-          {/* Filtro Data Inicial */}
-          <div className="md:col-span-3">
-            <DatePicker
-              label="Data Inicial"
-              value={dataInicio}
-              onChange={(val) => setDataInicio(val)}
-              placeholder="DD/MM/AAAA"
-            />
-          </div>
-
-          {/* Filtro Data Final */}
-          <div className="md:col-span-3">
-            <DatePicker
-              label="Data Final"
-              value={dataFim}
-              onChange={(val) => setDataFim(val)}
-              placeholder="DD/MM/AAAA"
-            />
-          </div>
-        </div>
-
-        {/* Atalhos Rápidos e Resumo */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 text-xs">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[#5E6878] font-medium mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-[#427D9D]" /> Atalhos:
-            </span>
-            <button
-              type="button"
-              onClick={handlePresetHoje}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
-                  ? 'bg-[#002B5B] text-white'
-                  : 'bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B]'
-              }`}
-            >
-              Hoje
-            </button>
-            <button
-              type="button"
-              onClick={handlePreset7Dias}
-              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
-            >
-              Últimos 7 dias
-            </button>
-            <button
-              type="button"
-              onClick={handlePresetEsteMes}
-              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
-            >
-              Este Mês
-            </button>
-            {hasActiveFilters && (
+          {/* Atalhos Rápidos e Resumo */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 text-xs">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[#5E6878] font-medium mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5 text-[#427D9D]" /> Atalhos:
+              </span>
               <button
                 type="button"
-                onClick={handleClearFilters}
-                className="px-2.5 py-1 rounded-lg text-[#C63B3B] hover:bg-[#FBE6E6] font-semibold flex items-center gap-1 transition-colors"
+                onClick={handlePresetHoje}
+                className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+                  dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
+                    ? 'bg-[#002B5B] text-white'
+                    : 'bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B]'
+                }`}
               >
-                <X className="w-3.5 h-3.5" /> Limpar Filtros
+                Hoje
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={handlePreset7Dias}
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+              >
+                Últimos 7 dias
+              </button>
+              <button
+                type="button"
+                onClick={handlePresetEsteMes}
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+              >
+                Este Mês
+              </button>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="px-2.5 py-1 rounded-lg text-[#C63B3B] hover:bg-[#FBE6E6] font-semibold flex items-center gap-1 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" /> Limpar Filtros
+                </button>
+              )}
+            </div>
 
-          <div className="text-[#5E6878]">
-            Exibindo <strong className="text-[#002B5B]">{filteredVendas.length}</strong> de{' '}
-            <strong className="text-[#002B5B]">{vendas.length}</strong> {vendas.length === 1 ? 'venda' : 'vendas'}
+            <div className="text-[#5E6878]">
+              Exibindo <strong className="text-[#002B5B]">{filteredVendas.length}</strong> de{' '}
+              <strong className="text-[#002B5B]">{vendas.length}</strong> {vendas.length === 1 ? 'venda' : 'vendas'}
+            </div>
           </div>
         </div>
-      </Card>
 
-      {/* Tabela de Vendas */}
-      <Card padding="none" className="overflow-hidden">
+        {/* Tabela de Vendas */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4">Nº Venda</th>
                 <th className="py-3.5 px-4">Data / Hora</th>
                 <th className="py-3.5 px-4">Cliente</th>
@@ -268,7 +269,7 @@ export const VendasPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ação</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/8 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-[#5E6878]">
@@ -289,7 +290,7 @@ export const VendasPage: React.FC = () => {
                   const isConsumidorFinal = clienteNome === 'Consumidor Final';
 
                   return (
-                    <tr key={venda.id} className="hover:bg-[#F4F7FA] transition-colors">
+                    <tr key={venda.id} className="hover:bg-[#F8FAFC] transition-colors">
                       <td className="py-3.5 px-4 font-bold text-[#002B5B] mono">
                         #{venda.numero_venda || venda.id}
                       </td>
@@ -346,7 +347,7 @@ export const VendasPage: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </Card>
+      </div>
 
       {/* Modal Nova Venda PDV */}
       <NovaVendaModal

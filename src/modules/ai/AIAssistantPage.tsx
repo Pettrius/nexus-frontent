@@ -92,7 +92,7 @@ export const AIAssistantPage: React.FC = () => {
     {
       id: 'welcome-msg',
       sender: 'ai',
-      text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
+      text: 'Olá! Sou o Assistente de Inteligência Artificial do IntelliData ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
       model: 'gemini-flash-latest',
       provider: 'gemini',
       time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
@@ -179,7 +179,7 @@ export const AIAssistantPage: React.FC = () => {
         {
           id: 'welcome-msg',
           sender: 'ai',
-          text: 'Olá! Sou o Assistente de Inteligência Artificial do NEXUS ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
+          text: 'Olá! Sou o Assistente de Inteligência Artificial do IntelliData ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
           model: selectedModelo || 'gemini-flash-latest',
           provider: selectedProvedor,
           time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
@@ -879,7 +879,7 @@ export const AIAssistantPage: React.FC = () => {
                       >
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-[10px] font-bold text-[#5E6878] uppercase">
-                            {msg.sender === 'user' ? 'Você' : 'NEXUS AI Agent'}
+                            {msg.sender === 'user' ? 'Você' : 'IntelliData AI Agent'}
                           </span>
                           {msg.provider && (
                             <span

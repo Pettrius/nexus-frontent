@@ -142,7 +142,7 @@ export const AIAgentLiveStatus: React.FC<AIAgentLiveStatusProps> = ({
       <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#427D9D]">
         <Sparkles className="w-3 h-3 animate-spin text-[#C98A12]" />
         <span>
-          {provider === 'gemini' ? 'NEXUS Copilot (Gemini Cloud)' : 'NEXUS Copilot (Ollama Local)'}
+          {provider === 'gemini' ? 'IntelliData Copilot (Gemini Cloud)' : 'IntelliData Copilot (Ollama Local)'}
         </span>
       </div>
 

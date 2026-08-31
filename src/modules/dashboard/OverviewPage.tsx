@@ -51,10 +51,9 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         <Button
-          variant="secondary"
           size="lg"
-          className="bg-white text-primary hover:bg-white/90 font-bold shrink-0 shadow-md"
-          leftIcon={<Sparkles className="w-4 h-4 text-[#427D9D]" />}
+          className="bg-white text-[#002B5B] hover:bg-white/90 font-bold shrink-0 shadow-md"
+          leftIcon={<Sparkles className="w-4 h-4 text-[#002B5B]" />}
           onClick={() => navigate('/ai')}
         >
           Consultar Assistente IA

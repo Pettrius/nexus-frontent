@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   AlertCircle,
   ArrowRight,
+  BrainCircuit,
 } from 'lucide-react';
 
 const registerSchema = z.object({
@@ -121,11 +122,11 @@ export const RegisterPage: React.FC = () => {
       <div className="w-full max-w-xl bg-white rounded-3xl shadow-[0_28px_60px_rgba(0,43,91,0.3)] border border-white/20 p-8 sm:p-10 relative z-10">
         {/* Brand */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#002B5B] to-[#427D9D] flex items-center justify-center shadow-md mb-2.5">
-            <span className="font-extrabold text-white text-xl tracking-tight">N</span>
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#002B5B] to-[#427D9D] flex items-center justify-center shadow-md mb-2.5 text-white">
+            <BrainCircuit className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight">
-            Cadastre sua Empresa no NEXUS ERP
+            Cadastre sua Empresa no IntelliData ERP
           </h1>
           <p className="text-xs text-[#5E6878] mt-1 font-medium max-w-sm">
             Crie sua conta em 1 minuto e obtenha um ambiente completo com PDV, Estoque e IA.

@@ -49,7 +49,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const authUser: AuthUser = user || {
         email: 'usuario@tenant.com',
         identificador: tenantId,
-        nome: 'Operador Nexus',
+        nome: 'Operador IntelliData',
       };
 
       const newState = {

@@ -139,24 +139,28 @@ export const ProdutosPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter / Search Bar */}
-      <Card padding="sm" className="flex items-center gap-4">
-        <div className="flex-1">
-          <Input
-            placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
-            leftIcon={<Search className="w-4 h-4" />}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      {/* Container Unificado de Catálogo & Estoque */}
+      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+        {/* Barra de Busca & Status */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex-1">
+            <Input
+              placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
+              leftIcon={<Search className="w-4 h-4" />}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="text-xs text-[#5E6878] shrink-0">
+            Exibindo <strong className="text-[#002B5B]">{filteredProdutos.length}</strong> de <strong className="text-[#002B5B]">{produtos.length}</strong> produtos
+          </div>
         </div>
-      </Card>
 
-      {/* Product List Table */}
-      <Card padding="none" className="overflow-hidden">
+        {/* Tabela de Produtos */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-16">ID</th>
                 <th className="py-3.5 px-4">SKU / Produto</th>
                 <th className="py-3.5 px-4">Preço Custo</th>
@@ -166,7 +170,7 @@ export const ProdutosPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/8 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
               {isLoading ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-[#5E6878]">
@@ -186,7 +190,7 @@ export const ProdutosPage: React.FC = () => {
                   const isCritico = saldo <= minEstoque;
 
                   return (
-                    <tr key={produto.id} className="hover:bg-[#F4F7FA] transition-colors">
+                    <tr key={produto.id} className="hover:bg-[#F8FAFC] transition-colors">
                       <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 text-xs">
                         #{produto.id}
                       </td>
@@ -246,7 +250,7 @@ export const ProdutosPage: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </Card>
+      </div>
 
       {/* Modal Form Criar/Editar */}
       <ProdutoFormModal

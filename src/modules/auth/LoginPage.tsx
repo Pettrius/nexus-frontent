@@ -19,7 +19,8 @@ import {
   Cpu,
   Layers,
   CheckCircle2,
-  BarChart3
+  BarChart3,
+  BrainCircuit
 } from 'lucide-react';
 
 const loginSchema = z.object({
@@ -101,16 +102,16 @@ export const LoginPage: React.FC = () => {
         {/* Top Header Logo */}
         <div className="relative z-10 flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-[#06203D]/90 backdrop-blur-md border border-sky-400/30 flex items-center justify-center shadow-lg shadow-sky-950/50 group hover:border-sky-400/60 transition-all">
-            <Building2 className="w-6 h-6 text-sky-400" />
+            <BrainCircuit className="w-6 h-6 text-sky-400" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl font-extrabold text-white tracking-tight">NEXUS ERP</span>
+              <span className="text-xl font-extrabold text-white tracking-tight">IntelliData ERP</span>
               <span className="text-[10px] font-semibold tracking-wide uppercase bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-full flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-sky-400" /> Multi-Tenant IA
               </span>
             </div>
-            <p className="text-xs text-slate-400 font-medium">Gestão Comercial & Inteligência de Negócios</p>
+            <p className="text-xs text-slate-400 font-medium">Gestão Comercial & Inteligência de Dados</p>
           </div>
         </div>
 
@@ -174,7 +175,7 @@ export const LoginPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-1.5 bg-slate-800/40 px-3 py-1.5 rounded-lg border border-slate-700/50">
               <Cpu className="w-4 h-4 text-indigo-400" />
-              <span>Assistente Virtual Nexus AI</span>
+              <span>Assistente Virtual IntelliData AI</span>
             </div>
           </div>
 
@@ -182,7 +183,7 @@ export const LoginPage: React.FC = () => {
 
         {/* Footer info in Hero panel */}
         <div className="relative z-10 pt-6 text-xs text-slate-400 flex items-center justify-between border-t border-slate-800/60">
-          <span>&copy; {new Date().getFullYear()} NEXUS ERP Inc. Todos os direitos reservados.</span>
+          <span>&copy; {new Date().getFullYear()} IntelliData ERP Inc. Todos os direitos reservados.</span>
           <span className="flex items-center gap-1.5 text-slate-400">
             <ShieldCheck className="w-4 h-4 text-emerald-400" /> Criptografia de Ponta a Ponta
           </span>
@@ -246,7 +247,7 @@ export const LoginPage: React.FC = () => {
               isLoading={isLoading}
               rightIcon={<Sparkles className="w-4 h-4" />}
             >
-              Acessar Plataforma NEXUS
+              Acessar Plataforma IntelliData
             </Button>
 
             {/* Link para Auto-Cadastro */}

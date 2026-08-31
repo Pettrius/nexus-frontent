@@ -300,7 +300,7 @@ export const FinanceiroPage: React.FC = () => {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Contas a Receber */}
-        <Card padding="md" className="space-y-2 border-l-4 border-l-[#2F9E6D]">
+        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
               Contas a Receber (Em Aberto)
@@ -312,13 +312,13 @@ export const FinanceiroPage: React.FC = () => {
           <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
             R$ {formatMoney(kpis.totalAReceber)}
           </p>
-          <span className="text-xs text-[#2F9E6D] font-semibold">
+          <span className="text-xs text-[#2F9E6D] font-semibold block">
             {kpis.countReceber} {kpis.countReceber === 1 ? 'título a receber' : 'títulos a receber'}
           </span>
-        </Card>
+        </div>
 
         {/* KPI 2: Contas a Pagar */}
-        <Card padding="md" className="space-y-2 border-l-4 border-l-[#C63B3B]">
+        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
               Contas a Pagar (Em Aberto)
@@ -330,13 +330,13 @@ export const FinanceiroPage: React.FC = () => {
           <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
             R$ {formatMoney(kpis.totalAPagar)}
           </p>
-          <span className="text-xs text-[#C63B3B] font-semibold">
+          <span className="text-xs text-[#C63B3B] font-semibold block">
             {kpis.countPagar} {kpis.countPagar === 1 ? 'compromisso a pagar' : 'compromissos a pagar'}
           </span>
-        </Card>
+        </div>
 
         {/* KPI 3: Saldo Previsto */}
-        <Card padding="md" className="space-y-2 border-l-4 border-l-[#002B5B]">
+        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
               Saldo Previsto em Aberto
@@ -352,13 +352,13 @@ export const FinanceiroPage: React.FC = () => {
           >
             R$ {formatMoney(kpis.saldoPrevisto)}
           </p>
-          <span className="text-xs text-[#5E6878]">
+          <span className="text-xs text-[#5E6878] block">
             Projeção líquida de entradas vs saídas
           </span>
-        </Card>
+        </div>
 
         {/* KPI 4: Total Liquidado */}
-        <Card padding="md" className="space-y-2 border-l-4 border-l-[#427D9D]">
+        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
               Total Realizado (Quitado)
@@ -370,179 +370,180 @@ export const FinanceiroPage: React.FC = () => {
           <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
             R$ {formatMoney(kpis.totalLiquidadoReceitas)}
           </p>
-          <span className="text-xs text-[#427D9D] font-semibold">
+          <span className="text-xs text-[#427D9D] font-semibold block">
             Recebido | Pago: R$ {formatMoney(kpis.totalLiquidadoDespesas)}
           </span>
-        </Card>
+        </div>
       </div>
 
-      {/* Filtros e Barra de Busca */}
-      <Card padding="md" className="space-y-4">
-        {/* Abas Tipo de Título */}
-        <div className="flex items-center justify-between border-b border-[#002B5B]/8 pb-2 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setTipoTab('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                tipoTab === 'all'
-                  ? 'bg-[#002B5B] text-white shadow-sm'
-                  : 'bg-[#EDF1F6] text-[#5E6878] hover:bg-[#002B5B]/10 hover:text-[#002B5B]'
-              }`}
-            >
-              Todos os Títulos ({titulos.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTipoTab('receita')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                tipoTab === 'receita'
-                  ? 'bg-[#2F9E6D] text-white shadow-sm'
-                  : 'bg-[#E4F4EC] text-[#2F9E6D] hover:bg-[#2F9E6D]/20'
-              }`}
-            >
-              <ArrowDownLeft className="w-3.5 h-3.5" />
-              Contas a Receber ({titulos.filter((t) => t.tipo === 'receita').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTipoTab('despesa')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                tipoTab === 'despesa'
-                  ? 'bg-[#C63B3B] text-white shadow-sm'
-                  : 'bg-[#FBE6E6] text-[#C63B3B] hover:bg-[#C63B3B]/20'
-              }`}
-            >
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              Contas a Pagar ({titulos.filter((t) => t.tipo === 'despesa').length})
-            </button>
-          </div>
-
-          {/* Filtro Status Pills */}
-          <div className="flex items-center gap-1 text-xs">
-            <span className="text-[#5E6878] font-medium mr-1">Status:</span>
-            {(['all', 'pendente', 'pago', 'vencido', 'cancelado'] as const).map((st) => {
-              const labels = {
-                all: 'Todos',
-                pendente: 'Pendentes',
-                pago: 'Pagos',
-                vencido: 'Vencidos',
-                cancelado: 'Cancelados',
-              };
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStatusFilter(st)}
-                  className={`px-2 py-1 rounded-lg font-medium transition-colors ${
-                    statusFilter === st
-                      ? 'bg-[#002B5B] text-white'
-                      : 'text-[#5E6878] hover:bg-[#EDF1F6]'
-                  }`}
-                >
-                  {labels[st]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Linha de Busca e DatePickers */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          {/* Busca Textual */}
-          <div className="md:col-span-6">
-            <Input
-              label="Buscar Lançamentos"
-              placeholder="Buscar por descrição, cliente/fornecedor, categoria (#123)..."
-              leftIcon={<Search className="w-4 h-4" />}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          {/* Data Inicial */}
-          <div className="md:col-span-3">
-            <DatePicker
-              label="Vencimento Inicial"
-              value={dataInicio}
-              onChange={(val) => setDataInicio(val)}
-              placeholder="DD/MM/AAAA"
-            />
-          </div>
-
-          {/* Data Final */}
-          <div className="md:col-span-3">
-            <DatePicker
-              label="Vencimento Final"
-              value={dataFim}
-              onChange={(val) => setDataFim(val)}
-              placeholder="DD/MM/AAAA"
-            />
-          </div>
-        </div>
-
-        {/* Atalhos Rápidos e Resumo */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 text-xs">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[#5E6878] font-medium mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-[#427D9D]" /> Atalhos:
-            </span>
-            <button
-              type="button"
-              onClick={handlePresetHoje}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
-                  ? 'bg-[#002B5B] text-white'
-                  : 'bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B]'
-              }`}
-            >
-              Hoje
-            </button>
-            <button
-              type="button"
-              onClick={handlePreset7Dias}
-              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
-            >
-              Últimos 7 dias
-            </button>
-            <button
-              type="button"
-              onClick={handlePresetEsteMes}
-              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
-            >
-              Este Mês
-            </button>
-            <button
-              type="button"
-              onClick={handlePresetProximos30Dias}
-              className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
-            >
-              Próximos 30 dias
-            </button>
-            {hasActiveFilters && (
+      {/* Container Unificado de Gestão Financeira & Lançamentos */}
+      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+        {/* Filtros e Barra de Busca */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 space-y-4">
+          {/* Abas Tipo de Título */}
+          <div className="flex items-center justify-between border-b border-[#002B5B]/8 pb-2 flex-wrap gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleClearFilters}
-                className="px-2.5 py-1 rounded-lg text-[#C63B3B] hover:bg-[#FBE6E6] font-semibold flex items-center gap-1 transition-colors"
+                onClick={() => setTipoTab('all')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                  tipoTab === 'all'
+                    ? 'bg-[#002B5B] text-white shadow-sm'
+                    : 'bg-[#EDF1F6] text-[#5E6878] hover:bg-[#002B5B]/10 hover:text-[#002B5B]'
+                }`}
               >
-                <X className="w-3.5 h-3.5" /> Limpar Filtros
+                Todos os Títulos ({titulos.length})
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setTipoTab('receita')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  tipoTab === 'receita'
+                    ? 'bg-[#2F9E6D] text-white shadow-sm'
+                    : 'bg-[#E4F4EC] text-[#2F9E6D] hover:bg-[#2F9E6D]/20'
+                }`}
+              >
+                <ArrowDownLeft className="w-3.5 h-3.5" />
+                Contas a Receber ({titulos.filter((t) => t.tipo === 'receita').length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTipoTab('despesa')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  tipoTab === 'despesa'
+                    ? 'bg-[#C63B3B] text-white shadow-sm'
+                    : 'bg-[#FBE6E6] text-[#C63B3B] hover:bg-[#C63B3B]/20'
+                }`}
+              >
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                Contas a Pagar ({titulos.filter((t) => t.tipo === 'despesa').length})
+              </button>
+            </div>
+
+            {/* Filtro Status Pills */}
+            <div className="flex items-center gap-1 text-xs">
+              <span className="text-[#5E6878] font-medium mr-1">Status:</span>
+              {(['all', 'pendente', 'pago', 'vencido', 'cancelado'] as const).map((st) => {
+                const labels = {
+                  all: 'Todos',
+                  pendente: 'Pendentes',
+                  pago: 'Pagos',
+                  vencido: 'Vencidos',
+                  cancelado: 'Cancelados',
+                };
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-2 py-1 rounded-lg font-medium transition-colors ${
+                      statusFilter === st
+                        ? 'bg-[#002B5B] text-white'
+                        : 'text-[#5E6878] hover:bg-[#EDF1F6]'
+                    }`}
+                  >
+                    {labels[st]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="text-[#5E6878]">
-            Exibindo <strong className="text-[#002B5B]">{filteredTitulos.length}</strong> de{' '}
-            <strong className="text-[#002B5B]">{titulos.length}</strong> lançamentos
+          {/* Linha de Busca e DatePickers */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            {/* Busca Textual */}
+            <div className="md:col-span-6">
+              <Input
+                label="Buscar Lançamentos"
+                placeholder="Buscar por descrição, cliente/fornecedor, categoria (#123)..."
+                leftIcon={<Search className="w-4 h-4" />}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            {/* Data Inicial */}
+            <div className="md:col-span-3">
+              <DatePicker
+                label="Vencimento Inicial"
+                value={dataInicio}
+                onChange={(val) => setDataInicio(val)}
+                placeholder="DD/MM/AAAA"
+              />
+            </div>
+
+            {/* Data Final */}
+            <div className="md:col-span-3">
+              <DatePicker
+                label="Vencimento Final"
+                value={dataFim}
+                onChange={(val) => setDataFim(val)}
+                placeholder="DD/MM/AAAA"
+              />
+            </div>
+          </div>
+
+          {/* Atalhos Rápidos e Resumo */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 text-xs">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[#5E6878] font-medium mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5 text-[#427D9D]" /> Atalhos:
+              </span>
+              <button
+                type="button"
+                onClick={handlePresetHoje}
+                className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+                  dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
+                    ? 'bg-[#002B5B] text-white'
+                    : 'bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B]'
+                }`}
+              >
+                Hoje
+              </button>
+              <button
+                type="button"
+                onClick={handlePreset7Dias}
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+              >
+                Últimos 7 dias
+              </button>
+              <button
+                type="button"
+                onClick={handlePresetEsteMes}
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+              >
+                Este Mês
+              </button>
+              <button
+                type="button"
+                onClick={handlePresetProximos30Dias}
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+              >
+                Próximos 30 dias
+              </button>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="px-2.5 py-1 rounded-lg text-[#C63B3B] hover:bg-[#FBE6E6] font-semibold flex items-center gap-1 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" /> Limpar Filtros
+                </button>
+              )}
+            </div>
+
+            <div className="text-[#5E6878]">
+              Exibindo <strong className="text-[#002B5B]">{filteredTitulos.length}</strong> de{' '}
+              <strong className="text-[#002B5B]">{titulos.length}</strong> lançamentos
+            </div>
           </div>
         </div>
-      </Card>
 
-      {/* Tabela de Títulos Financeiros */}
-      <Card padding="none" className="overflow-hidden">
+        {/* Tabela de Títulos Financeiros */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-28">Tipo / ID</th>
                 <th className="py-3.5 px-4">Descrição</th>
                 <th className="py-3.5 px-4">Favorecido / Contato</th>
@@ -553,7 +554,7 @@ export const FinanceiroPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/8 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
               {isLoadingTitulos ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-[#5E6878]">
@@ -710,7 +711,7 @@ export const FinanceiroPage: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </Card>
+      </div>
 
       {/* Modal Novo Lançamento (Conta a Pagar / Receber) */}
       <NovoTituloModal

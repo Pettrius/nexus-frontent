@@ -29,7 +29,7 @@ export const EmpresaPage: React.FC = () => {
         <div className="flex items-center justify-between pb-4 border-b border-[#002B5B]/8">
           <div>
             <h2 className="text-xl font-bold text-[#002B5B]">
-              {empresa?.nome || 'NEXUS INFORMATICA LTDA'}
+              {empresa?.nome || 'INTELLIDATA TECNOLOGIA LTDA'}
             </h2>
             <p className="text-xs text-[#5E6878] mt-0.5">Perfil de Operação Comercial</p>
           </div>
@@ -43,7 +43,7 @@ export const EmpresaPage: React.FC = () => {
             <Mail className="w-4 h-4 text-[#427D9D]" />
             <div>
               <span className="text-[#5E6878] block text-[10px] uppercase font-bold">E-mail:</span>
-              <span className="font-semibold">{empresa?.email || 'contato@nexusinfo.com'}</span>
+              <span className="font-semibold">{empresa?.email || 'contato@intellidata.com'}</span>
             </div>
           </div>
 

@@ -101,7 +101,7 @@ export function parseAIError(
       type: 'ollama_offline',
       title: 'Servidor Local Ollama Indisponível',
       description:
-        'O Nexus ERP não conseguiu se comunicar com a instância local do Ollama na porta 11434.',
+        'O IntelliData ERP não conseguiu se comunicar com a instância local do Ollama na porta 11434.',
       suggestion:
         'Inicie o serviço do Ollama no seu computador executando "ollama serve" no terminal, ou alterne para o Google Gemini (Nuvem).',
       rawDetail: detail,

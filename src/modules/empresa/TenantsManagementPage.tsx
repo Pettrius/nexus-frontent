@@ -129,7 +129,7 @@ export const TenantsManagementPage: React.FC = () => {
             Gestão Global de Empresas (Tenants)
           </h1>
           <p className="text-sm text-[#5E6878] mt-1">
-            Painel de administração mestre do catálogo multi-tenant da plataforma NEXUS.
+            Painel de administração mestre do catálogo multi-tenant da plataforma IntelliData.
           </p>
         </div>
 
@@ -150,8 +150,8 @@ export const TenantsManagementPage: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card padding="md" className="flex items-center gap-4 bg-white">
-          <div className="p-3.5 bg-[#EDF1F6] text-[#002B5B] rounded-2xl">
+        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-4 sm:p-5 shadow-xs flex items-center gap-4">
+          <div className="p-3.5 bg-[#EDF1F6] text-[#002B5B] rounded-xl">
             <Building2 className="w-6 h-6" />
           </div>
           <div>
@@ -162,10 +162,10 @@ export const TenantsManagementPage: React.FC = () => {
               {tenants.length}
             </span>
           </div>
-        </Card>
+        </div>
 
-        <Card padding="md" className="flex items-center gap-4 bg-white">
-          <div className="p-3.5 bg-[#E4F4EC] text-[#2F9E6D] rounded-2xl">
+        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-4 sm:p-5 shadow-xs flex items-center gap-4">
+          <div className="p-3.5 bg-[#E4F4EC] text-[#2F9E6D] rounded-xl">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div>
@@ -176,10 +176,10 @@ export const TenantsManagementPage: React.FC = () => {
               {totalAtivos}
             </span>
           </div>
-        </Card>
+        </div>
 
-        <Card padding="md" className="flex items-center gap-4 bg-white">
-          <div className="p-3.5 bg-[#FBE6E6] text-[#C63B3B] rounded-2xl">
+        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-4 sm:p-5 shadow-xs flex items-center gap-4">
+          <div className="p-3.5 bg-[#FBE6E6] text-[#C63B3B] rounded-xl">
             <Ban className="w-6 h-6" />
           </div>
           <div>
@@ -190,27 +190,31 @@ export const TenantsManagementPage: React.FC = () => {
               {totalSuspensos}
             </span>
           </div>
-        </Card>
+        </div>
       </div>
 
-      {/* Barra de Filtro */}
-      <Card padding="sm" className="flex items-center gap-4">
-        <div className="flex-1">
-          <Input
-            placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
-            leftIcon={<Search className="w-4 h-4" />}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      {/* Container Unificado de Tenants */}
+      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+        {/* Barra de Filtro e Resumo */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex-1">
+            <Input
+              placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
+              leftIcon={<Search className="w-4 h-4" />}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="text-xs text-[#5E6878] shrink-0">
+            Exibindo <strong className="text-[#002B5B]">{filteredTenants.length}</strong> de <strong className="text-[#002B5B]">{tenants.length}</strong> empresas
+          </div>
         </div>
-      </Card>
 
-      {/* Tabela de Tenants */}
-      <Card padding="none" className="overflow-hidden">
+        {/* Tabela de Tenants */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#EDF1F6] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-16">ID</th>
                 <th className="py-3.5 px-4">Identificador (Tenant ID)</th>
                 <th className="py-3.5 px-4">Razão Social / Nome</th>
@@ -220,7 +224,7 @@ export const TenantsManagementPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/8 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
               {isLoading ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-[#5E6878]">
@@ -235,7 +239,7 @@ export const TenantsManagementPage: React.FC = () => {
                 </tr>
               ) : (
                 filteredTenants.map((tenant) => (
-                  <tr key={tenant.id} className="hover:bg-[#F4F7FA] transition-colors">
+                  <tr key={tenant.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 text-xs">
                       #{tenant.id}
                     </td>
@@ -298,7 +302,7 @@ export const TenantsManagementPage: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </Card>
+      </div>
 
       {/* Modal Cadastro Manual de Tenant */}
       <Modal
@@ -352,7 +356,7 @@ export const TenantsManagementPage: React.FC = () => {
 
             <Input
               label="Nome do Database (Schema) *"
-              placeholder="nexus_tenant_silva"
+              placeholder="intellidata_tenant_silva"
               value={formDbName}
               onChange={(e) => setFormDbName(e.target.value)}
               required

@@ -1,5 +1,6 @@
 import React from 'react';
 import { clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'sunken' | 'glass';
@@ -13,10 +14,10 @@ export const Card: React.FC<CardProps> = ({
   className,
   ...props
 }) => {
-  const base = 'rounded-2xl transition-all duration-200';
+  const base = 'rounded-xl transition-all duration-200';
 
   const variants = {
-    default: 'bg-white border border-[#002B5B]/8 shadow-[0_2px_6px_rgba(0,43,91,0.06)]',
+    default: 'bg-white border border-[#002B5B]/10 shadow-xs',
     sunken: 'bg-[#EDF1F6] border border-transparent',
     glass: 'nexus-glass-card',
   };
@@ -24,12 +25,12 @@ export const Card: React.FC<CardProps> = ({
   const paddings = {
     none: 'p-0',
     sm: 'p-4',
-    md: 'p-6',
-    lg: 'p-8',
+    md: 'p-5 sm:p-6',
+    lg: 'p-6 sm:p-8',
   };
 
   return (
-    <div className={clsx(base, variants[variant], paddings[padding], className)} {...props}>
+    <div className={twMerge(clsx(base, variants[variant], paddings[padding], className))} {...props}>
       {children}
     </div>
   );
