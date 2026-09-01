@@ -131,19 +131,19 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
     >
       <div className="space-y-6 text-sm" id="printable-venda-recibo">
         {/* Banner Superior de Status e Protocolo */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#F4F7FA] border border-[#002B5B]/10">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#F4F7FA] dark:bg-[#001C3E] border border-[#002B5B]/10 dark:border-white/15 transition-colors">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-white rounded-xl shadow-sm border border-[#002B5B]/10 text-[#002B5B]">
+            <div className="p-3 bg-white dark:bg-[#00244D] rounded-xl shadow-sm border border-[#002B5B]/10 dark:border-white/15 text-[#002B5B] dark:text-white">
               <Receipt className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-[#002B5B] text-lg mono">
+                <span className="font-extrabold text-[#002B5B] dark:text-white text-lg mono">
                   Protocolo #{venda.numero_venda || venda.id}
                 </span>
                 {statusConfig[venda.status]?.badge || <Badge>{venda.status}</Badge>}
               </div>
-              <p className="text-xs text-[#5E6878] flex items-center gap-1.5 mt-0.5">
+              <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8] flex items-center gap-1.5 mt-0.5">
                 <Calendar className="w-3.5 h-3.5" />
                 {new Date(venda.data_venda).toLocaleDateString('pt-BR', {
                   weekday: 'long',
@@ -170,33 +170,33 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
         {/* Card Identificação do Cliente e Vendedor */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Dados do Cliente */}
-          <div className="p-4 rounded-xl bg-white border border-[#002B5B]/10 shadow-sm space-y-2">
-            <div className="flex items-center justify-between pb-2 border-b border-[#002B5B]/8">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#5E6878] flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-[#427D9D]" /> Cliente / Destinatário
+          <div className="p-4 rounded-xl bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15 shadow-sm space-y-2 transition-colors">
+            <div className="flex items-center justify-between pb-2 border-b border-[#002B5B]/8 dark:border-white/10">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8] flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" /> Cliente / Destinatário
               </span>
-              <span className="text-[11px] font-mono text-[#5E6878] bg-[#EDF1F6] px-1.5 py-0.5 rounded">
+              <span className="text-[11px] font-mono text-[#5E6878] dark:text-[#9BBEC8] bg-[#EDF1F6] dark:bg-white/10 px-1.5 py-0.5 rounded">
                 {cliente ? `ID #${cliente.id}` : 'Consumidor Final'}
               </span>
             </div>
 
             <div>
-              <p className="font-bold text-[#002B5B] text-base">
+              <p className="font-bold text-[#002B5B] dark:text-white text-base">
                 {cliente?.nome || venda.cliente_nome || 'Consumidor Final (Venda sem cadastro)'}
               </p>
               {cliente && (
-                <div className="mt-1 space-y-0.5 text-xs text-[#5E6878]">
+                <div className="mt-1 space-y-0.5 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                   {cliente.cpf_cnpj && (
                     <p className="mono font-medium">CPF/CNPJ: {cliente.cpf_cnpj}</p>
                   )}
                   {cliente.telefone && (
                     <p className="flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-[#427D9D]" /> {cliente.telefone}
+                      <Phone className="w-3 h-3 text-[#427D9D] dark:text-sky-300" /> {cliente.telefone}
                     </p>
                   )}
                   {cliente.email && (
                     <p className="flex items-center gap-1">
-                      <Mail className="w-3 h-3 text-[#427D9D]" /> {cliente.email}
+                      <Mail className="w-3 h-3 text-[#427D9D] dark:text-sky-300" /> {cliente.email}
                     </p>
                   )}
                 </div>
@@ -205,27 +205,27 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
           </div>
 
           {/* Dados da Operação & Observações */}
-          <div className="p-4 rounded-xl bg-white border border-[#002B5B]/10 shadow-sm space-y-2 flex flex-col justify-between">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15 shadow-sm space-y-2 flex flex-col justify-between transition-colors">
             <div>
-              <div className="flex items-center justify-between pb-2 border-b border-[#002B5B]/8">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#5E6878] flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#2F9E6D]" /> Operador & Observações
+              <div className="flex items-center justify-between pb-2 border-b border-[#002B5B]/8 dark:border-white/10">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8] flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#2F9E6D] dark:text-emerald-400" /> Operador & Observações
                 </span>
               </div>
               <div className="mt-2 text-xs space-y-1">
-                <p className="text-[#5E6878]">
+                <p className="text-[#5E6878] dark:text-slate-300">
                   Vendedor/Operador:{' '}
-                  <strong className="text-[#002B5B]">
+                  <strong className="text-[#002B5B] dark:text-white">
                     {vendedor?.nome || venda.vendedor_nome || 'Sistema / Caixa Central'}
                   </strong>
                 </p>
                 {venda.observacoes ? (
-                  <div className="mt-2 p-2 bg-[#EDF1F6]/60 rounded-lg border border-[#002B5B]/8 text-[#2E3644]">
-                    <span className="text-[11px] font-semibold text-[#5E6878] block mb-0.5">Observações:</span>
+                  <div className="mt-2 p-2 bg-[#EDF1F6]/60 dark:bg-white/5 rounded-lg border border-[#002B5B]/8 dark:border-white/10 text-[#2E3644] dark:text-slate-200">
+                    <span className="text-[11px] font-semibold text-[#5E6878] dark:text-[#9BBEC8] block mb-0.5">Observações:</span>
                     {venda.observacoes}
                   </div>
                 ) : (
-                  <p className="text-[#5E6878]/70 italic mt-2">Nenhuma observação informada para esta venda.</p>
+                  <p className="text-[#5E6878]/70 dark:text-[#9BBEC8]/60 italic mt-2">Nenhuma observação informada para esta venda.</p>
                 )}
               </div>
             </div>
@@ -235,34 +235,34 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
         {/* Tabela de Itens da Venda */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#002B5B] flex items-center gap-1.5">
-              <Package className="w-4 h-4 text-[#427D9D]" /> Itens e Produtos Vendidos
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white flex items-center gap-1.5">
+              <Package className="w-4 h-4 text-[#427D9D] dark:text-sky-300" /> Itens e Produtos Vendidos
             </h4>
-            <span className="text-xs text-[#5E6878]">
+            <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
               {itens.length} {itens.length === 1 ? 'item' : 'itens'} ({totalQuantidadeItens} volumes)
             </span>
           </div>
 
-          <div className="border border-[#002B5B]/10 rounded-xl overflow-hidden shadow-sm bg-white">
+          <div className="border border-[#002B5B]/10 dark:border-white/15 rounded-xl overflow-hidden shadow-sm bg-white dark:bg-[#00244D]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#EDF1F6] text-[#002B5B] font-bold uppercase tracking-wider border-b border-[#002B5B]/10">
+                <tr className="bg-[#EDF1F6] dark:bg-white/10 text-[#002B5B] dark:text-white font-bold uppercase tracking-wider border-b border-[#002B5B]/10 dark:border-white/10">
                   <th className="py-2.5 px-3">Produto / SKU</th>
                   <th className="py-2.5 px-3 text-center">Quantidade</th>
                   <th className="py-2.5 px-3 text-right">Preço Unitário</th>
                   <th className="py-2.5 px-3 text-right">Subtotal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#002B5B]/8">
+              <tbody className="divide-y divide-[#002B5B]/8 dark:divide-white/10">
                 {isLoadingItens ? (
                   <tr>
-                    <td colSpan={4} className="py-6 text-center text-[#5E6878]">
+                    <td colSpan={4} className="py-6 text-center text-[#5E6878] dark:text-slate-400">
                       Carregando itens da venda...
                     </td>
                   </tr>
                 ) : itens.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 text-center text-[#5E6878]">
+                    <td colSpan={4} className="py-6 text-center text-[#5E6878] dark:text-slate-400">
                       Nenhum item registrado nesta venda.
                     </td>
                   </tr>
@@ -274,24 +274,24 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
                     const totalItem = toNumber(item.subtotal ?? qtd * precoUnit);
 
                     return (
-                      <tr key={item.id} className="hover:bg-[#F4F7FA] transition-colors">
+                      <tr key={item.id} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
                         <td className="py-2.5 px-3">
                           <div className="flex flex-col">
-                            <span className="font-bold text-[#002B5B]">
+                            <span className="font-bold text-[#002B5B] dark:text-white">
                               {prod?.nome || item.produto_nome || `Produto #${item.produto_id}`}
                             </span>
                             {prod?.sku && (
-                              <span className="text-[10px] text-[#5E6878] mono">{prod.sku}</span>
+                              <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] mono">{prod.sku}</span>
                             )}
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-center font-semibold num-tabular">
+                        <td className="py-2.5 px-3 text-center font-semibold num-tabular text-[#2E3644] dark:text-slate-200">
                           {qtd} {prod?.unidade_medida || 'un'}
                         </td>
-                        <td className="py-2.5 px-3 text-right num-tabular text-[#5E6878]">
+                        <td className="py-2.5 px-3 text-right num-tabular text-[#5E6878] dark:text-slate-300">
                           R$ {formatMoney(precoUnit)}
                         </td>
-                        <td className="py-2.5 px-3 text-right num-tabular font-bold text-[#002B5B]">
+                        <td className="py-2.5 px-3 text-right num-tabular font-bold text-[#002B5B] dark:text-white">
                           R$ {formatMoney(totalItem)}
                         </td>
                       </tr>
@@ -307,19 +307,19 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           {/* Seção Formas de Pagamento */}
           <div className="md:col-span-6 space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-[#002B5B] flex items-center gap-1.5">
-              <CreditCard className="w-4 h-4 text-[#2F9E6D]" /> Formas de Pagamento Vinculadas
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white flex items-center gap-1.5">
+              <CreditCard className="w-4 h-4 text-[#2F9E6D] dark:text-emerald-400" /> Formas de Pagamento Vinculadas
             </h4>
 
-            <div className="border border-[#002B5B]/10 rounded-xl overflow-hidden bg-white shadow-sm">
+            <div className="border border-[#002B5B]/10 dark:border-white/15 rounded-xl overflow-hidden bg-white dark:bg-[#00244D] shadow-sm">
               {isLoadingPagamentos ? (
-                <div className="p-4 text-center text-xs text-[#5E6878]">Carregando pagamentos...</div>
+                <div className="p-4 text-center text-xs text-[#5E6878] dark:text-slate-400">Carregando pagamentos...</div>
               ) : pagamentos.length === 0 ? (
-                <div className="p-4 text-center text-xs text-[#5E6878] italic">
+                <div className="p-4 text-center text-xs text-[#5E6878] dark:text-slate-400 italic">
                   Nenhum pagamento detalhado registrado.
                 </div>
               ) : (
-                <div className="divide-y divide-[#002B5B]/8">
+                <div className="divide-y divide-[#002B5B]/8 dark:divide-white/10">
                   {pagamentos.map((pag, idx) => {
                     const forma = formasPagamento.find((f) => f.id === pag.forma_pagamento_id);
                     const valPago = toNumber(pag.valor);
@@ -327,18 +327,18 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
                     const liquido = toNumber(pag.valor_liquido || valPago - taxa);
 
                     return (
-                      <div key={idx} className="p-3 flex items-center justify-between text-xs hover:bg-[#F4F7FA]">
+                      <div key={idx} className="p-3 flex items-center justify-between text-xs hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
                         <div className="space-y-0.5">
-                          <span className="font-bold text-[#002B5B] block">
+                          <span className="font-bold text-[#002B5B] dark:text-white block">
                             {forma?.nome || pag.forma_pagamento_nome || `Forma #${pag.forma_pagamento_id}`}
                           </span>
                           {taxa > 0 && (
-                            <span className="text-[11px] text-[#5E6878]">
+                            <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
                               Taxa: R$ {formatMoney(taxa)} (Líq: R$ {formatMoney(liquido)})
                             </span>
                           )}
                         </div>
-                        <span className="font-extrabold text-[#2F9E6D] num-tabular text-sm">
+                        <span className="font-extrabold text-[#2F9E6D] dark:text-emerald-400 num-tabular text-sm">
                           R$ {formatMoney(valPago)}
                         </span>
                       </div>
@@ -350,7 +350,7 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
           </div>
 
           {/* Resumo Financeiro Completo */}
-          <div className="md:col-span-6 bg-gradient-to-br from-[#002B5B] to-[#1A4270] text-white p-4 sm:p-5 rounded-2xl shadow-md space-y-3">
+          <div className="md:col-span-6 bg-gradient-to-br from-[#002B5B] to-[#1A4270] dark:from-[#001C3E] dark:to-[#00244D] text-white p-4 sm:p-5 rounded-2xl shadow-md border dark:border-white/15 space-y-3">
             <h4 className="text-xs uppercase tracking-widest font-bold text-[#9BBEC8] flex items-center justify-between">
               <span>Extrato Consolidado</span>
               <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded text-white/90">
@@ -383,7 +383,7 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
                 <span className="num-tabular">R$ {formatMoney(valorLiquido)}</span>
               </div>
 
-              <div className="flex justify-between text-xs font-semibold text-[#2F9E6D] pt-1">
+              <div className="flex justify-between text-xs font-semibold text-[#2F9E6D] dark:text-emerald-400 pt-1">
                 <span>Total Recebido em Caixa:</span>
                 <span className="num-tabular">R$ {formatMoney(totalPago || valorLiquido)}</span>
               </div>
@@ -392,7 +392,7 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
         </div>
 
         {/* Rodapé e Ações */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#002B5B]/10">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#002B5B]/10 dark:border-white/10">
           <div className="flex items-center gap-2 w-full sm:w-auto">
             {venda.status !== 'concluida' && (
               <Button

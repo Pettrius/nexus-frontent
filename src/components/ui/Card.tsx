@@ -17,9 +17,9 @@ export const Card: React.FC<CardProps> = ({
   const base = 'rounded-xl transition-all duration-200';
 
   const variants = {
-    default: 'bg-white border border-[#002B5B]/10 shadow-xs',
-    sunken: 'bg-[#EDF1F6] border border-transparent',
-    glass: 'nexus-glass-card',
+    default: 'bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15 text-[#002B5B] dark:text-white shadow-xs',
+    sunken: 'bg-[#EDF1F6] dark:bg-[#001C3E] border border-transparent dark:border-white/10 text-[#002B5B] dark:text-white',
+    glass: 'nexus-glass-card dark:bg-[#00244D]/80 dark:border-white/20 dark:text-white',
   };
 
   const paddings = {

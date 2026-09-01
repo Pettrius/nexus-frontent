@@ -53,7 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ======================================================== */}
       <div
         className={clsx(
-          'fixed inset-0 z-50 md:hidden flex flex-col bg-[#002B5B] text-white transition-all duration-300 ease-in-out',
+          'fixed inset-0 z-50 md:hidden flex flex-col bg-[#002B5B] dark:bg-[#001528] text-white transition-all duration-300 ease-in-out',
           isMobileOpen
             ? 'translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
@@ -131,7 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ======================================================== */}
       <aside
         className={clsx(
-          'hidden md:flex flex-col bg-[#002B5B] text-white transition-all duration-300 relative z-30 shrink-0 select-none shadow-lg',
+          'hidden md:flex flex-col bg-[#002B5B] dark:bg-[#001528] dark:border-r dark:border-white/10 text-white transition-all duration-300 relative z-30 shrink-0 select-none shadow-lg',
           isCollapsed ? 'w-[72px]' : 'w-64'
         )}
       >

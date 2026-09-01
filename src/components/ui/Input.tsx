@@ -14,21 +14,21 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label className="text-xs font-semibold uppercase tracking-wider text-[#5E6878]">
+          <label className="text-xs font-semibold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8]">
             {label}
           </label>
         )}
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3 text-[#5E6878] pointer-events-none flex items-center">
+            <div className="absolute left-3 text-[#5E6878] dark:text-[#9BBEC8] pointer-events-none flex items-center">
               {leftIcon}
             </div>
           )}
           <input
             ref={ref}
             className={clsx(
-              'w-full bg-white text-[#2E3644] placeholder:text-[#8B95A3] text-sm rounded-lg border border-[#002B5B]/14 px-3 py-2.5 transition-all outline-none',
-              'focus:border-[#002B5B] focus:ring-2 focus:ring-[#002B5B]/10',
+              'w-full bg-white dark:bg-[#001C3E] text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50 text-sm rounded-lg border border-[#002B5B]/14 dark:border-white/15 px-3 py-2.5 transition-all outline-none',
+              'focus:border-[#002B5B] dark:focus:border-[#427D9D] focus:ring-2 focus:ring-[#002B5B]/10 dark:focus:ring-[#427D9D]/20',
               leftIcon && 'pl-9',
               rightIcon && 'pr-9',
               error && 'border-[#C63B3B] focus:border-[#C63B3B] focus:ring-[#C63B3B]/10',
@@ -37,7 +37,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-3 text-[#5E6878] flex items-center">
+            <div className="absolute right-3 text-[#5E6878] dark:text-[#9BBEC8] flex items-center">
               {rightIcon}
             </div>
           )}
@@ -45,7 +45,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {error ? (
           <span className="text-xs text-[#C63B3B] font-medium">{error}</span>
         ) : helperText ? (
-          <span className="text-xs text-[#5E6878]">{helperText}</span>
+          <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">{helperText}</span>
         ) : null}
       </div>
     );

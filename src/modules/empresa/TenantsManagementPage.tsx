@@ -124,11 +124,11 @@ export const TenantsManagementPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
-            <Layers className="w-7 h-7 text-[#002B5B]" />
+          <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
+            <Layers className="w-7 h-7 text-[#002B5B] dark:text-white" />
             Gestão Global de Empresas (Tenants)
           </h1>
-          <p className="text-sm text-[#5E6878] mt-1">
+          <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
             Painel de administração mestre do catálogo multi-tenant da plataforma IntelliData.
           </p>
         </div>
@@ -150,43 +150,43 @@ export const TenantsManagementPage: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-4 sm:p-5 shadow-xs flex items-center gap-4">
-          <div className="p-3.5 bg-[#EDF1F6] text-[#002B5B] rounded-xl">
+        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-4 sm:p-5 shadow-xs flex items-center gap-4 transition-colors">
+          <div className="p-3.5 bg-[#EDF1F6] dark:bg-white/10 text-[#002B5B] dark:text-white rounded-xl">
             <Building2 className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider block">
               Total de Empresas
             </span>
-            <span className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+            <span className="text-2xl font-extrabold text-[#002B5B] dark:text-white num-tabular">
               {tenants.length}
             </span>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-4 sm:p-5 shadow-xs flex items-center gap-4">
-          <div className="p-3.5 bg-[#E4F4EC] text-[#2F9E6D] rounded-xl">
+        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-4 sm:p-5 shadow-xs flex items-center gap-4 transition-colors">
+          <div className="p-3.5 bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300 rounded-xl">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider block">
               Empresas Ativas
             </span>
-            <span className="text-2xl font-extrabold text-[#2F9E6D] num-tabular">
+            <span className="text-2xl font-extrabold text-[#2F9E6D] dark:text-emerald-400 num-tabular">
               {totalAtivos}
             </span>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-4 sm:p-5 shadow-xs flex items-center gap-4">
-          <div className="p-3.5 bg-[#FBE6E6] text-[#C63B3B] rounded-xl">
+        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-4 sm:p-5 shadow-xs flex items-center gap-4 transition-colors">
+          <div className="p-3.5 bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 rounded-xl">
             <Ban className="w-6 h-6" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider block">
               Empresas Suspensas
             </span>
-            <span className="text-2xl font-extrabold text-[#C63B3B] num-tabular">
+            <span className="text-2xl font-extrabold text-[#C63B3B] dark:text-rose-400 num-tabular">
               {totalSuspensos}
             </span>
           </div>
@@ -194,9 +194,9 @@ export const TenantsManagementPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Tenants */}
-      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
         {/* Barra de Filtro e Resumo */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex-1">
             <Input
               placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
@@ -205,8 +205,8 @@ export const TenantsManagementPage: React.FC = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="text-xs text-[#5E6878] shrink-0">
-            Exibindo <strong className="text-[#002B5B]">{filteredTenants.length}</strong> de <strong className="text-[#002B5B]">{tenants.length}</strong> empresas
+          <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
+            Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredTenants.length}</strong> de <strong className="text-[#002B5B] dark:text-white">{tenants.length}</strong> empresas
           </div>
         </div>
 
@@ -214,7 +214,7 @@ export const TenantsManagementPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-16">ID</th>
                 <th className="py-3.5 px-4">Identificador (Tenant ID)</th>
                 <th className="py-3.5 px-4">Razão Social / Nome</th>
@@ -224,40 +224,40 @@ export const TenantsManagementPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     Carregando catálogo de empresas...
                   </td>
                 </tr>
               ) : filteredTenants.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     {searchTerm ? 'Nenhuma empresa localizada com estes termos.' : 'Nenhuma empresa cadastrada no catálogo.'}
                   </td>
                 </tr>
               ) : (
                 filteredTenants.map((tenant) => (
-                  <tr key={tenant.id} className="hover:bg-[#F8FAFC] transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 text-xs">
+                  <tr key={tenant.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
+                    <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 dark:text-[#9BBEC8] text-xs">
                       #{tenant.id}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="font-mono font-bold text-[#002B5B] bg-[#EDF1F6] px-2 py-0.5 rounded border border-[#002B5B]/10 text-xs">
+                      <span className="font-mono font-bold text-[#002B5B] dark:text-white bg-[#EDF1F6] dark:bg-white/10 px-2 py-0.5 rounded border border-[#002B5B]/10 dark:border-white/10 text-xs">
                         {tenant.identificador}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-semibold text-[#002B5B]">
+                    <td className="py-3.5 px-4 font-semibold text-[#002B5B] dark:text-white">
                       {tenant.nome}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-[#5E6878]">
+                    <td className="py-3.5 px-4 font-mono text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                       <span className="flex items-center gap-1">
-                        <Database className="w-3.5 h-3.5 text-[#427D9D]" />
+                        <Database className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" />
                         {tenant.db_name}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#5E6878]">
+                    <td className="py-3.5 px-4 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                       {new Date(tenant.data_criacao).toLocaleDateString('pt-BR')}
                     </td>
                     <td className="py-3.5 px-4">
@@ -380,7 +380,7 @@ export const TenantsManagementPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#002B5B]/8">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#002B5B]/8 dark:border-white/10">
             <Button type="button" variant="ghost" onClick={() => setIsCreateModalOpen(false)}>
               Cancelar
             </Button>

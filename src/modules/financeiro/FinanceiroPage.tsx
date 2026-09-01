@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { financeiroService } from '../../services/financeiroService';
 import { pessoaService } from '../../services/pessoaService';
 import { TituloFinanceiro } from '../../types/financeiro';
@@ -31,8 +32,20 @@ import {
 
 export const FinanceiroPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+
+  const paramTipo = (searchParams.get('tipo') || location.state?.tipo || 'all') as 'all' | 'receita' | 'despesa';
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [tipoTab, setTipoTab] = useState<'all' | 'receita' | 'despesa'>('all');
+  const [tipoTab, setTipoTab] = useState<'all' | 'receita' | 'despesa'>(paramTipo);
+
+  useEffect(() => {
+    const urlTipo = searchParams.get('tipo') as 'all' | 'receita' | 'despesa' | null;
+    if (urlTipo && (urlTipo === 'despesa' || urlTipo === 'receita' || urlTipo === 'all')) {
+      setTipoTab(urlTipo);
+    }
+  }, [searchParams]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pendente' | 'pago' | 'vencido' | 'cancelado'>('all');
   const [dataInicio, setDataInicio] = useState('');
   const [dataFim, setDataFim] = useState('');
@@ -263,11 +276,11 @@ export const FinanceiroPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
-            <DollarSign className="w-7 h-7 text-[#002B5B]" />
+          <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
+            <DollarSign className="w-7 h-7 text-[#002B5B] dark:text-white" />
             Módulo Financeiro & Contas
           </h1>
-          <p className="text-sm text-[#5E6878] mt-1">
+          <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
             Gestão unificada de Contas a Pagar, Contas a Receber e Projeção de Caixa.
           </p>
         </div>
@@ -280,7 +293,7 @@ export const FinanceiroPage: React.FC = () => {
           <Button
             variant="outline"
             size="md"
-            leftIcon={<Settings className="w-4 h-4 text-[#427D9D]" />}
+            leftIcon={<Settings className="w-4 h-4 text-[#427D9D] dark:text-sky-300" />}
             onClick={() => setIsConfigOpen(true)}
           >
             Configurações
@@ -300,96 +313,96 @@ export const FinanceiroPage: React.FC = () => {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Contas a Receber */}
-        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
               Contas a Receber (Em Aberto)
             </span>
-            <div className="w-8 h-8 rounded-xl bg-[#E4F4EC] text-[#2F9E6D] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300 flex items-center justify-center">
               <ArrowDownLeft className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+          <p className="text-2xl font-extrabold text-[#002B5B] dark:text-white num-tabular">
             R$ {formatMoney(kpis.totalAReceber)}
           </p>
-          <span className="text-xs text-[#2F9E6D] font-semibold block">
+          <span className="text-xs text-[#2F9E6D] dark:text-emerald-400 font-semibold block">
             {kpis.countReceber} {kpis.countReceber === 1 ? 'título a receber' : 'títulos a receber'}
           </span>
         </div>
 
         {/* KPI 2: Contas a Pagar */}
-        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
               Contas a Pagar (Em Aberto)
             </span>
-            <div className="w-8 h-8 rounded-xl bg-[#FBE6E6] text-[#C63B3B] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+          <p className="text-2xl font-extrabold text-[#002B5B] dark:text-white num-tabular">
             R$ {formatMoney(kpis.totalAPagar)}
           </p>
-          <span className="text-xs text-[#C63B3B] font-semibold block">
+          <span className="text-xs text-[#C63B3B] dark:text-rose-400 font-semibold block">
             {kpis.countPagar} {kpis.countPagar === 1 ? 'compromisso a pagar' : 'compromissos a pagar'}
           </span>
         </div>
 
         {/* KPI 3: Saldo Previsto */}
-        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
               Saldo Previsto em Aberto
             </span>
-            <div className="w-8 h-8 rounded-xl bg-[#EDF1F6] text-[#002B5B] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#EDF1F6] dark:bg-white/10 text-[#002B5B] dark:text-white flex items-center justify-center">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
           <p
             className={`text-2xl font-extrabold num-tabular ${
-              kpis.saldoPrevisto >= 0 ? 'text-[#002B5B]' : 'text-[#C63B3B]'
+              kpis.saldoPrevisto >= 0 ? 'text-[#002B5B] dark:text-white' : 'text-[#C63B3B] dark:text-rose-400'
             }`}
           >
             R$ {formatMoney(kpis.saldoPrevisto)}
           </p>
-          <span className="text-xs text-[#5E6878] block">
+          <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] block">
             Projeção líquida de entradas vs saídas
           </span>
         </div>
 
         {/* KPI 4: Total Liquidado */}
-        <div className="bg-white rounded-xl border border-[#002B5B]/10 p-5 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5E6878] uppercase tracking-wider">
+            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
               Total Realizado (Quitado)
             </span>
-            <div className="w-8 h-8 rounded-xl bg-[#ECF3F6] text-[#427D9D] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#ECF3F6] dark:bg-sky-500/20 text-[#427D9D] dark:text-sky-300 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-[#002B5B] num-tabular">
+          <p className="text-2xl font-extrabold text-[#002B5B] dark:text-white num-tabular">
             R$ {formatMoney(kpis.totalLiquidadoReceitas)}
           </p>
-          <span className="text-xs text-[#427D9D] font-semibold block">
+          <span className="text-xs text-[#427D9D] dark:text-sky-300 font-semibold block">
             Recebido | Pago: R$ {formatMoney(kpis.totalLiquidadoDespesas)}
           </span>
         </div>
       </div>
 
       {/* Container Unificado de Gestão Financeira & Lançamentos */}
-      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
         {/* Filtros e Barra de Busca */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 space-y-4">
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 space-y-4">
           {/* Abas Tipo de Título */}
-          <div className="flex items-center justify-between border-b border-[#002B5B]/8 pb-2 flex-wrap gap-2">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between border-b border-[#002B5B]/8 dark:border-white/10 pb-2 flex-wrap gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => setTipoTab('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   tipoTab === 'all'
-                    ? 'bg-[#002B5B] text-white shadow-sm'
-                    : 'bg-[#EDF1F6] text-[#5E6878] hover:bg-[#002B5B]/10 hover:text-[#002B5B]'
+                    ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
+                    : 'bg-[#EDF1F6] dark:bg-white/10 text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#002B5B]/10 dark:hover:bg-white/20 hover:text-[#002B5B] dark:hover:text-white'
                 }`}
               >
                 Todos os Títulos ({titulos.length})
@@ -399,8 +412,8 @@ export const FinanceiroPage: React.FC = () => {
                 onClick={() => setTipoTab('receita')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                   tipoTab === 'receita'
-                    ? 'bg-[#2F9E6D] text-white shadow-sm'
-                    : 'bg-[#E4F4EC] text-[#2F9E6D] hover:bg-[#2F9E6D]/20'
+                    ? 'bg-[#2F9E6D] dark:bg-emerald-600 text-white shadow-sm'
+                    : 'bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300 hover:bg-[#2F9E6D]/20'
                 }`}
               >
                 <ArrowDownLeft className="w-3.5 h-3.5" />
@@ -411,8 +424,8 @@ export const FinanceiroPage: React.FC = () => {
                 onClick={() => setTipoTab('despesa')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                   tipoTab === 'despesa'
-                    ? 'bg-[#C63B3B] text-white shadow-sm'
-                    : 'bg-[#FBE6E6] text-[#C63B3B] hover:bg-[#C63B3B]/20'
+                    ? 'bg-[#C63B3B] dark:bg-rose-600 text-white shadow-sm'
+                    : 'bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 hover:bg-[#C63B3B]/20'
                 }`}
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -421,8 +434,8 @@ export const FinanceiroPage: React.FC = () => {
             </div>
 
             {/* Filtro Status Pills */}
-            <div className="flex items-center gap-1 text-xs">
-              <span className="text-[#5E6878] font-medium mr-1">Status:</span>
+            <div className="flex items-center gap-1 text-xs flex-wrap">
+              <span className="text-[#5E6878] dark:text-[#9BBEC8] font-medium mr-1">Status:</span>
               {(['all', 'pendente', 'pago', 'vencido', 'cancelado'] as const).map((st) => {
                 const labels = {
                   all: 'Todos',
@@ -438,8 +451,8 @@ export const FinanceiroPage: React.FC = () => {
                     onClick={() => setStatusFilter(st)}
                     className={`px-2 py-1 rounded-lg font-medium transition-colors ${
                       statusFilter === st
-                        ? 'bg-[#002B5B] text-white'
-                        : 'text-[#5E6878] hover:bg-[#EDF1F6]'
+                        ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white'
+                        : 'text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#EDF1F6] dark:hover:bg-white/10'
                     }`}
                   >
                     {labels[st]}
@@ -484,18 +497,18 @@ export const FinanceiroPage: React.FC = () => {
           </div>
 
           {/* Atalhos Rápidos e Resumo */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 dark:border-white/10 text-xs">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[#5E6878] font-medium mr-1 flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5 text-[#427D9D]" /> Atalhos:
+              <span className="text-[#5E6878] dark:text-[#9BBEC8] font-medium mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" /> Atalhos:
               </span>
               <button
                 type="button"
                 onClick={handlePresetHoje}
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                   dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
-                    ? 'bg-[#002B5B] text-white'
-                    : 'bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B]'
+                    ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white'
+                    : 'bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white'
                 }`}
               >
                 Hoje
@@ -503,21 +516,21 @@ export const FinanceiroPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handlePreset7Dias}
-                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white font-medium transition-colors"
               >
                 Últimos 7 dias
               </button>
               <button
                 type="button"
                 onClick={handlePresetEsteMes}
-                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white font-medium transition-colors"
               >
                 Este Mês
               </button>
               <button
                 type="button"
                 onClick={handlePresetProximos30Dias}
-                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white font-medium transition-colors"
               >
                 Próximos 30 dias
               </button>
@@ -525,16 +538,16 @@ export const FinanceiroPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="px-2.5 py-1 rounded-lg text-[#C63B3B] hover:bg-[#FBE6E6] font-semibold flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1 rounded-lg text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 font-semibold flex items-center gap-1 transition-colors"
                 >
                   <X className="w-3.5 h-3.5" /> Limpar Filtros
                 </button>
               )}
             </div>
 
-            <div className="text-[#5E6878]">
-              Exibindo <strong className="text-[#002B5B]">{filteredTitulos.length}</strong> de{' '}
-              <strong className="text-[#002B5B]">{titulos.length}</strong> lançamentos
+            <div className="text-[#5E6878] dark:text-[#9BBEC8]">
+              Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredTitulos.length}</strong> de{' '}
+              <strong className="text-[#002B5B] dark:text-white">{titulos.length}</strong> lançamentos
             </div>
           </div>
         </div>
@@ -543,7 +556,7 @@ export const FinanceiroPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-28">Tipo / ID</th>
                 <th className="py-3.5 px-4">Descrição</th>
                 <th className="py-3.5 px-4">Favorecido / Contato</th>
@@ -554,16 +567,16 @@ export const FinanceiroPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
               {isLoadingTitulos ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     Carregando títulos financeiros...
                   </td>
                 </tr>
               ) : filteredTitulos.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     {hasActiveFilters
                       ? 'Nenhum lançamento financeiro encontrado para os filtros selecionados.'
                       : 'Nenhum lançamento financeiro cadastrado ainda. Clique em "Novo Lançamento".'}
@@ -579,15 +592,15 @@ export const FinanceiroPage: React.FC = () => {
                   const isReceita = titulo.tipo === 'receita';
 
                   return (
-                    <tr key={titulo.id} className="hover:bg-[#F4F7FA] transition-colors">
+                    <tr key={titulo.id} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
                       {/* Tipo / ID */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-1.5">
                           <span
                             className={`p-1 rounded-md font-bold text-xs ${
                               isReceita
-                                ? 'bg-[#E4F4EC] text-[#2F9E6D]'
-                                : 'bg-[#FBE6E6] text-[#C63B3B]'
+                                ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300'
+                                : 'bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400'
                             }`}
                             title={isReceita ? 'Conta a Receber (Receita)' : 'Conta a Pagar (Despesa)'}
                           >
@@ -597,7 +610,7 @@ export const FinanceiroPage: React.FC = () => {
                               <ArrowUpRight className="w-3.5 h-3.5" />
                             )}
                           </span>
-                          <span className="font-mono font-bold text-xs text-[#002B5B]/80">
+                          <span className="font-mono font-bold text-xs text-[#002B5B]/80 dark:text-[#9BBEC8]">
                             #{titulo.id}
                           </span>
                         </div>
@@ -605,9 +618,9 @@ export const FinanceiroPage: React.FC = () => {
 
                       {/* Descrição */}
                       <td className="py-3.5 px-4">
-                        <span className="font-bold text-[#002B5B] block">{titulo.descricao}</span>
+                        <span className="font-bold text-[#002B5B] dark:text-white block">{titulo.descricao}</span>
                         {titulo.observacoes && (
-                          <span className="text-[11px] text-[#5E6878] truncate max-w-xs block">
+                          <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] truncate max-w-xs block">
                             {titulo.observacoes}
                           </span>
                         )}
@@ -616,15 +629,15 @@ export const FinanceiroPage: React.FC = () => {
                       {/* Favorecido / Contato */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-1.5 text-xs">
-                          <User className="w-3.5 h-3.5 text-[#5E6878] shrink-0" />
-                          <span className="text-[#2E3644] font-medium">{pessoaNome}</span>
+                          <User className="w-3.5 h-3.5 text-[#5E6878] dark:text-[#9BBEC8] shrink-0" />
+                          <span className="text-[#2E3644] dark:text-slate-200 font-medium">{pessoaNome}</span>
                         </div>
                       </td>
 
                       {/* Categoria */}
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5 text-xs text-[#5E6878]">
-                          <Layers className="w-3.5 h-3.5 text-[#427D9D] shrink-0" />
+                        <div className="flex items-center gap-1.5 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                          <Layers className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300 shrink-0" />
                           <span>{categoriaNome}</span>
                         </div>
                       </td>
@@ -632,17 +645,17 @@ export const FinanceiroPage: React.FC = () => {
                       {/* Vencimento */}
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col">
-                          <span className="text-xs font-semibold text-[#002B5B] mono">
+                          <span className="text-xs font-semibold text-[#002B5B] dark:text-white mono">
                             {titulo.data_vencimento
                               ? new Date(`${titulo.data_vencimento}T00:00:00`).toLocaleDateString('pt-BR')
                               : '-'}
                           </span>
                           {vencido ? (
-                            <span className="text-[10px] text-[#C63B3B] font-bold flex items-center gap-0.5 mt-0.5">
+                            <span className="text-[10px] text-[#C63B3B] dark:text-rose-400 font-bold flex items-center gap-0.5 mt-0.5">
                               <AlertTriangle className="w-3 h-3" /> Vencido
                             </span>
                           ) : titulo.data_pagamento ? (
-                            <span className="text-[10px] text-[#2F9E6D]">
+                            <span className="text-[10px] text-[#2F9E6D] dark:text-emerald-400">
                               Pago em {new Date(`${titulo.data_pagamento}T00:00:00`).toLocaleDateString('pt-BR')}
                             </span>
                           ) : null}
@@ -651,7 +664,7 @@ export const FinanceiroPage: React.FC = () => {
 
                       {/* Valor */}
                       <td className="py-3.5 px-4 num-tabular font-extrabold text-sm">
-                        <span className={isReceita ? 'text-[#2F9E6D]' : 'text-[#C63B3B]'}>
+                        <span className={isReceita ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'}>
                           {isReceita ? '+ ' : '- '}R$ {formatMoney(titulo.valor)}
                         </span>
                       </td>
@@ -677,7 +690,7 @@ export const FinanceiroPage: React.FC = () => {
                               type="button"
                               onClick={() => handleLiquidar(titulo.id)}
                               title={isReceita ? 'Marcar como Recebido' : 'Marcar como Pago'}
-                              className="p-1.5 text-[#2F9E6D] hover:bg-[#E4F4EC] rounded-lg transition-colors"
+                              className="p-1.5 text-[#2F9E6D] dark:text-emerald-400 hover:bg-[#E4F4EC] dark:hover:bg-emerald-500/20 rounded-lg transition-colors"
                             >
                               <CheckCircle2 className="w-4 h-4" />
                             </button>
@@ -688,7 +701,7 @@ export const FinanceiroPage: React.FC = () => {
                               type="button"
                               onClick={() => handleCancelar(titulo.id)}
                               title="Cancelar Lançamento"
-                              className="p-1.5 text-[#5E6878] hover:bg-[#EDF1F6] rounded-lg transition-colors"
+                              className="p-1.5 text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#EDF1F6] dark:hover:bg-white/10 rounded-lg transition-colors"
                             >
                               <XCircle className="w-4 h-4" />
                             </button>
@@ -698,7 +711,7 @@ export const FinanceiroPage: React.FC = () => {
                             type="button"
                             onClick={() => handleDelete(titulo.id)}
                             title="Excluir Registro"
-                            className="p-1.5 text-[#C63B3B] hover:bg-[#FBE6E6] rounded-lg transition-colors"
+                            className="p-1.5 text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 rounded-lg transition-colors"
                           >
                             <X className="w-4 h-4" />
                           </button>

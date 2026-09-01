@@ -55,20 +55,20 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Dialog card */}
       <div
         className={clsx(
-          'relative w-full bg-white rounded-2xl shadow-[0_28px_60px_rgba(0,43,91,0.22)] border border-[#002B5B]/10 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150',
+          'relative w-full bg-white dark:bg-[#00244D] text-[#002B5B] dark:text-white rounded-2xl shadow-[0_28px_60px_rgba(0,0,0,0.5)] border border-[#002B5B]/10 dark:border-white/15 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150',
           maxWidths[maxWidth]
         )}
       >
         {/* Header */}
         {(title || description) && (
-          <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-[#002B5B]/8">
+          <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-[#002B5B]/8 dark:border-white/10">
             <div>
-              {title && <h3 className="text-xl font-bold text-[#002B5B] tracking-tight">{title}</h3>}
-              {description && <p className="text-xs text-[#5E6878] mt-1">{description}</p>}
+              {title && <h3 className="text-xl font-bold text-[#002B5B] dark:text-white tracking-tight">{title}</h3>}
+              {description && <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mt-1">{description}</p>}
             </div>
             <button
               onClick={onClose}
-              className="text-[#5E6878] hover:text-[#002B5B] p-1.5 rounded-lg hover:bg-[#002B5B]/5 transition-colors"
+              className="text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white p-1.5 rounded-lg hover:bg-[#002B5B]/5 dark:hover:bg-white/10 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>

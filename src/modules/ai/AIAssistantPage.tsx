@@ -572,23 +572,23 @@ export const AIAssistantPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
-            <Bot className="w-7 h-7 text-[#427D9D]" />
+          <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
+            <Bot className="w-7 h-7 text-[#427D9D] dark:text-sky-300" />
             Assistente de IA Operations Core
           </h1>
-          <p className="text-sm text-[#5E6878] mt-1">
+          <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
             Inteligência híbrida conectada ao Google Gemini (Nuvem / BYOK) e Ollama (Servidor Local).
           </p>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center bg-white p-1 rounded-2xl border border-[#002B5B]/10 shadow-xs flex-wrap gap-1">
+        <div className="flex items-center bg-white dark:bg-[#00244D] p-1 rounded-2xl border border-[#002B5B]/10 dark:border-white/15 shadow-xs flex-wrap gap-1">
           <button
             onClick={() => setActiveTab('chat')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'chat'
-                ? 'bg-[#002B5B] text-white shadow-sm'
-                : 'text-[#5E6878] hover:text-[#002B5B]'
+                ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
+                : 'text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
@@ -601,8 +601,8 @@ export const AIAssistantPage: React.FC = () => {
             }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'insights'
-                ? 'bg-[#002B5B] text-white shadow-sm'
-                : 'text-[#5E6878] hover:text-[#002B5B]'
+                ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
+                : 'text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
@@ -615,8 +615,8 @@ export const AIAssistantPage: React.FC = () => {
             }}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'estoque'
-                ? 'bg-[#002B5B] text-white shadow-sm'
-                : 'text-[#5E6878] hover:text-[#002B5B]'
+                ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
+                : 'text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
             }`}
           >
             <Package className="w-3.5 h-3.5" />
@@ -626,8 +626,8 @@ export const AIAssistantPage: React.FC = () => {
             onClick={() => setActiveTab('configuracoes')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'configuracoes'
-                ? 'bg-[#002B5B] text-white shadow-sm'
-                : 'text-[#5E6878] hover:text-[#002B5B]'
+                ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
+                : 'text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
@@ -640,15 +640,15 @@ export const AIAssistantPage: React.FC = () => {
       {activeTab === 'chat' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Main Chat Area */}
-          <div className="lg:col-span-8 flex flex-col md:flex-row h-[700px] bg-white rounded-3xl border border-[#002B5B]/10 shadow-md overflow-hidden relative">
+          <div className="lg:col-span-8 flex flex-col md:flex-row h-[700px] bg-white dark:bg-[#00244D] rounded-3xl border border-[#002B5B]/10 dark:border-white/15 shadow-md overflow-hidden relative transition-colors">
             {/* Sidebar de Histórico de Conversas */}
             <div
               className={`${
                 isSidebarOpen ? 'w-full md:w-72' : 'hidden md:flex md:w-16'
-              } bg-[#F8FAFC] border-r border-[#002B5B]/10 flex flex-col transition-all duration-200 shrink-0`}
+              } bg-[#F8FAFC] dark:bg-[#001C3E] border-r border-[#002B5B]/10 dark:border-white/10 flex flex-col transition-all duration-200 shrink-0`}
             >
               {/* Header do Sidebar */}
-              <div className="p-3 border-b border-[#002B5B]/8 flex items-center justify-between gap-2">
+              <div className="p-3 border-b border-[#002B5B]/8 dark:border-white/10 flex items-center justify-between gap-2">
                 {isSidebarOpen ? (
                   <>
                     <Button
@@ -663,7 +663,7 @@ export const AIAssistantPage: React.FC = () => {
                     <button
                       onClick={() => setIsSidebarOpen(false)}
                       title="Recolher histórico"
-                      className="p-1.5 rounded-lg text-[#5E6878] hover:text-[#002B5B] hover:bg-[#002B5B]/5 transition-colors"
+                      className="p-1.5 rounded-lg text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 transition-colors"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -672,25 +672,25 @@ export const AIAssistantPage: React.FC = () => {
                   <button
                     onClick={() => setIsSidebarOpen(true)}
                     title="Expandir histórico de chats"
-                    className="w-full py-2 flex flex-col items-center justify-center text-[#002B5B] hover:bg-[#002B5B]/5 rounded-xl transition-colors"
+                    className="w-full py-2 flex flex-col items-center justify-center text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 rounded-xl transition-colors"
                   >
                     <Plus className="w-5 h-5 mb-1" />
-                    <ChevronRight className="w-4 h-4 text-[#5E6878]" />
+                    <ChevronRight className="w-4 h-4 text-[#5E6878] dark:text-[#9BBEC8]" />
                   </button>
                 )}
               </div>
 
               {/* Busca de Conversas */}
               {isSidebarOpen && (
-                <div className="p-2.5 border-b border-[#002B5B]/6">
+                <div className="p-2.5 border-b border-[#002B5B]/6 dark:border-white/10">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-[#5E6878] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-[#5E6878] dark:text-[#9BBEC8] absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       placeholder="Buscar conversas..."
                       value={searchConversa}
                       onChange={(e) => setSearchConversa(e.target.value)}
-                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#002B5B]/10 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#002B5B]/20 text-[#2E3644]"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#002B5B]/20 text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50"
                     />
                   </div>
                 </div>
@@ -700,12 +700,12 @@ export const AIAssistantPage: React.FC = () => {
               {isSidebarOpen ? (
                 <div className="flex-1 overflow-y-auto p-2 space-y-1 scroll-smooth">
                   {conversasQuery.isLoading ? (
-                    <div className="flex flex-col items-center justify-center py-10 text-[#5E6878] text-xs gap-2">
+                    <div className="flex flex-col items-center justify-center py-10 text-[#5E6878] dark:text-[#9BBEC8] text-xs gap-2">
                       <Loader2 className="w-5 h-5 animate-spin text-[#427D9D]" />
                       <span>Carregando histórico...</span>
                     </div>
                   ) : filteredConversas.length === 0 ? (
-                    <div className="text-center py-8 px-3 text-xs text-[#5E6878]">
+                    <div className="text-center py-8 px-3 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                       <MessageCircle className="w-6 h-6 mx-auto mb-2 text-[#427D9D]/50" />
                       {searchConversa ? 'Nenhuma conversa encontrada.' : 'Nenhuma conversa salva ainda.'}
                     </div>
@@ -718,14 +718,14 @@ export const AIAssistantPage: React.FC = () => {
                           onClick={() => setSelectedConversaId(conversa.id)}
                           className={`group relative p-2.5 rounded-xl cursor-pointer transition-all border ${
                             isSelected
-                              ? 'bg-white border-[#427D9D] shadow-xs'
-                              : 'bg-transparent border-transparent hover:bg-white/80 hover:border-[#002B5B]/8 text-[#5E6878]'
+                              ? 'bg-white dark:bg-[#00244D] border-[#427D9D] shadow-xs'
+                              : 'bg-transparent border-transparent hover:bg-white/80 dark:hover:bg-white/10 hover:border-[#002B5B]/8 dark:hover:border-white/10 text-[#5E6878] dark:text-[#9BBEC8]'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-1 mb-1">
                             <h4
                               className={`text-xs font-bold truncate flex-1 ${
-                                isSelected ? 'text-[#002B5B]' : 'text-[#2E3644]'
+                                isSelected ? 'text-[#002B5B] dark:text-white' : 'text-[#2E3644] dark:text-slate-200'
                               }`}
                               title={conversa.titulo}
                             >
@@ -736,26 +736,26 @@ export const AIAssistantPage: React.FC = () => {
                               <button
                                 onClick={(e) => handleOpenRename(conversa, e)}
                                 title="Renomear título"
-                                className="p-1 rounded text-[#5E6878] hover:text-[#002B5B] hover:bg-[#002B5B]/8 transition-colors"
+                                className="p-1 rounded text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white hover:bg-[#002B5B]/8 dark:hover:bg-white/10 transition-colors"
                               >
                                 <Edit3 className="w-3 h-3" />
                               </button>
                               <button
                                 onClick={(e) => handleOpenDelete(conversa, e)}
                                 title="Excluir conversa"
-                                className="p-1 rounded text-[#C63B3B] hover:bg-[#C63B3B]/10 transition-colors"
+                                className="p-1 rounded text-[#C63B3B] dark:text-rose-400 hover:bg-[#C63B3B]/10 transition-colors"
                               >
                                 <Trash2 className="w-3 h-3" />
                               </button>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-[#8B95A3]">
+                          <div className="flex items-center justify-between text-[10px] text-[#8B95A3] dark:text-[#9BBEC8]/70">
                             <span className="flex items-center gap-1">
                               <Clock className="w-2.5 h-2.5" />
                               {formatDataRelativa(conversa.atualizado_em)}
                             </span>
-                            <span className="font-semibold px-1.5 py-0.2 bg-[#002B5B]/6 rounded text-[#002B5B]">
+                            <span className="font-semibold px-1.5 py-0.2 bg-[#002B5B]/6 dark:bg-white/10 rounded text-[#002B5B] dark:text-white">
                               {conversa.total_mensagens} msgs
                             </span>
                           </div>
@@ -775,8 +775,8 @@ export const AIAssistantPage: React.FC = () => {
                         title={`${conversa.titulo} (${conversa.total_mensagens} msgs)`}
                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                           isSelected
-                            ? 'bg-[#002B5B] text-white shadow-xs'
-                            : 'text-[#5E6878] hover:bg-[#002B5B]/8'
+                            ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-xs'
+                            : 'text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#002B5B]/8 dark:hover:bg-white/10'
                         }`}
                       >
                         <MessageSquare className="w-4 h-4" />
@@ -788,9 +788,9 @@ export const AIAssistantPage: React.FC = () => {
             </div>
 
             {/* Caixa Principal de Chat */}
-            <div className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+            <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-[#00244D]">
               {/* Header do Chat Ativo + Seletor de Modelo e Provedor */}
-              <div className="px-4 py-2.5 border-b border-[#002B5B]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gradient-to-r from-white to-[#F8FAFC]">
+              <div className="px-4 py-2.5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gradient-to-r from-white to-[#F8FAFC] dark:from-[#00244D] dark:to-[#001C3E]">
                 <div className="flex items-center gap-2 overflow-hidden">
                   {!isSidebarOpen && (
                     <button
@@ -798,25 +798,25 @@ export const AIAssistantPage: React.FC = () => {
                       className="p-1.5 rounded-lg text-[#5E6878] hover:text-[#002B5B] hover:bg-[#002B5B]/5 transition-colors mr-1"
                       title="Abrir histórico"
                     >
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="w-4 h-4 text-[#5E6878] dark:text-[#9BBEC8]" />
                     </button>
                   )}
                   <div className="truncate">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-sm text-[#002B5B] truncate">
+                      <h3 className="font-bold text-sm text-[#002B5B] dark:text-white truncate">
                         {activeConversaObj ? activeConversaObj.titulo : 'Nova Conversa'}
                       </h3>
                       {activeConversaObj && (
                         <button
                           onClick={(e) => handleOpenRename(activeConversaObj, e)}
-                          className="p-1 text-[#8B95A3] hover:text-[#002B5B] transition-colors"
+                          className="p-1 text-[#8B95A3] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white transition-colors"
                           title="Editar título"
                         >
                           <Edit3 className="w-3 h-3" />
                         </button>
                       )}
                     </div>
-                    <p className="text-[10px] text-[#5E6878]">
+                    <p className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8]">
                       {activeConversaObj
                         ? `Sessão persistida no banco • ${activeConversaObj.total_mensagens} interações`
                         : 'Sessão em tempo real • Conectada ao banco do tenant'}
@@ -847,7 +847,7 @@ export const AIAssistantPage: React.FC = () => {
               {/* Alerta caso o Gemini esteja selecionado mas sem chave configurada */}
               {selectedProvedor === 'gemini' &&
                 configuracaoQuery.data?.origem_chave_gemini === 'nenhuma' && (
-                  <div className="bg-[#FAEFD6] px-4 py-2 border-b border-[#C98A12]/30 flex items-center justify-between text-xs text-[#C98A12]">
+                  <div className="bg-[#FAEFD6] dark:bg-amber-500/10 px-4 py-2 border-b border-[#C98A12]/30 dark:border-amber-500/20 flex items-center justify-between text-xs text-[#C98A12] dark:text-amber-300">
                     <div className="flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>
@@ -856,7 +856,7 @@ export const AIAssistantPage: React.FC = () => {
                     </div>
                     <button
                       onClick={() => setActiveTab('configuracoes')}
-                      className="font-bold underline text-[#002B5B] hover:opacity-80"
+                      className="font-bold underline text-[#002B5B] dark:text-sky-300 hover:opacity-80"
                     >
                       Cadastrar Chave
                     </button>
@@ -866,7 +866,7 @@ export const AIAssistantPage: React.FC = () => {
               {/* Feed de Mensagens */}
               <div ref={chatContainerRef} className="flex-1 p-6 overflow-y-auto space-y-4 scroll-smooth">
                 {conversaDetalheQuery.isLoading ? (
-                  <div className="flex flex-col items-center justify-center h-full text-[#5E6878] gap-2">
+                  <div className="flex flex-col items-center justify-center h-full text-[#5E6878] dark:text-[#9BBEC8] gap-2">
                     <Loader2 className="w-6 h-6 animate-spin text-[#427D9D]" />
                     <span className="text-xs font-medium">Recuperando mensagens da conversa...</span>
                   </div>
@@ -878,15 +878,15 @@ export const AIAssistantPage: React.FC = () => {
                         className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
                       >
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-[10px] font-bold text-[#5E6878] uppercase">
+                          <span className="text-[10px] font-bold text-[#5E6878] dark:text-[#9BBEC8] uppercase">
                             {msg.sender === 'user' ? 'Você' : 'IntelliData AI Agent'}
                           </span>
                           {msg.provider && (
                             <span
                               className={`text-[9px] px-1.5 py-0.2 rounded font-semibold flex items-center gap-1 ${
                                 msg.provider === 'gemini'
-                                  ? 'bg-[#7C3AED]/10 text-[#7C3AED]'
-                                  : 'bg-[#427D9D]/10 text-[#427D9D]'
+                                  ? 'bg-[#7C3AED]/10 dark:bg-purple-500/20 text-[#7C3AED] dark:text-purple-300'
+                                  : 'bg-[#427D9D]/10 dark:bg-sky-500/20 text-[#427D9D] dark:text-sky-300'
                               }`}
                             >
                               {msg.provider === 'gemini' ? (
@@ -898,11 +898,11 @@ export const AIAssistantPage: React.FC = () => {
                             </span>
                           )}
                           {msg.model && (
-                            <span className="text-[9px] bg-[#002B5B]/5 text-[#5E6878] px-1.5 py-0.2 rounded font-mono">
+                            <span className="text-[9px] bg-[#002B5B]/5 dark:bg-white/10 text-[#5E6878] dark:text-[#9BBEC8] px-1.5 py-0.2 rounded font-mono">
                               {msg.model}
                             </span>
                           )}
-                          <span className="text-[10px] text-[#8B95A3]">{msg.time}</span>
+                          <span className="text-[10px] text-[#8B95A3] dark:text-[#9BBEC8]/70">{msg.time}</span>
                         </div>
 
                         {msg.isError && msg.errorInfo ? (
@@ -920,8 +920,8 @@ export const AIAssistantPage: React.FC = () => {
                           <div
                             className={`max-w-[85%] p-4 rounded-2xl text-sm leading-relaxed ${
                               msg.sender === 'user'
-                                ? 'bg-[#002B5B] text-white rounded-tr-xs shadow-xs'
-                                : 'bg-[#F4F7FA] text-[#2E3644] border border-[#002B5B]/8 rounded-tl-xs shadow-xs'
+                                ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white rounded-tr-xs shadow-xs'
+                                : 'bg-[#F4F7FA] dark:bg-[#001C3E] text-[#2E3644] dark:text-slate-100 border border-[#002B5B]/8 dark:border-white/10 rounded-tl-xs shadow-xs'
                             }`}
                           >
                             {msg.sender === 'user' ? (
@@ -960,7 +960,7 @@ export const AIAssistantPage: React.FC = () => {
                                     <MarkdownRenderer content={msg.text} />
                                   )
                                 ) : msg.isStreaming ? null : (
-                                  <span className="text-xs text-[#5E6878] italic">Resposta vazia retornada pela IA.</span>
+                                  <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] italic">Resposta vazia retornada pela IA.</span>
                                 )}
                               </>
                             )}
@@ -984,12 +984,12 @@ export const AIAssistantPage: React.FC = () => {
               </div>
 
               {/* Form de Envio com Seletor de Modelo Estilo IDE */}
-              <form onSubmit={handleSendChat} className="p-3 sm:p-4 bg-[#EDF1F6] border-t border-[#002B5B]/10 space-y-2">
+              <form onSubmit={handleSendChat} className="p-3 sm:p-4 bg-[#EDF1F6] dark:bg-[#001C3E] border-t border-[#002B5B]/10 dark:border-white/10 space-y-2">
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     placeholder="Pergunte sobre clientes, vendas, saldo de estoque ou finanças..."
-                    className="flex-1 bg-white border border-[#002B5B]/14 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644]"
+                    className="flex-1 bg-white dark:bg-[#00244D] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50"
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                   />
@@ -1024,7 +1024,7 @@ export const AIAssistantPage: React.FC = () => {
                       placement="top-start"
                     />
                   </div>
-                  <span className="text-[10px] text-[#8B95A3] font-medium hidden sm:inline">
+                  <span className="text-[10px] text-[#8B95A3] dark:text-[#9BBEC8] font-medium hidden sm:inline">
                     Pressione <strong>Enter</strong> para enviar a pergunta
                   </span>
                 </div>
@@ -1034,12 +1034,12 @@ export const AIAssistantPage: React.FC = () => {
 
           {/* Painel Lateral: Contexto & Sugestões Rápidas */}
           <div className="lg:col-span-4 space-y-4">
-            <Card padding="md" className="space-y-4 border border-[#427D9D]/30 bg-gradient-to-br from-white to-[#F4F8FA]">
+            <Card padding="md" className="space-y-4 border border-[#427D9D]/30 dark:border-white/15 bg-gradient-to-br from-white to-[#F4F8FA] dark:from-[#00244D] dark:to-[#001C3E]">
               <div className="flex items-center gap-2">
-                <BrainCircuit className="w-5 h-5 text-[#427D9D]" />
-                <h3 className="font-bold text-[#002B5B] text-sm">Contexto Adicional da Empresa</h3>
+                <BrainCircuit className="w-5 h-5 text-[#427D9D] dark:text-sky-300" />
+                <h3 className="font-bold text-[#002B5B] dark:text-white text-sm">Contexto Adicional da Empresa</h3>
               </div>
-              <p className="text-xs text-[#5E6878]">
+              <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                 Adicione instruções específicas para a IA personalizar a análise das operações.
               </p>
               <Input
@@ -1049,9 +1049,9 @@ export const AIAssistantPage: React.FC = () => {
               />
             </Card>
 
-            <Card padding="md" className="space-y-3">
-              <h4 className="text-xs uppercase font-extrabold tracking-wider text-[#002B5B] flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-[#C98A12]" /> Sugestões de Perguntas
+            <Card padding="md" className="space-y-3 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+              <h4 className="text-xs uppercase font-extrabold tracking-wider text-[#002B5B] dark:text-white flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-[#C98A12] dark:text-amber-400" /> Sugestões de Perguntas
               </h4>
 
               <div className="space-y-2">
@@ -1064,10 +1064,10 @@ export const AIAssistantPage: React.FC = () => {
                   <button
                     key={i}
                     onClick={() => handleQuickPrompt(q)}
-                    className="w-full text-left text-xs p-2.5 rounded-xl bg-[#F4F7FA] hover:bg-[#002B5B]/5 text-[#2E3644] font-medium border border-[#002B5B]/8 transition-colors flex items-center justify-between group"
+                    className="w-full text-left text-xs p-2.5 rounded-xl bg-[#F4F7FA] dark:bg-[#001C3E] hover:bg-[#002B5B]/5 dark:hover:bg-white/10 text-[#2E3644] dark:text-slate-200 font-medium border border-[#002B5B]/8 dark:border-white/10 transition-colors flex items-center justify-between group"
                   >
                     <span>{q}</span>
-                    <Sparkles className="w-3 h-3 text-[#427D9D] opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2" />
+                    <Sparkles className="w-3 h-3 text-[#427D9D] dark:text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2" />
                   </button>
                 ))}
               </div>
@@ -1080,8 +1080,8 @@ export const AIAssistantPage: React.FC = () => {
       {activeTab === 'insights' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#002B5B] flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-[#2F9E6D]" /> Parecer Executivo de Vendas
+            <h2 className="text-lg font-bold text-[#002B5B] dark:text-white flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-[#2F9E6D] dark:text-emerald-400" /> Parecer Executivo de Vendas
             </h2>
             <div className="flex items-center gap-2">
               {/* Seletor Unificado de Modelo */}
@@ -1113,9 +1113,9 @@ export const AIAssistantPage: React.FC = () => {
           </div>
 
           {insightsMutation.isPending ? (
-            <Card padding="lg" className="text-center py-16">
+            <Card padding="lg" className="text-center py-16 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
               <Loader2 className="w-8 h-8 animate-spin text-[#427D9D] mx-auto mb-3" />
-              <p className="text-sm font-semibold text-[#002B5B]">
+              <p className="text-sm font-semibold text-[#002B5B] dark:text-white">
                 Processando modelo de IA ({selectedProvedor.toUpperCase()}) sobre transações e faturamento do tenant...
               </p>
             </Card>
@@ -1138,24 +1138,24 @@ export const AIAssistantPage: React.FC = () => {
             </div>
           ) : insightsData ? (
             <div className="space-y-4">
-              <Card padding="lg" className="border-l-4 border-l-[#2F9E6D] bg-white">
+              <Card padding="lg" className="border-l-4 border-l-[#2F9E6D] bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xs uppercase font-extrabold tracking-widest text-[#2F9E6D]">
+                  <h3 className="text-xs uppercase font-extrabold tracking-widest text-[#2F9E6D] dark:text-emerald-400">
                     Resumo Executivo Preditivo
                   </h3>
                   <Badge variant="info">
                     {insightsData.provedor === 'gemini' ? '☁️ Google Gemini' : '🖥️ Ollama'} • {insightsData.modelo}
                   </Badge>
                 </div>
-                <p className="text-base font-semibold text-[#002B5B] leading-relaxed">
+                <p className="text-base font-semibold text-[#002B5B] dark:text-white leading-relaxed">
                   {insightsData.resumo_executivo}
                 </p>
               </Card>
 
-              <Card padding="lg" className="bg-white">
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#002B5B]/8">
-                  <h4 className="text-sm font-bold text-[#002B5B]">Análise Detalhada Operacional</h4>
-                  <span className="text-xs text-[#8B95A3]">
+              <Card padding="lg" className="bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
+                  <h4 className="text-sm font-bold text-[#002B5B] dark:text-white">Análise Detalhada Operacional</h4>
+                  <span className="text-xs text-[#8B95A3] dark:text-[#9BBEC8]">
                     Gerado em: {new Date(insightsData.data_geracao).toLocaleString('pt-BR')}
                   </span>
                 </div>
@@ -1163,8 +1163,8 @@ export const AIAssistantPage: React.FC = () => {
               </Card>
             </div>
           ) : (
-            <Card padding="lg" className="text-center py-12">
-              <p className="text-sm text-[#5E6878]">Clique em "Recalcular Insights" para gerar o relatório.</p>
+            <Card padding="lg" className="text-center py-12 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+              <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8]">Clique em "Recalcular Insights" para gerar o relatório.</p>
             </Card>
           )}
         </div>
@@ -1174,8 +1174,8 @@ export const AIAssistantPage: React.FC = () => {
       {activeTab === 'estoque' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#002B5B] flex items-center gap-2">
-              <Package className="w-5 h-5 text-[#C98A12]" /> Plano Preditivo de Reposição de Estoque
+            <h2 className="text-lg font-bold text-[#002B5B] dark:text-white flex items-center gap-2">
+              <Package className="w-5 h-5 text-[#C98A12] dark:text-amber-400" /> Plano Preditivo de Reposição de Estoque
             </h2>
             <div className="flex items-center gap-2">
               {/* Seletor Unificado de Modelo */}
@@ -1207,9 +1207,9 @@ export const AIAssistantPage: React.FC = () => {
           </div>
 
           {estoqueMutation.isPending ? (
-            <Card padding="lg" className="text-center py-16">
+            <Card padding="lg" className="text-center py-16 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
               <Loader2 className="w-8 h-8 animate-spin text-[#C98A12] mx-auto mb-3" />
-              <p className="text-sm font-semibold text-[#002B5B]">
+              <p className="text-sm font-semibold text-[#002B5B] dark:text-white">
                 Cruzando saldo atual com limites mínimos cadastrados...
               </p>
             </Card>
@@ -1232,13 +1232,13 @@ export const AIAssistantPage: React.FC = () => {
             </div>
           ) : estoqueData ? (
             <div className="space-y-4">
-              <Card padding="md" className="bg-[#FAEFD6] border border-[#C98A12]/30">
+              <Card padding="md" className="bg-[#FAEFD6] dark:bg-amber-500/10 border border-[#C98A12]/30 dark:border-amber-500/20">
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3">
-                    <AlertTriangle className="w-5 h-5 text-[#C98A12] shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-5 h-5 text-[#C98A12] dark:text-amber-400 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-[#C98A12]">Parecer Geral da IA</h4>
-                      <p className="text-xs text-[#2E3644] mt-1 font-medium">
+                      <h4 className="text-sm font-bold text-[#C98A12] dark:text-amber-300">Parecer Geral da IA</h4>
+                      <p className="text-xs text-[#2E3644] dark:text-slate-200 mt-1 font-medium">
                         {estoqueData.parecer_geral_ia}
                       </p>
                     </div>
@@ -1249,9 +1249,9 @@ export const AIAssistantPage: React.FC = () => {
                 </div>
               </Card>
 
-              <div className="border border-[#002B5B]/10 rounded-2xl overflow-hidden bg-white shadow-xs">
+              <div className="border border-[#002B5B]/10 dark:border-white/15 rounded-2xl overflow-hidden bg-white dark:bg-[#00244D] shadow-xs">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-[#EDF1F6] text-[#002B5B] font-bold text-xs uppercase">
+                  <thead className="bg-[#EDF1F6] dark:bg-white/5 text-[#002B5B] dark:text-white font-bold text-xs uppercase border-b border-[#002B5B]/10 dark:border-white/10">
                     <tr>
                       <th className="p-3.5">Produto ID / Nome</th>
                       <th className="p-3.5">Saldo Atual</th>
@@ -1259,24 +1259,24 @@ export const AIAssistantPage: React.FC = () => {
                       <th className="p-3.5">Sugestão Preditiva da IA</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#002B5B]/8">
+                  <tbody className="divide-y divide-[#002B5B]/8 dark:divide-white/5">
                     {estoqueData.itens_criticos.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="p-8 text-center text-[#5E6878]">
+                        <td colSpan={4} className="p-8 text-center text-[#5E6878] dark:text-slate-400">
                           Todos os itens analisados estão em níveis saudáveis de estoque.
                         </td>
                       </tr>
                     ) : (
                       estoqueData.itens_criticos.map((item) => (
-                        <tr key={item.produto_id} className="hover:bg-[#F4F7FA]">
-                          <td className="p-3.5 font-bold text-[#002B5B]">{item.produto_nome}</td>
-                          <td className="p-3.5 num-tabular font-bold text-[#C63B3B]">
+                        <tr key={item.produto_id} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
+                          <td className="p-3.5 font-bold text-[#002B5B] dark:text-white">{item.produto_nome}</td>
+                          <td className="p-3.5 num-tabular font-bold text-[#C63B3B] dark:text-rose-400">
                             {item.saldo_atual}
                           </td>
-                          <td className="p-3.5 num-tabular font-semibold text-[#5E6878]">
+                          <td className="p-3.5 num-tabular font-semibold text-[#5E6878] dark:text-[#9BBEC8]">
                             {item.estoque_minimo}
                           </td>
-                          <td className="p-3.5 text-xs text-[#2E3644] font-medium">
+                          <td className="p-3.5 text-xs text-[#2E3644] dark:text-white font-medium">
                             <Badge variant="danger" className="mb-1 block w-max">
                               {item.sugestao_ia}
                             </Badge>
@@ -1289,8 +1289,8 @@ export const AIAssistantPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <Card padding="lg" className="text-center py-12">
-              <p className="text-sm text-[#5E6878]">Clique em "Analisar Inventário" para executar o plano.</p>
+            <Card padding="lg" className="text-center py-12 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+              <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8]">Clique em "Analisar Inventário" para executar o plano.</p>
             </Card>
           )}
         </div>
@@ -1300,7 +1300,7 @@ export const AIAssistantPage: React.FC = () => {
       {activeTab === 'configuracoes' && (
         <div className="space-y-6 max-w-4xl">
           {configSuccessMsg && (
-            <div className="p-4 bg-[#2F9E6D]/10 border border-[#2F9E6D]/30 rounded-2xl flex items-center gap-3 text-sm text-[#2F9E6D] font-semibold animate-in fade-in">
+            <div className="p-4 bg-[#2F9E6D]/10 dark:bg-emerald-500/20 border border-[#2F9E6D]/30 dark:border-emerald-500/30 rounded-2xl flex items-center gap-3 text-sm text-[#2F9E6D] dark:text-emerald-300 font-semibold animate-in fade-in">
               <CheckCircle2 className="w-5 h-5 shrink-0" />
               <span>{configSuccessMsg}</span>
             </div>
@@ -1327,15 +1327,15 @@ export const AIAssistantPage: React.FC = () => {
 
           <form onSubmit={handleSalvarConfiguracoes} className="space-y-6">
             {/* Seção 1: Google Gemini Cloud */}
-            <Card padding="lg" className="space-y-5 bg-white border border-[#002B5B]/10">
-              <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8">
+            <Card padding="lg" className="space-y-5 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+              <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 bg-[#7C3AED]/10 text-[#7C3AED] rounded-xl">
+                  <div className="p-2 bg-[#7C3AED]/10 dark:bg-purple-500/20 text-[#7C3AED] dark:text-purple-300 rounded-xl">
                     <Cloud className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-[#002B5B] text-sm">Google Gemini (Nuvem)</h4>
-                    <p className="text-xs text-[#5E6878]">Modelos de linguagem avançados de alta velocidade do Google</p>
+                    <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Google Gemini (Nuvem)</h4>
+                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Modelos de linguagem avançados de alta velocidade do Google</p>
                   </div>
                 </div>
 
@@ -1350,11 +1350,11 @@ export const AIAssistantPage: React.FC = () => {
 
               {/* Status da Chave Atual */}
               {configuracaoQuery.data?.gemini_api_key_mascarada && (
-                <div className="p-3 bg-[#F4F7FA] rounded-xl border border-[#002B5B]/8 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs text-[#2E3644]">
-                    <KeyRound className="w-4 h-4 text-[#427D9D]" />
+                <div className="p-3 bg-[#F4F7FA] dark:bg-[#001C3E] rounded-xl border border-[#002B5B]/8 dark:border-white/10 flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 text-xs text-[#2E3644] dark:text-white">
+                    <KeyRound className="w-4 h-4 text-[#427D9D] dark:text-sky-300" />
                     <span>Chave atual cadastrada:</span>
-                    <code className="bg-white px-2 py-0.5 rounded border border-[#002B5B]/10 font-mono font-bold text-[#002B5B]">
+                    <code className="bg-white dark:bg-[#00244D] px-2 py-0.5 rounded border border-[#002B5B]/10 dark:border-white/15 font-mono font-bold text-[#002B5B] dark:text-white">
                       {configuracaoQuery.data.gemini_api_key_mascarada}
                     </code>
                   </div>
@@ -1375,7 +1375,7 @@ export const AIAssistantPage: React.FC = () => {
 
               {/* Campo para Nova Chave */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-[#002B5B] block">
+                <label className="text-xs font-bold text-[#002B5B] dark:text-white block">
                   {configuracaoQuery.data?.gemini_api_key_mascarada
                     ? 'Substituir Chave da API (Google Gemini)'
                     : 'Cadastrar Chave da API (Google Gemini)'}
@@ -1400,13 +1400,13 @@ export const AIAssistantPage: React.FC = () => {
                     Testar Conexão
                   </Button>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#5E6878]">
+                <div className="flex items-center justify-between text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
                   <span>Obtenha sua chave gratuitamente no Google AI Studio.</span>
                   <a
                     href="https://aistudio.google.com/app/apikey"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#427D9D] font-bold hover:underline flex items-center gap-1"
+                    className="text-[#427D9D] dark:text-sky-300 font-bold hover:underline flex items-center gap-1"
                   >
                     Abrir Google AI Studio <ExternalLink className="w-3 h-3" />
                   </a>
@@ -1418,8 +1418,8 @@ export const AIAssistantPage: React.FC = () => {
                 <div
                   className={`p-3 rounded-xl text-xs border ${
                     testeResultado.valida
-                      ? 'bg-[#2F9E6D]/10 border-[#2F9E6D]/30 text-[#2F9E6D]'
-                      : 'bg-[#C63B3B]/10 border-[#C63B3B]/30 text-[#C63B3B]'
+                      ? 'bg-[#2F9E6D]/10 dark:bg-emerald-500/20 border-[#2F9E6D]/30 dark:border-emerald-500/30 text-[#2F9E6D] dark:text-emerald-300'
+                      : 'bg-[#C63B3B]/10 dark:bg-rose-500/20 border-[#C63B3B]/30 dark:border-rose-500/30 text-[#C63B3B] dark:text-rose-300'
                   }`}
                 >
                   <div className="flex items-center gap-2 font-bold mb-1">
@@ -1431,7 +1431,7 @@ export const AIAssistantPage: React.FC = () => {
                     <span>{testeResultado.mensagem}</span>
                   </div>
                   {testeResultado.modelos_disponiveis.length > 0 && (
-                    <div className="mt-2 text-[11px] text-[#2E3644]">
+                    <div className="mt-2 text-[11px] text-[#2E3644] dark:text-slate-200">
                       <span className="font-semibold">Modelos suportados: </span>
                       {testeResultado.modelos_disponiveis.join(', ')}
                     </div>
@@ -1442,13 +1442,13 @@ export const AIAssistantPage: React.FC = () => {
               {/* Seleção de Modelo Gemini */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="text-xs font-bold text-[#002B5B] block mb-1">
+                  <label className="text-xs font-bold text-[#002B5B] dark:text-white block mb-1">
                     Modelo Padrão do Gemini
                   </label>
                   <select
                     value={geminiModeloConfig}
                     onChange={(e) => setGeminiModeloConfig(e.target.value)}
-                    className="w-full text-xs bg-white border border-[#002B5B]/14 rounded-xl px-3 py-2 text-[#2E3644] focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
+                    className="w-full text-xs bg-white dark:bg-[#001C3E] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-3 py-2 text-[#2E3644] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
                   >
                     <option value="gemini-flash-latest">gemini-flash-latest (Recomendado - Ultra Rápido)</option>
                     <option value="gemini-1.5-flash">gemini-1.5-flash</option>
@@ -1460,15 +1460,15 @@ export const AIAssistantPage: React.FC = () => {
             </Card>
 
             {/* Seção 2: Ollama Local */}
-            <Card padding="lg" className="space-y-4 bg-white border border-[#002B5B]/10">
-              <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8">
+            <Card padding="lg" className="space-y-4 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+              <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 bg-[#427D9D]/10 text-[#427D9D] rounded-xl">
+                  <div className="p-2 bg-[#427D9D]/10 dark:bg-sky-500/20 text-[#427D9D] dark:text-sky-300 rounded-xl">
                     <Server className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-[#002B5B] text-sm">Ollama (Servidor Local)</h4>
-                    <p className="text-xs text-[#5E6878]">Inferência on-premises local e independente</p>
+                    <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Ollama (Servidor Local)</h4>
+                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Inferência on-premises local e independente</p>
                   </div>
                 </div>
                 <Badge variant={ollamaProvedor?.disponivel ? 'success' : 'neutral'}>
@@ -1477,7 +1477,7 @@ export const AIAssistantPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#002B5B] block mb-1">
+                <label className="text-xs font-bold text-[#002B5B] dark:text-white block mb-1">
                   Modelo Padrão do Ollama
                 </label>
                 <input
@@ -1485,15 +1485,15 @@ export const AIAssistantPage: React.FC = () => {
                   value={ollamaModeloConfig}
                   onChange={(e) => setOllamaModeloConfig(e.target.value)}
                   placeholder="Ex: gemma4:e4b, llama3:8b, mistral"
-                  className="w-full text-xs bg-white border border-[#002B5B]/14 rounded-xl px-3 py-2 text-[#2E3644] focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
+                  className="w-full text-xs bg-white dark:bg-[#001C3E] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-3 py-2 text-[#2E3644] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
                 />
               </div>
             </Card>
 
             {/* Seção 3: Provedor Padrão do Tenant */}
-            <Card padding="lg" className="space-y-4 bg-white border border-[#002B5B]/10">
-              <h4 className="font-bold text-[#002B5B] text-sm">Provedor Padrão do Tenant</h4>
-              <p className="text-xs text-[#5E6878]">
+            <Card padding="lg" className="space-y-4 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+              <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Provedor Padrão do Tenant</h4>
+              <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                 Define qual inteligência artificial será utilizada por padrão em todas as operações do sistema.
               </p>
 
@@ -1502,8 +1502,8 @@ export const AIAssistantPage: React.FC = () => {
                   onClick={() => setProvedorPadraoConfig('gemini')}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer flex items-center gap-3 transition-all ${
                     provedorPadraoConfig === 'gemini'
-                      ? 'border-[#002B5B] bg-[#002B5B]/5 shadow-xs'
-                      : 'border-[#002B5B]/10 hover:border-[#002B5B]/20'
+                      ? 'border-[#002B5B] dark:border-[#427D9D] bg-[#002B5B]/5 dark:bg-white/10 shadow-xs'
+                      : 'border-[#002B5B]/10 dark:border-white/15 hover:border-[#002B5B]/20 dark:hover:border-white/30'
                   }`}
                 >
                   <input
@@ -1514,10 +1514,10 @@ export const AIAssistantPage: React.FC = () => {
                     className="text-[#002B5B]"
                   />
                   <div>
-                    <span className="font-bold text-xs text-[#002B5B] flex items-center gap-1">
-                      <Cloud className="w-3.5 h-3.5 text-[#7C3AED]" /> Google Gemini (Nuvem)
+                    <span className="font-bold text-xs text-[#002B5B] dark:text-white flex items-center gap-1">
+                      <Cloud className="w-3.5 h-3.5 text-[#7C3AED] dark:text-purple-300" /> Google Gemini (Nuvem)
                     </span>
-                    <p className="text-[11px] text-[#5E6878] mt-0.5">Maior velocidade e precisão analítica</p>
+                    <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">Maior velocidade e precisão analítica</p>
                   </div>
                 </label>
 
@@ -1525,8 +1525,8 @@ export const AIAssistantPage: React.FC = () => {
                   onClick={() => setProvedorPadraoConfig('ollama')}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer flex items-center gap-3 transition-all ${
                     provedorPadraoConfig === 'ollama'
-                      ? 'border-[#002B5B] bg-[#002B5B]/5 shadow-xs'
-                      : 'border-[#002B5B]/10 hover:border-[#002B5B]/20'
+                      ? 'border-[#002B5B] dark:border-[#427D9D] bg-[#002B5B]/5 dark:bg-white/10 shadow-xs'
+                      : 'border-[#002B5B]/10 dark:border-white/15 hover:border-[#002B5B]/20 dark:hover:border-white/30'
                   }`}
                 >
                   <input
@@ -1537,10 +1537,10 @@ export const AIAssistantPage: React.FC = () => {
                     className="text-[#002B5B]"
                   />
                   <div>
-                    <span className="font-bold text-xs text-[#002B5B] flex items-center gap-1">
-                      <Server className="w-3.5 h-3.5 text-[#427D9D]" /> Ollama (Local)
+                    <span className="font-bold text-xs text-[#002B5B] dark:text-white flex items-center gap-1">
+                      <Server className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" /> Ollama (Local)
                     </span>
-                    <p className="text-[11px] text-[#5E6878] mt-0.5">Privacidade local e inferência sem custos</p>
+                    <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">Privacidade local e inferência sem custos</p>
                   </div>
                 </label>
               </div>
@@ -1610,7 +1610,7 @@ export const AIAssistantPage: React.FC = () => {
         maxWidth="sm"
       >
         <div className="space-y-4">
-          <div className="p-3 bg-[#C63B3B]/10 border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B]">
+          <div className="p-3 bg-[#C63B3B]/10 dark:bg-rose-500/20 border border-[#C63B3B]/20 dark:border-rose-500/30 rounded-xl text-xs text-[#C63B3B] dark:text-rose-300">
             <p className="font-bold">Conversa: {conversaToDelete?.titulo}</p>
             <p className="mt-0.5 text-[11px]">Total de mensagens: {conversaToDelete?.total_mensagens}</p>
           </div>
@@ -1630,7 +1630,7 @@ export const AIAssistantPage: React.FC = () => {
               size="sm"
               isLoading={deleteMutation.isPending}
               onClick={handleConfirmDelete}
-              leftIcon={<Trash2 className="w-4 h-4" />}
+              leftIcon={<Trash2 className="w-3.5 h-3.5" />}
             >
               Excluir Conversa
             </Button>

@@ -144,11 +144,11 @@ export const VendasPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
-            <ShoppingCart className="w-7 h-7 text-[#002B5B]" />
+          <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
+            <ShoppingCart className="w-7 h-7 text-[#002B5B] dark:text-white" />
             Vendas (PDV)
           </h1>
-          <p className="text-sm text-[#5E6878] mt-1">
+          <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
             Consulte, filtre e emita novas vendas com controle de clientes e datas.
           </p>
         </div>
@@ -169,9 +169,9 @@ export const VendasPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Filtros e Tabela de Vendas */}
-      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
         {/* Barra de Filtros e Busca */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 space-y-3">
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             {/* Campo de Busca */}
             <div className="md:col-span-6">
@@ -206,18 +206,18 @@ export const VendasPage: React.FC = () => {
           </div>
 
           {/* Atalhos Rápidos e Resumo */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#002B5B]/8 dark:border-white/10 text-xs">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[#5E6878] font-medium mr-1 flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5 text-[#427D9D]" /> Atalhos:
+              <span className="text-[#5E6878] dark:text-[#9BBEC8] font-medium mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" /> Atalhos:
               </span>
               <button
                 type="button"
                 onClick={handlePresetHoje}
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
                   dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
-                    ? 'bg-[#002B5B] text-white'
-                    : 'bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B]'
+                    ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white'
+                    : 'bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white'
                 }`}
               >
                 Hoje
@@ -225,14 +225,14 @@ export const VendasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handlePreset7Dias}
-                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white font-medium transition-colors"
               >
                 Últimos 7 dias
               </button>
               <button
                 type="button"
                 onClick={handlePresetEsteMes}
-                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] hover:bg-[#002B5B]/10 text-[#002B5B] font-medium transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white font-medium transition-colors"
               >
                 Este Mês
               </button>
@@ -240,16 +240,16 @@ export const VendasPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="px-2.5 py-1 rounded-lg text-[#C63B3B] hover:bg-[#FBE6E6] font-semibold flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1 rounded-lg text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 font-semibold flex items-center gap-1 transition-colors"
                 >
                   <X className="w-3.5 h-3.5" /> Limpar Filtros
                 </button>
               )}
             </div>
 
-            <div className="text-[#5E6878]">
-              Exibindo <strong className="text-[#002B5B]">{filteredVendas.length}</strong> de{' '}
-              <strong className="text-[#002B5B]">{vendas.length}</strong> {vendas.length === 1 ? 'venda' : 'vendas'}
+            <div className="text-[#5E6878] dark:text-[#9BBEC8]">
+              Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredVendas.length}</strong> de{' '}
+              <strong className="text-[#002B5B] dark:text-white">{vendas.length}</strong> {vendas.length === 1 ? 'venda' : 'vendas'}
             </div>
           </div>
         </div>
@@ -258,7 +258,7 @@ export const VendasPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4">Nº Venda</th>
                 <th className="py-3.5 px-4">Data / Hora</th>
                 <th className="py-3.5 px-4">Cliente</th>
@@ -269,16 +269,16 @@ export const VendasPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ação</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     Carregando vendas...
                   </td>
                 </tr>
               ) : filteredVendas.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     {hasActiveFilters
                       ? 'Nenhuma venda encontrada para os filtros e busca informados.'
                       : 'Nenhuma venda realizada ainda. Clique em "Iniciar Venda".'}
@@ -290,17 +290,19 @@ export const VendasPage: React.FC = () => {
                   const isConsumidorFinal = clienteNome === 'Consumidor Final';
 
                   return (
-                    <tr key={venda.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-[#002B5B] mono">
+                    <tr key={venda.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-[#002B5B] dark:text-white mono">
                         #{venda.numero_venda || venda.id}
                       </td>
-                      <td className="py-3.5 px-4 text-[#5E6878] text-xs">
+                      <td className="py-3.5 px-4 text-[#5E6878] dark:text-[#9BBEC8] text-xs">
                         {new Date(venda.data_venda).toLocaleString('pt-BR')}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
                           <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 font-bold text-xs ${
-                            isConsumidorFinal ? 'bg-[#EDF1F6] text-[#5E6878]' : 'bg-[#E9EDF2] text-[#002B5B]'
+                            isConsumidorFinal
+                              ? 'bg-[#EDF1F6] dark:bg-white/10 text-[#5E6878] dark:text-[#9BBEC8]'
+                              : 'bg-[#E9EDF2] dark:bg-white/15 text-[#002B5B] dark:text-white'
                           }`}>
                             {isConsumidorFinal ? (
                               <User className="w-3.5 h-3.5" />
@@ -309,22 +311,22 @@ export const VendasPage: React.FC = () => {
                             )}
                           </div>
                           <div className="flex flex-col">
-                            <span className="font-semibold text-[#002B5B] leading-tight">
+                            <span className="font-semibold text-[#002B5B] dark:text-white leading-tight">
                               {clienteNome}
                             </span>
-                            <span className="text-[11px] text-[#8B95A3]">
+                            <span className="text-[11px] text-[#8B95A3] dark:text-[#9BBEC8]/60">
                               {isConsumidorFinal ? 'Sem cadastro' : `ID #${venda.cliente_id || '-'}`}
                             </span>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 num-tabular text-[#5E6878]">
+                      <td className="py-3.5 px-4 num-tabular text-[#5E6878] dark:text-slate-300">
                         R$ {formatMoney(venda.valor_sem_desconto)}
                       </td>
-                      <td className="py-3.5 px-4 num-tabular text-[#427D9D] font-medium">
+                      <td className="py-3.5 px-4 num-tabular text-[#427D9D] dark:text-sky-300 font-medium">
                         {toNumber(venda.percentual_desconto)}%
                       </td>
-                      <td className="py-3.5 px-4 num-tabular font-extrabold text-[#002B5B]">
+                      <td className="py-3.5 px-4 num-tabular font-extrabold text-[#002B5B] dark:text-white">
                         R$ {formatMoney(venda.valor_liquido)}
                       </td>
                       <td className="py-3.5 px-4">
