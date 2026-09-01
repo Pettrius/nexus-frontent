@@ -640,7 +640,7 @@ export const AIAssistantPage: React.FC = () => {
       {activeTab === 'chat' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Main Chat Area */}
-          <div className="lg:col-span-8 flex flex-col md:flex-row h-[700px] bg-white dark:bg-[#00244D] rounded-3xl border border-[#002B5B]/10 dark:border-white/15 shadow-md overflow-hidden relative transition-colors">
+          <div className="lg:col-span-8 xl:col-span-8 2xl:col-span-9 flex flex-col md:flex-row h-[calc(100vh-14rem)] min-h-[600px] max-h-[920px] bg-white dark:bg-[#00244D] rounded-3xl border border-[#002B5B]/10 dark:border-white/15 shadow-md overflow-hidden relative transition-colors">
             {/* Sidebar de Histórico de Conversas */}
             <div
               className={`${
@@ -1033,7 +1033,7 @@ export const AIAssistantPage: React.FC = () => {
           </div>
 
           {/* Painel Lateral: Contexto & Sugestões Rápidas */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className="lg:col-span-4 xl:col-span-4 2xl:col-span-3 space-y-4">
             <Card padding="md" className="space-y-4 border border-[#427D9D]/30 dark:border-white/15 bg-gradient-to-br from-white to-[#F4F8FA] dark:from-[#00244D] dark:to-[#001C3E]">
               <div className="flex items-center gap-2">
                 <BrainCircuit className="w-5 h-5 text-[#427D9D] dark:text-sky-300" />
@@ -1298,7 +1298,7 @@ export const AIAssistantPage: React.FC = () => {
 
       {/* TAB 4: CONFIGURAÇÕES DE IA & BYOK */}
       {activeTab === 'configuracoes' && (
-        <div className="space-y-6 max-w-4xl">
+        <div className="space-y-6 max-w-5xl 2xl:max-w-6xl">
           {configSuccessMsg && (
             <div className="p-4 bg-[#2F9E6D]/10 dark:bg-emerald-500/20 border border-[#2F9E6D]/30 dark:border-emerald-500/30 rounded-2xl flex items-center gap-3 text-sm text-[#2F9E6D] dark:text-emerald-300 font-semibold animate-in fade-in">
               <CheckCircle2 className="w-5 h-5 shrink-0" />

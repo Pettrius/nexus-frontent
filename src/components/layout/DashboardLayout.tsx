@@ -20,8 +20,8 @@ export const DashboardLayout: React.FC = () => {
       />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Topbar onOpenMobileMenu={() => setIsMobileOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-[#F4F7FA] dark:bg-[#001528] transition-colors duration-200">
-          <div className="max-w-7xl mx-auto space-y-6">
+        <main className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 2xl:p-8 bg-[#F4F7FA] dark:bg-[#001528] transition-colors duration-200">
+          <div className="w-full max-w-[1840px] 2xl:max-w-[2040px] mx-auto space-y-6">
             <Outlet />
           </div>
         </main>
