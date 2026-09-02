@@ -14,7 +14,7 @@ export const Card: React.FC<CardProps> = ({
   className,
   ...props
 }) => {
-  const base = 'rounded-xl transition-all duration-200';
+  const base = 'rounded-xl';
 
   const variants = {
     default: 'bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15 text-[#002B5B] dark:text-white shadow-xs',

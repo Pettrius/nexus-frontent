@@ -26,6 +26,10 @@ export const applyThemeToDOM = (theme: Theme) => {
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     const body = document.body;
+    
+    // Temporarily disable CSS transitions across all elements for 0ms lag-free theme switch
+    root.classList.add('disable-transitions');
+
     if (theme === 'dark') {
       root.classList.add('dark');
       if (body) body.classList.add('dark');
@@ -33,6 +37,13 @@ export const applyThemeToDOM = (theme: Theme) => {
       root.classList.remove('dark');
       if (body) body.classList.remove('dark');
     }
+
+    // Force flush styles and safely re-enable transitions on next animation frame
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('disable-transitions');
+      });
+    });
   }
 };
 

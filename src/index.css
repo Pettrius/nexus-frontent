@@ -66,11 +66,20 @@
   --glass-border: rgba(255, 255, 255, 0.15);
 }
 
+/* Zero-latency theme transition prevention */
+.disable-transitions,
+.disable-transitions * {
+  -webkit-transition: none !important;
+  -moz-transition: none !important;
+  -o-transition: none !important;
+  -ms-transition: none !important;
+  transition: none !important;
+}
+
 body {
   font-family: 'Manrope', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-canvas);
   color: var(--fg-2);
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .num-tabular {
