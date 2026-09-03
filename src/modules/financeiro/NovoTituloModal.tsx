@@ -160,8 +160,8 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
             }}
             className={`p-3 rounded-xl border font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
               tipo === 'despesa'
-                ? 'bg-[#FBE6E6] border-[#C63B3B] text-[#C63B3B] shadow-sm'
-                : 'border-[#002B5B]/14 text-[#5E6878] hover:bg-[#F4F7FA]'
+                ? 'bg-[#FBE6E6] dark:bg-rose-500/20 border-[#C63B3B] text-[#C63B3B] dark:text-rose-400 shadow-sm'
+                : 'border-[#002B5B]/14 dark:border-white/15 text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#F4F7FA] dark:hover:bg-white/10'
             }`}
           >
             <ArrowUpRight className="w-4 h-4" />
@@ -176,8 +176,8 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
             }}
             className={`p-3 rounded-xl border font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
               tipo === 'receita'
-                ? 'bg-[#E4F4EC] border-[#2F9E6D] text-[#2F9E6D] shadow-sm'
-                : 'border-[#002B5B]/14 text-[#5E6878] hover:bg-[#F4F7FA]'
+                ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 border-[#2F9E6D] text-[#2F9E6D] dark:text-emerald-300 shadow-sm'
+                : 'border-[#002B5B]/14 dark:border-white/15 text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#F4F7FA] dark:hover:bg-white/10'
             }`}
           >
             <ArrowDownLeft className="w-4 h-4" />
@@ -207,7 +207,7 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
               required
               value={valor}
               onChange={(e) => setValor(e.target.value === '' ? '' : Number(e.target.value))}
-              leftIcon={<DollarSign className="w-4 h-4 text-[#427D9D]" />}
+              leftIcon={<DollarSign className="w-4 h-4 text-[#427D9D] dark:text-sky-300" />}
             />
           </div>
         </div>
@@ -256,10 +256,10 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
         </div>
 
         {/* Status Inicial */}
-        <div className="p-3 bg-[#F4F7FA] rounded-xl border border-[#002B5B]/8 flex items-center justify-between">
+        <div className="p-3 bg-[#F4F7FA] dark:bg-[#001C3E] rounded-xl border border-[#002B5B]/8 dark:border-white/10 flex items-center justify-between flex-wrap gap-2 transition-colors">
           <div>
-            <span className="text-xs font-bold text-[#002B5B] block">Status Inicial do Lançamento:</span>
-            <span className="text-[11px] text-[#5E6878]">
+            <span className="text-xs font-bold text-[#002B5B] dark:text-white block">Status Inicial do Lançamento:</span>
+            <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
               {statusInicial === 'pago'
                 ? 'Será lançado diretamente como liquidado / quitado hoje.'
                 : 'Ficará registrado em aberto aguardando vencimento/pagamento.'}
@@ -272,8 +272,8 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
               onClick={() => setStatusInicial('pendente')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 statusInicial === 'pendente'
-                  ? 'bg-[#002B5B] text-white shadow-sm'
-                  : 'bg-white text-[#5E6878] border border-[#002B5B]/10 hover:bg-[#EDF1F6]'
+                  ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
+                  : 'bg-white dark:bg-[#00244D] text-[#5E6878] dark:text-[#9BBEC8] border border-[#002B5B]/10 dark:border-white/15 hover:bg-[#EDF1F6] dark:hover:bg-white/10'
               }`}
             >
               Em Aberto (Pendente)
@@ -283,8 +283,8 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
               onClick={() => setStatusInicial('pago')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 statusInicial === 'pago'
-                  ? 'bg-[#2F9E6D] text-white shadow-sm'
-                  : 'bg-white text-[#5E6878] border border-[#002B5B]/10 hover:bg-[#EDF1F6]'
+                  ? 'bg-[#2F9E6D] dark:bg-emerald-600 text-white shadow-sm'
+                  : 'bg-white dark:bg-[#00244D] text-[#5E6878] dark:text-[#9BBEC8] border border-[#002B5B]/10 dark:border-white/15 hover:bg-[#EDF1F6] dark:hover:bg-white/10'
               }`}
             >
               Já Quitado (Pago)
@@ -301,7 +301,7 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
         />
 
         {/* Ações */}
-        <div className="flex justify-end gap-2 pt-3 border-t border-[#002B5B]/10">
+        <div className="flex justify-end gap-2 pt-3 border-t border-[#002B5B]/10 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
           </Button>

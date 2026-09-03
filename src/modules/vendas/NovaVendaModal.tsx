@@ -265,9 +265,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
         </div>
 
         {/* Adicionar Produto Area */}
-        <div className="bg-[#F4F7FA] p-4 rounded-xl border border-[#002B5B]/10 space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] flex items-center gap-1.5">
-            <ShoppingCart className="w-4 h-4 text-[#427D9D]" /> Adicionar Produto ao Pedido
+        <div className="bg-[#F4F7FA] dark:bg-[#001C3E] p-4 rounded-xl border border-[#002B5B]/10 dark:border-white/15 space-y-3 transition-colors">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white flex items-center gap-1.5">
+            <ShoppingCart className="w-4 h-4 text-[#427D9D] dark:text-sky-300" /> Adicionar Produto ao Pedido
           </span>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
@@ -316,9 +316,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
         </div>
 
         {/* Tabela de Itens */}
-        <div className="border border-[#002B5B]/10 rounded-xl overflow-hidden">
+        <div className="border border-[#002B5B]/10 dark:border-white/15 rounded-xl overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EDF1F6] text-[#002B5B] font-bold">
+            <thead className="bg-[#EDF1F6] dark:bg-white/10 text-[#002B5B] dark:text-white font-bold">
               <tr>
                 <th className="p-3">Produto</th>
                 <th className="p-3">Qtd</th>
@@ -327,10 +327,10 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 <th className="p-3 text-right">Ação</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/8">
+            <tbody className="divide-y divide-[#002B5B]/8 dark:divide-white/10 bg-white dark:bg-[#00244D]">
               {itens.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-4 text-center text-[#5E6878]">
+                  <td colSpan={5} className="p-4 text-center text-[#5E6878] dark:text-slate-400">
                     Nenhum produto adicionado ao carrinho.
                   </td>
                 </tr>
@@ -340,19 +340,19 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                   const totalItem = toNumber(item.quantidade) * toNumber(item.preco_unitario);
 
                   return (
-                    <tr key={idx} className="hover:bg-[#F4F7FA]">
-                      <td className="p-3 font-semibold text-[#002B5B]">
+                    <tr key={idx} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
+                      <td className="p-3 font-semibold text-[#002B5B] dark:text-white">
                         {p?.nome || `Produto #${item.produto_id}`}
                       </td>
-                      <td className="p-3 font-medium">{item.quantidade}</td>
-                      <td className="p-3 num-tabular">R$ {formatMoney(item.preco_unitario)}</td>
-                      <td className="p-3 num-tabular font-bold text-[#002B5B]">
+                      <td className="p-3 font-medium text-[#2E3644] dark:text-slate-200">{item.quantidade}</td>
+                      <td className="p-3 num-tabular text-[#5E6878] dark:text-slate-300">R$ {formatMoney(item.preco_unitario)}</td>
+                      <td className="p-3 num-tabular font-bold text-[#002B5B] dark:text-white">
                         R$ {formatMoney(totalItem)}
                       </td>
                       <td className="p-3 text-right">
                         <button
                           onClick={() => handleRemoveItem(idx)}
-                          className="text-[#C63B3B] hover:bg-[#FBE6E6] p-1 rounded-lg"
+                          className="text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 p-1 rounded-lg transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -368,9 +368,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
         {/* Area Pagamentos */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {/* Adicionar Pagamento */}
-          <div className="bg-[#F4F7FA] p-4 rounded-xl border border-[#002B5B]/10 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] flex items-center gap-1.5">
-              <DollarSign className="w-4 h-4 text-[#2F9E6D]" /> Forma de Pagamento
+          <div className="bg-[#F4F7FA] dark:bg-[#001C3E] p-4 rounded-xl border border-[#002B5B]/10 dark:border-white/15 space-y-3 transition-colors">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white flex items-center gap-1.5">
+              <DollarSign className="w-4 h-4 text-[#2F9E6D] dark:text-emerald-400" /> Forma de Pagamento
             </span>
 
             <div className="space-y-3">
@@ -409,20 +409,21 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between bg-white p-2 rounded-lg border border-[#002B5B]/8 text-xs"
+                    className="flex items-center justify-between bg-white dark:bg-[#00244D] p-2.5 rounded-xl border border-[#002B5B]/8 dark:border-white/10 text-xs shadow-xs"
                   >
-                    <span className="font-semibold text-[#002B5B]">
+                    <span className="font-semibold text-[#002B5B] dark:text-white">
                       {forma?.nome || `Forma #${pag.forma_pagamento_id}`}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#2F9E6D] num-tabular">
+                      <span className="font-bold text-[#2F9E6D] dark:text-emerald-400 num-tabular">
                         R$ {formatMoney(pag.valor)}
                       </span>
                       <button
                         onClick={() => handleRemovePagamento(idx)}
-                        className="text-[#C63B3B] hover:bg-[#FBE6E6] p-1 rounded-md"
+                        className="text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 p-1.5 rounded-lg transition-colors"
+                        title="Remover pagamento"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -432,7 +433,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
           </div>
 
           {/* Resumo de Totais */}
-          <div className="bg-[#002B5B] text-white p-5 rounded-2xl flex flex-col justify-between shadow-md">
+          <div className="bg-[#002B5B] dark:bg-[#001C3E] text-white p-5 rounded-2xl flex flex-col justify-between shadow-md border dark:border-white/15">
             <h4 className="text-xs uppercase tracking-widest font-bold text-[#9BBEC8]">
               Resumo Financeiro da Venda
             </h4>
@@ -452,7 +453,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 <span>Valor Líquido:</span>
                 <span className="num-tabular">R$ {formatMoney(valorLiquido)}</span>
               </div>
-              <div className="flex justify-between text-xs text-[#2F9E6D] font-bold pt-1">
+              <div className="flex justify-between text-xs text-[#2F9E6D] dark:text-emerald-400 font-bold pt-1">
                 <span>Total Lançado:</span>
                 <span className="num-tabular">R$ {formatMoney(totalPago)}</span>
               </div>

@@ -104,12 +104,12 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
         {produtoInicial && (
-          <div className="flex items-center justify-between p-3 bg-[#EDF1F6]/70 rounded-xl border border-[#002B5B]/10 text-xs">
-            <span className="text-[#5E6878] font-medium flex items-center gap-1.5">
-              <Hash className="w-3.5 h-3.5 text-[#002B5B]" />
+          <div className="flex items-center justify-between p-3 bg-[#EDF1F6]/70 dark:bg-white/5 rounded-xl border border-[#002B5B]/10 dark:border-white/10 text-xs">
+            <span className="text-[#5E6878] dark:text-[#9BBEC8] font-medium flex items-center gap-1.5">
+              <Hash className="w-3.5 h-3.5 text-[#002B5B] dark:text-white" />
               Identificador Único do Produto (ID):
             </span>
-            <span className="font-mono font-bold text-[#002B5B] px-2.5 py-0.5 bg-white rounded-lg border border-[#002B5B]/15 shadow-sm">
+            <span className="font-mono font-bold text-[#002B5B] dark:text-white px-2.5 py-0.5 bg-white dark:bg-[#001C3E] rounded-lg border border-[#002B5B]/15 dark:border-white/15 shadow-sm">
               #{produtoInicial.id}
             </span>
           </div>
@@ -172,7 +172,7 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
             label="Preço de Venda (R$) *"
             type="number"
             step="0.01"
-            leftIcon={<DollarSign className="w-4 h-4 text-[#2F9E6D]" />}
+            leftIcon={<DollarSign className="w-4 h-4 text-[#2F9E6D] dark:text-emerald-400" />}
             error={errors.preco_venda?.message}
             {...register('preco_venda')}
           />
@@ -185,7 +185,7 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
           {...register('descricao')}
         />
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-[#002B5B]/8">
+        <div className="flex justify-end gap-3 pt-4 border-t border-[#002B5B]/8 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
           </Button>

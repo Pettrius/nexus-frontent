@@ -25,10 +25,10 @@ export const Button: React.FC<ButtonProps> = ({
   const baseStyles = 'inline-flex items-center justify-center font-medium rounded-xl transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
   const variants = {
-    primary: 'bg-[#002B5B] text-white hover:bg-[#001F42] shadow-sm active:bg-[#001530]',
+    primary: 'bg-[#002B5B] dark:bg-[#427D9D] text-white hover:bg-[#001F42] dark:hover:bg-[#386A85] shadow-sm active:bg-[#001530]',
     secondary: 'bg-[#427D9D] text-white hover:bg-[#386A85] shadow-sm',
-    outline: 'border border-[#002B5B]/20 text-[#002B5B] bg-transparent hover:bg-[#002B5B]/5',
-    ghost: 'text-[#002B5B] hover:bg-[#002B5B]/5 bg-transparent',
+    outline: 'border border-[#002B5B]/20 dark:border-white/20 text-[#002B5B] dark:text-white bg-transparent hover:bg-[#002B5B]/5 dark:hover:bg-white/10',
+    ghost: 'text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 bg-transparent',
     danger: 'bg-[#C63B3B] text-white hover:bg-[#A82E2E] shadow-sm',
   };
 

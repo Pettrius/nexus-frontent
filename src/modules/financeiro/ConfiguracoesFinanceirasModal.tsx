@@ -122,7 +122,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
         )}
 
         {/* Abas de Navegação */}
-        <div className="flex border-b border-[#002B5B]/10 gap-2">
+        <div className="flex border-b border-[#002B5B]/10 dark:border-white/10 gap-2">
           <button
             type="button"
             onClick={() => {
@@ -131,8 +131,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
             }}
             className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 flex items-center gap-2 ${
               activeTab === 'formas'
-                ? 'border-[#002B5B] text-[#002B5B]'
-                : 'border-transparent text-[#5E6878] hover:text-[#002B5B]'
+                ? 'border-[#002B5B] dark:border-[#427D9D] text-[#002B5B] dark:text-white'
+                : 'border-transparent text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
             }`}
           >
             <CreditCard className="w-4 h-4" />
@@ -147,8 +147,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
             }}
             className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 flex items-center gap-2 ${
               activeTab === 'categorias'
-                ? 'border-[#002B5B] text-[#002B5B]'
-                : 'border-transparent text-[#5E6878] hover:text-[#002B5B]'
+                ? 'border-[#002B5B] dark:border-[#427D9D] text-[#002B5B] dark:text-white'
+                : 'border-transparent text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -160,7 +160,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
         {activeTab === 'formas' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-[#5E6878]">
+              <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                 Cadastre os meios de pagamento aceitos e defina suas taxas e prazos de compensação.
               </p>
               {!isAddingForma && (
@@ -177,8 +177,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
 
             {/* Formulário Inline para Nova Forma */}
             {isAddingForma && (
-              <form onSubmit={handleSaveForma} className="p-4 bg-[#F4F7FA] rounded-2xl border border-[#002B5B]/10 space-y-3 animate-in fade-in duration-150">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] block">
+              <form onSubmit={handleSaveForma} className="p-4 bg-[#F4F7FA] dark:bg-[#001C3E] rounded-2xl border border-[#002B5B]/10 dark:border-white/15 space-y-3 animate-in fade-in duration-150 transition-colors">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white block">
                   Cadastrar Forma de Pagamento
                 </span>
 
@@ -239,29 +239,29 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
             {/* Listagem de Formas */}
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {isLoadingFormas ? (
-                <div className="p-8 text-center text-xs text-[#5E6878]">Carregando formas de pagamento...</div>
+                <div className="p-8 text-center text-xs text-[#5E6878] dark:text-slate-400">Carregando formas de pagamento...</div>
               ) : formas.length === 0 ? (
-                <div className="p-8 text-center text-xs text-[#5E6878] italic">
+                <div className="p-8 text-center text-xs text-[#5E6878] dark:text-slate-400 italic">
                   Nenhuma forma de pagamento cadastrada. Clique em "Nova Forma" acima.
                 </div>
               ) : (
                 formas.map((f) => (
                   <div
                     key={f.id}
-                    className="p-3 bg-white rounded-xl border border-[#002B5B]/10 hover:border-[#002B5B]/20 flex items-center justify-between text-xs transition-colors shadow-sm"
+                    className="p-3 bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 hover:border-[#002B5B]/20 dark:hover:border-white/30 flex items-center justify-between text-xs transition-colors shadow-sm"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-[#EDF1F6] text-[#002B5B]">
+                      <div className="p-2 rounded-lg bg-[#EDF1F6] dark:bg-white/10 text-[#002B5B] dark:text-white">
                         <CreditCard className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="font-bold text-[#002B5B] block text-sm">{f.nome}</span>
-                        <div className="flex items-center gap-3 text-[11px] text-[#5E6878] mt-0.5">
-                          <span>Taxa: <strong className="text-[#002B5B]">{toNumber(f.taxa_percentual)}%</strong></span>
+                        <span className="font-bold text-[#002B5B] dark:text-white block text-sm">{f.nome}</span>
+                        <div className="flex items-center gap-3 text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">
+                          <span>Taxa: <strong className="text-[#002B5B] dark:text-white">{toNumber(f.taxa_percentual)}%</strong></span>
                           {toNumber(f.taxa_fixa) > 0 && (
-                            <span>Taxa Fixa: <strong className="text-[#002B5B]">R$ {formatMoney(f.taxa_fixa)}</strong></span>
+                            <span>Taxa Fixa: <strong className="text-[#002B5B] dark:text-white">R$ {formatMoney(f.taxa_fixa)}</strong></span>
                           )}
-                          <span>Compensação: <strong className="text-[#002B5B]">{f.dias_recebimento} dias</strong></span>
+                          <span>Compensação: <strong className="text-[#002B5B] dark:text-white">{f.dias_recebimento} dias</strong></span>
                         </div>
                       </div>
                     </div>
@@ -280,7 +280,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
         {activeTab === 'categorias' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-[#5E6878]">
+              <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                 Plano de contas para classificar receitas de vendas e despesas operacionais.
               </p>
               {!isAddingCategoria && (
@@ -297,8 +297,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
 
             {/* Formulário Inline para Nova Categoria */}
             {isAddingCategoria && (
-              <form onSubmit={handleSaveCategoria} className="p-4 bg-[#F4F7FA] rounded-2xl border border-[#002B5B]/10 space-y-3 animate-in fade-in duration-150">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] block">
+              <form onSubmit={handleSaveCategoria} className="p-4 bg-[#F4F7FA] dark:bg-[#001C3E] rounded-2xl border border-[#002B5B]/10 dark:border-white/15 space-y-3 animate-in fade-in duration-150 transition-colors">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white block">
                   Cadastrar Categoria / Centro de Custo
                 </span>
 
@@ -345,24 +345,24 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
             {/* Listagem de Categorias */}
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {isLoadingCategorias ? (
-                <div className="p-8 text-center text-xs text-[#5E6878]">Carregando categorias...</div>
+                <div className="p-8 text-center text-xs text-[#5E6878] dark:text-slate-400">Carregando categorias...</div>
               ) : categorias.length === 0 ? (
-                <div className="p-8 text-center text-xs text-[#5E6878] italic">
+                <div className="p-8 text-center text-xs text-[#5E6878] dark:text-slate-400 italic">
                   Nenhuma categoria cadastrada. Clique em "Nova Categoria" acima.
                 </div>
               ) : (
                 categorias.map((c) => (
                   <div
                     key={c.id}
-                    className="p-3 bg-white rounded-xl border border-[#002B5B]/10 hover:border-[#002B5B]/20 flex items-center justify-between text-xs transition-colors shadow-sm"
+                    className="p-3 bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 hover:border-[#002B5B]/20 dark:hover:border-white/30 flex items-center justify-between text-xs transition-colors shadow-sm"
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${c.tipo === 'receita' ? 'bg-[#E4F4EC] text-[#2F9E6D]' : 'bg-[#FBE6E6] text-[#C63B3B]'}`}>
+                      <div className={`p-2 rounded-lg ${c.tipo === 'receita' ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300' : 'bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400'}`}>
                         <Layers className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="font-bold text-[#002B5B] block text-sm">{c.nome}</span>
-                        {c.descricao && <span className="text-[11px] text-[#5E6878]">{c.descricao}</span>}
+                        <span className="font-bold text-[#002B5B] dark:text-white block text-sm">{c.nome}</span>
+                        {c.descricao && <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">{c.descricao}</span>}
                       </div>
                     </div>
 
@@ -376,7 +376,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
           </div>
         )}
 
-        <div className="flex justify-end pt-4 border-t border-[#002B5B]/10">
+        <div className="flex justify-end pt-4 border-t border-[#002B5B]/10 dark:border-white/10">
           <Button variant="ghost" size="md" onClick={onClose}>
             Fechar
           </Button>

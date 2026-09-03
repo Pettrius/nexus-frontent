@@ -361,8 +361,8 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all duration-150 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 ${
           isOpen
-            ? 'bg-white border-[#002B5B] text-[#002B5B] shadow-md ring-2 ring-[#002B5B]/10'
-            : 'bg-white hover:bg-[#F4F7FA] border-[#002B5B]/15 text-[#002B5B]'
+            ? 'bg-white dark:bg-[#001C3E] border-[#002B5B] dark:border-[#427D9D] text-[#002B5B] dark:text-white shadow-md ring-2 ring-[#002B5B]/10 dark:ring-[#427D9D]/20'
+            : 'bg-white dark:bg-[#00244D] hover:bg-[#F4F7FA] dark:hover:bg-white/10 border-[#002B5B]/15 dark:border-white/15 text-[#002B5B] dark:text-white'
         }`}
         title={`Modelo Ativo: ${activeOption?.displayName || selectedModelo} (${selectedProvedor})`}
       >
@@ -372,7 +372,7 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
         </span>
 
         {/* Nome do Modelo */}
-        <span className="font-bold text-[#002B5B] truncate max-w-[150px] sm:max-w-[200px]">
+        <span className="font-bold text-[#002B5B] dark:text-white truncate max-w-[150px] sm:max-w-[200px]">
           {activeOption?.displayName || selectedModelo || 'Selecionar Modelo'}
         </span>
 
@@ -389,15 +389,15 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
 
         {/* Alerta de chave ausente se aplicável */}
         {isKeyMissing && selectedProvedor === 'gemini' && (
-          <span className="p-0.5 rounded-full bg-amber-100 text-amber-600" title="Chave de API não configurada">
+          <span className="p-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300" title="Chave de API não configurada">
             <KeyRound className="w-3 h-3" />
           </span>
         )}
 
         {/* Seta Dropdown */}
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[#5E6878] transition-transform duration-200 ml-0.5 ${
-            isOpen ? 'rotate-180 text-[#002B5B]' : ''
+          className={`w-3.5 h-3.5 text-[#5E6878] dark:text-[#9BBEC8] transition-transform duration-200 ml-0.5 ${
+            isOpen ? 'rotate-180 text-[#002B5B] dark:text-white' : ''
           }`}
         />
       </button>
@@ -405,37 +405,37 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
       {/* Popover Dropdown Completo (Estilo IDE / Modern Popover) */}
       {isOpen && (
         <div
-          className={`absolute ${popoverPositionClass} w-80 sm:w-96 bg-white rounded-2xl border border-[#002B5B]/15 shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[440px]`}
+          className={`absolute ${popoverPositionClass} w-80 sm:w-96 bg-white dark:bg-[#00244D] text-[#002B5B] dark:text-white rounded-2xl border border-[#002B5B]/15 dark:border-white/15 shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[440px]`}
         >
           {/* Header do Popover com Título e Campo de Busca */}
-          <div className="p-3 bg-[#F8FAFC] border-b border-[#002B5B]/8 space-y-2 shrink-0">
+          <div className="p-3 bg-[#F8FAFC] dark:bg-[#001C3E] border-b border-[#002B5B]/8 dark:border-white/10 space-y-2 shrink-0">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E6878] flex items-center gap-1.5">
-                <Cpu className="w-3.5 h-3.5 text-[#002B5B]" /> Modelos de Inteligência Artificial
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8] flex items-center gap-1.5">
+                <Cpu className="w-3.5 h-3.5 text-[#002B5B] dark:text-white" /> Modelos de Inteligência Artificial
               </span>
-              <span className="text-[10px] font-mono text-[#8B95A3]">
+              <span className="text-[10px] font-mono text-[#8B95A3] dark:text-[#9BBEC8]/70">
                 {allModelOptions.length} modelos disponíveis
               </span>
             </div>
 
             {/* Input de Busca Rápida */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#8B95A3] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#8B95A3] dark:text-[#9BBEC8]/70 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filtrar por nome, provedor (Gemini, Llama, Gemma...)"
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#002B5B]/12 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644] placeholder:text-[#8B95A3]"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-[#00244D] border border-[#002B5B]/12 dark:border-white/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50"
               />
             </div>
           </div>
 
           {/* Lista de Modelos Agrupados por Provedor */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-3 divide-y divide-[#002B5B]/6 scroll-smooth">
+          <div className="flex-1 overflow-y-auto p-2 space-y-3 divide-y divide-[#002B5B]/6 dark:divide-white/5 scroll-smooth">
             {Object.keys(groupedByProvider).length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#5E6878]">
+              <div className="py-8 text-center text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                 Nenhum modelo encontrado para "{searchQuery}".
               </div>
             ) : (
@@ -447,20 +447,20 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                 return (
                   <div key={providerId} className="pt-2 first:pt-0 space-y-1">
                     {/* Cabeçalho do Grupo do Provedor */}
-                    <div className="px-2 py-1 flex items-center justify-between text-[11px] font-bold text-[#5E6878]">
+                    <div className="px-2 py-1 flex items-center justify-between text-[11px] font-bold text-[#5E6878] dark:text-[#9BBEC8]">
                       <div className="flex items-center gap-1.5">
                         {isGemini ? (
                           <Cloud className="w-3.5 h-3.5 text-[#7C3AED]" />
                         ) : isOllama ? (
                           <Server className="w-3.5 h-3.5 text-[#427D9D]" />
                         ) : (
-                          <Sparkles className="w-3.5 h-3.5 text-[#002B5B]" />
+                          <Sparkles className="w-3.5 h-3.5 text-[#002B5B] dark:text-white" />
                         )}
-                        <span className="uppercase tracking-wider text-[#002B5B]">
+                        <span className="uppercase tracking-wider text-[#002B5B] dark:text-white">
                           {provObj?.nome || providerId.toUpperCase()}
                         </span>
                       </div>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-medium bg-[#002B5B]/5 text-[#5E6878]">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-medium bg-[#002B5B]/5 dark:bg-white/10 text-[#5E6878] dark:text-[#9BBEC8]">
                         {isGemini ? 'Nuvem / BYOK' : isOllama ? 'Local / Offline' : 'API'}
                       </span>
                     </div>
@@ -478,16 +478,16 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                             onClick={() => handleSelectModel(opt)}
                             className={`w-full text-left p-2.5 rounded-xl transition-all duration-150 flex items-start justify-between gap-2 group ${
                               isSelected
-                                ? 'bg-[#002B5B]/8 border border-[#002B5B]/20 shadow-xs'
-                                : 'hover:bg-[#F4F7FA] border border-transparent'
+                                ? 'bg-[#002B5B]/8 dark:bg-white/15 border border-[#002B5B]/20 dark:border-white/20 shadow-xs'
+                                : 'hover:bg-[#F4F7FA] dark:hover:bg-white/10 border border-transparent'
                             }`}
                           >
                             <div className="flex items-start gap-2.5 min-w-0 flex-1">
                               <div
                                 className={`w-4 h-4 rounded-full flex items-center justify-center mt-0.5 shrink-0 transition-colors ${
                                   isSelected
-                                    ? 'bg-[#002B5B] text-white'
-                                    : 'border border-[#002B5B]/20 group-hover:border-[#002B5B]/50'
+                                    ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white'
+                                    : 'border border-[#002B5B]/20 dark:border-white/20 group-hover:border-[#002B5B]/50'
                                 }`}
                               >
                                 {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
@@ -497,7 +497,7 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span
                                     className={`text-xs font-bold truncate ${
-                                      isSelected ? 'text-[#002B5B]' : 'text-[#2E3644]'
+                                      isSelected ? 'text-[#002B5B] dark:text-white' : 'text-[#2E3644] dark:text-slate-100'
                                     }`}
                                   >
                                     {opt.displayName}
@@ -514,18 +514,18 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                                   )}
 
                                   {defaultProvedor === opt.providerId && defaultModelo === opt.modelId && (
-                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-0.5">
+                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wider bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 flex items-center gap-0.5">
                                       <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" /> Padrão
                                     </span>
                                   )}
                                 </div>
 
-                                <span className="text-[10px] font-mono text-[#8B95A3] block truncate">
+                                <span className="text-[10px] font-mono text-[#8B95A3] dark:text-[#9BBEC8]/70 block truncate">
                                   {opt.modelId}
                                 </span>
 
                                 {opt.description && (
-                                  <p className="text-[10px] text-[#5E6878] mt-0.5 leading-snug line-clamp-1">
+                                  <p className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5 leading-snug line-clamp-1">
                                     {opt.description}
                                   </p>
                                 )}
@@ -542,7 +542,7 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
           </div>
 
           {/* Rodapé com Ações: Definir como Padrão + Atalho de Configurações & BYOK */}
-          <div className="p-2.5 bg-[#F8FAFC] border-t border-[#002B5B]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5E6878] shrink-0">
+          <div className="p-2.5 bg-[#F8FAFC] dark:bg-[#001C3E] border-t border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
             {onSetAsDefault && activeOption && (
               <button
                 type="button"
@@ -553,8 +553,8 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                 disabled={activeOption.providerId === defaultProvedor && activeOption.modelId === defaultModelo}
                 className={`flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-all ${
                   activeOption.providerId === defaultProvedor && activeOption.modelId === defaultModelo
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 cursor-default'
-                    : 'bg-white hover:bg-amber-50 text-[#002B5B] hover:text-amber-800 border-[#002B5B]/15 hover:border-amber-300 shadow-2xs'
+                    ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/30 cursor-default'
+                    : 'bg-white dark:bg-[#00244D] hover:bg-amber-50 dark:hover:bg-amber-500/10 text-[#002B5B] dark:text-white hover:text-amber-800 dark:hover:text-amber-300 border-[#002B5B]/15 dark:border-white/15 hover:border-amber-300 shadow-2xs'
                 }`}
                 title="Define o modelo atualmente selecionado como o padrão para todas as operações do tenant"
               >
@@ -562,7 +562,7 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                   className={`w-3.5 h-3.5 ${
                     activeOption.providerId === defaultProvedor && activeOption.modelId === defaultModelo
                       ? 'fill-amber-500 text-amber-500'
-                      : 'text-[#8B95A3]'
+                      : 'text-[#8B95A3] dark:text-[#9BBEC8]'
                   }`}
                 />
                 <span>
@@ -580,7 +580,7 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                   setIsOpen(false);
                   onOpenConfig();
                 }}
-                className="flex items-center gap-1 font-bold text-[#002B5B] hover:text-[#427D9D] transition-colors py-1 px-2 rounded-lg hover:bg-white border border-transparent hover:border-[#002B5B]/10 text-[11px] ml-auto"
+                className="flex items-center gap-1 font-bold text-[#002B5B] dark:text-white hover:text-[#427D9D] dark:hover:text-sky-300 transition-colors py-1 px-2 rounded-lg hover:bg-white dark:hover:bg-white/10 border border-transparent hover:border-[#002B5B]/10 dark:hover:border-white/10 text-[11px] ml-auto"
               >
                 <Settings className="w-3.5 h-3.5" />
                 <span>Configurações & BYOK</span>

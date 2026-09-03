@@ -120,11 +120,11 @@ export const ProdutosPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight flex items-center gap-2">
-            <Package className="w-7 h-7 text-[#002B5B]" />
+          <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
+            <Package className="w-7 h-7 text-[#002B5B] dark:text-white" />
             Catálogo de Produtos & Estoque
           </h1>
-          <p className="text-sm text-[#5E6878] mt-1">
+          <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
             Gerencie precificação, inventário e movimentações em tempo real.
           </p>
         </div>
@@ -140,9 +140,9 @@ export const ProdutosPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Catálogo & Estoque */}
-      <div className="bg-white rounded-xl border border-[#002B5B]/10 overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
         {/* Barra de Busca & Status */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex-1">
             <Input
               placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
@@ -151,8 +151,8 @@ export const ProdutosPage: React.FC = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="text-xs text-[#5E6878] shrink-0">
-            Exibindo <strong className="text-[#002B5B]">{filteredProdutos.length}</strong> de <strong className="text-[#002B5B]">{produtos.length}</strong> produtos
+          <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
+            Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredProdutos.length}</strong> de <strong className="text-[#002B5B] dark:text-white">{produtos.length}</strong> produtos
           </div>
         </div>
 
@@ -160,7 +160,7 @@ export const ProdutosPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F8FAFC] text-[#002B5B] border-b border-[#002B5B]/10 text-xs font-bold uppercase tracking-wider">
+              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
                 <th className="py-3.5 px-4 w-16">ID</th>
                 <th className="py-3.5 px-4">SKU / Produto</th>
                 <th className="py-3.5 px-4">Preço Custo</th>
@@ -170,16 +170,16 @@ export const ProdutosPage: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 bg-white">
+            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     Carregando produtos...
                   </td>
                 </tr>
               ) : filteredProdutos.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878]">
+                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
                     {searchTerm ? 'Nenhum produto localizado para esta busca.' : 'Nenhum produto cadastrado ainda.'}
                   </td>
                 </tr>
@@ -190,23 +190,23 @@ export const ProdutosPage: React.FC = () => {
                   const isCritico = saldo <= minEstoque;
 
                   return (
-                    <tr key={produto.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 text-xs">
+                    <tr key={produto.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 dark:text-[#9BBEC8] text-xs">
                         #{produto.id}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col">
-                          <span className="font-bold text-[#002B5B]">{produto.nome}</span>
-                          <span className="text-xs text-[#5E6878] mono">{produto.sku}</span>
+                          <span className="font-bold text-[#002B5B] dark:text-white">{produto.nome}</span>
+                          <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono">{produto.sku}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 num-tabular font-medium text-[#5E6878]">
+                      <td className="py-3.5 px-4 num-tabular font-medium text-[#5E6878] dark:text-slate-300">
                         R$ {formatMoney(produto.preco_custo)}
                       </td>
-                      <td className="py-3.5 px-4 num-tabular font-bold text-[#002B5B]">
+                      <td className="py-3.5 px-4 num-tabular font-bold text-[#002B5B] dark:text-white">
                         R$ {formatMoney(produto.preco_venda)}
                       </td>
-                      <td className="py-3.5 px-4 num-tabular font-semibold">
+                      <td className="py-3.5 px-4 num-tabular font-semibold text-[#2E3644] dark:text-slate-100">
                         {saldo} {produto.unidade_medida}
                       </td>
                       <td className="py-3.5 px-4">
@@ -223,21 +223,21 @@ export const ProdutosPage: React.FC = () => {
                           <button
                             onClick={() => handleOpenMov(produto)}
                             title="Movimentar Estoque"
-                            className="p-1.5 text-[#427D9D] hover:bg-[#ECF3F6] rounded-lg transition-colors"
+                            className="p-1.5 text-[#427D9D] dark:text-sky-300 hover:bg-[#ECF3F6] dark:hover:bg-white/10 rounded-lg transition-colors"
                           >
                             <ArrowDownUp className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleOpenEdit(produto)}
                             title="Editar Produto"
-                            className="p-1.5 text-[#002B5B] hover:bg-[#002B5B]/5 rounded-lg transition-colors"
+                            className="p-1.5 text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 rounded-lg transition-colors"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(produto.id)}
                             title="Excluir Produto"
-                            className="p-1.5 text-[#C63B3B] hover:bg-[#FBE6E6] rounded-lg transition-colors"
+                            className="p-1.5 text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 rounded-lg transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -275,8 +275,8 @@ export const ProdutosPage: React.FC = () => {
               onClick={() => setMovTipo('entrada')}
               className={`p-3 rounded-xl border text-center font-bold text-sm transition-all ${
                 movTipo === 'entrada'
-                  ? 'bg-[#E4F4EC] border-[#2F9E6D] text-[#2F9E6D]'
-                  : 'border-[#002B5B]/14 text-[#5E6878]'
+                  ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 border-[#2F9E6D] text-[#2F9E6D] dark:text-emerald-300'
+                  : 'border-[#002B5B]/14 dark:border-white/20 text-[#5E6878] dark:text-[#9BBEC8]'
               }`}
             >
               + Entrada (Compra)
@@ -286,8 +286,8 @@ export const ProdutosPage: React.FC = () => {
               onClick={() => setMovTipo('saida')}
               className={`p-3 rounded-xl border text-center font-bold text-sm transition-all ${
                 movTipo === 'saida'
-                  ? 'bg-[#FBE6E6] border-[#C63B3B] text-[#C63B3B]'
-                  : 'border-[#002B5B]/14 text-[#5E6878]'
+                  ? 'bg-[#FBE6E6] dark:bg-rose-500/20 border-[#C63B3B] text-[#C63B3B] dark:text-rose-400'
+                  : 'border-[#002B5B]/14 dark:border-white/20 text-[#5E6878] dark:text-[#9BBEC8]'
               }`}
             >
               - Saída (Ajuste)

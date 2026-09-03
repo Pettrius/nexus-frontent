@@ -17,15 +17,15 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label className="text-xs font-semibold uppercase tracking-wider text-[#5E6878]">
+          <label className="text-xs font-semibold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8]">
             {label}
           </label>
         )}
         <select
           ref={ref}
           className={clsx(
-            'w-full bg-white text-[#2E3644] text-sm rounded-lg border border-[#002B5B]/14 px-3 py-2.5 transition-all outline-none cursor-pointer',
-            'focus:border-[#002B5B] focus:ring-2 focus:ring-[#002B5B]/10',
+            'w-full bg-white dark:bg-[#001C3E] text-[#2E3644] dark:text-white text-sm rounded-xl border border-[#002B5B]/14 dark:border-white/15 px-3.5 py-2.5 transition-all outline-none cursor-pointer',
+            'focus:border-[#002B5B] dark:focus:border-[#427D9D] focus:ring-2 focus:ring-[#002B5B]/10 dark:focus:ring-[#427D9D]/20',
             error && 'border-[#C63B3B] focus:border-[#C63B3B]',
             className
           )}

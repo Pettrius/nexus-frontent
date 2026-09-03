@@ -169,7 +169,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   return (
     <div ref={containerRef} className={clsx('relative w-full flex flex-col gap-1.5', className)}>
       {label && (
-        <label className="text-xs font-semibold uppercase tracking-wider text-[#5E6878]">
+        <label className="text-xs font-semibold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8]">
           {label}
         </label>
       )}
@@ -182,28 +182,28 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         onKeyDown={handleKeyDown}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={clsx(
-          'w-full min-h-[42px] bg-white text-sm rounded-lg border px-3 py-2 transition-all flex items-center justify-between gap-2',
-          disabled ? 'bg-gray-100 cursor-not-allowed opacity-60' : 'cursor-pointer',
+          'w-full min-h-[42px] bg-white dark:bg-[#001C3E] text-sm rounded-xl border px-3.5 py-2 transition-all flex items-center justify-between gap-2',
+          disabled ? 'bg-gray-100 dark:bg-white/5 cursor-not-allowed opacity-60' : 'cursor-pointer',
           error
             ? 'border-[#C63B3B] ring-1 ring-[#C63B3B]/20'
             : isOpen
-            ? 'border-[#002B5B] ring-2 ring-[#002B5B]/10 shadow-sm'
-            : 'border-[#002B5B]/14 hover:border-[#002B5B]/30'
+            ? 'border-[#002B5B] dark:border-[#427D9D] ring-2 ring-[#002B5B]/10 dark:ring-[#427D9D]/20 shadow-sm'
+            : 'border-[#002B5B]/14 dark:border-white/15 hover:border-[#002B5B]/30 dark:hover:border-white/30'
         )}
       >
         <div className="flex-1 flex items-center gap-2 overflow-hidden">
           {selectedOption ? (
             <div className="flex items-center gap-2 overflow-hidden truncate">
-              <span className="font-semibold text-[#002B5B] truncate">{selectedOption.label}</span>
+              <span className="font-semibold text-[#002B5B] dark:text-white truncate">{selectedOption.label}</span>
               {selectedOption.subLabel && (
-                <span className="text-xs text-[#5E6878] mono bg-[#EDF1F6] px-1.5 py-0.5 rounded border border-[#002B5B]/10 shrink-0">
+                <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono bg-[#EDF1F6] dark:bg-white/10 px-1.5 py-0.5 rounded-lg border border-[#002B5B]/10 dark:border-white/10 shrink-0">
                   {selectedOption.subLabel}
                 </span>
               )}
               {selectedOption.badge && (
                 <span
                   className={clsx(
-                    'text-xs px-1.5 py-0.5 rounded font-medium border shrink-0',
+                    'text-xs px-2 py-0.5 rounded-lg font-medium border shrink-0',
                     getBadgeStyle(selectedOption.badgeVariant)
                   )}
                 >
@@ -212,16 +212,16 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               )}
             </div>
           ) : (
-            <span className="text-[#5E6878]/70 text-sm select-none">{placeholder}</span>
+            <span className="text-[#5E6878]/70 dark:text-[#9BBEC8]/60 text-sm select-none">{placeholder}</span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 text-[#5E6878]">
+        <div className="flex items-center gap-1.5 shrink-0 text-[#5E6878] dark:text-[#9BBEC8]">
           {clearable && selectedOption && !disabled && (
             <button
               type="button"
               onClick={handleClear}
-              className="p-1 hover:bg-[#EDF1F6] rounded-md transition-colors text-[#5E6878] hover:text-[#C63B3B]"
+              className="p-1 hover:bg-[#EDF1F6] dark:hover:bg-white/10 rounded-lg transition-colors text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#C63B3B]"
               title="Limpar seleção"
             >
               <X className="w-3.5 h-3.5" />
@@ -229,8 +229,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           )}
           <ChevronDown
             className={clsx(
-              'w-4 h-4 transition-transform duration-200 text-[#5E6878]',
-              isOpen && 'rotate-180 text-[#002B5B]'
+              'w-4 h-4 transition-transform duration-200 text-[#5E6878] dark:text-[#9BBEC8]',
+              isOpen && 'rotate-180 text-[#002B5B] dark:text-white'
             )}
           />
         </div>
@@ -238,11 +238,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
       {/* Popover / Dropdown flutuante */}
       {isOpen && (
-        <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 bg-white rounded-xl shadow-xl border border-[#002B5B]/15 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 bg-white dark:bg-[#00244D] text-[#002B5B] dark:text-white rounded-2xl shadow-xl border border-[#002B5B]/15 dark:border-white/15 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
           {/* Search Box */}
-          <div className="p-2 border-b border-[#002B5B]/10 bg-[#F8FAFC]">
+          <div className="p-2 border-b border-[#002B5B]/10 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#001C3E]">
             <div className="relative flex items-center">
-              <Search className="w-4 h-4 absolute left-3 text-[#5E6878] pointer-events-none" />
+              <Search className="w-4 h-4 absolute left-3 text-[#5E6878] dark:text-[#9BBEC8] pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
@@ -253,7 +253,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Pesquisar por nome, SKU, código..."
-                className="w-full bg-white text-sm text-[#2E3644] pl-9 pr-3 py-2 rounded-lg border border-[#002B5B]/15 outline-none focus:border-[#002B5B] focus:ring-2 focus:ring-[#002B5B]/10 transition-all placeholder:text-[#5E6878]/60"
+                className="w-full bg-white dark:bg-[#00244D] text-sm text-[#2E3644] dark:text-white pl-9 pr-3.5 py-2 rounded-xl border border-[#002B5B]/15 dark:border-white/15 outline-none focus:border-[#002B5B] dark:focus:border-[#427D9D] focus:ring-2 focus:ring-[#002B5B]/10 dark:focus:ring-[#427D9D]/20 transition-all placeholder:text-[#5E6878]/60 dark:placeholder:text-[#9BBEC8]/50"
               />
             </div>
           </div>
@@ -262,11 +262,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           <ul
             ref={listRef}
             tabIndex={-1}
-            className="max-h-60 overflow-y-auto divide-y divide-[#002B5B]/6 p-1 scrollbar-thin scrollbar-thumb-gray-200"
+            className="max-h-60 overflow-y-auto divide-y divide-[#002B5B]/6 dark:divide-white/5 p-1 scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-white/10"
           >
             {filteredOptions.length === 0 ? (
-              <li className="py-6 px-4 text-center text-xs text-[#5E6878] flex flex-col items-center gap-1.5">
-                <Search className="w-5 h-5 text-[#5E6878]/40" />
+              <li className="py-6 px-4 text-center text-xs text-[#5E6878] dark:text-[#9BBEC8] flex flex-col items-center gap-1.5">
+                <Search className="w-5 h-5 text-[#5E6878]/40 dark:text-[#9BBEC8]/40" />
                 <span>{emptyMessage}</span>
               </li>
             ) : (
@@ -282,28 +282,28 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     onClick={() => handleSelect(option)}
                     onMouseEnter={() => setHighlightedIndex(index)}
                     className={clsx(
-                      'p-2.5 rounded-lg text-sm cursor-pointer transition-all flex items-center justify-between gap-3',
+                      'p-2.5 rounded-xl text-sm cursor-pointer transition-all flex items-center justify-between gap-3',
                       option.disabled && 'opacity-40 cursor-not-allowed',
                       isSelected
-                        ? 'bg-[#EDF1F6] text-[#002B5B] font-semibold'
+                        ? 'bg-[#EDF1F6] dark:bg-white/15 text-[#002B5B] dark:text-white font-semibold'
                         : isHighlighted
-                        ? 'bg-[#F4F7FA] text-[#002B5B]'
-                        : 'text-[#2E3644] hover:bg-[#F4F7FA]'
+                        ? 'bg-[#F4F7FA] dark:bg-white/10 text-[#002B5B] dark:text-white'
+                        : 'text-[#2E3644] dark:text-slate-200 hover:bg-[#F4F7FA] dark:hover:bg-white/10'
                     )}
                   >
                     {/* Informações Principais */}
                     <div className="flex flex-col gap-0.5 overflow-hidden">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-[#002B5B]">{option.label}</span>
+                        <span className="font-semibold text-[#002B5B] dark:text-white">{option.label}</span>
                         {option.subLabel && (
-                          <span className="text-[11px] font-mono text-[#5E6878] bg-[#EDF1F6] px-1.5 py-0.5 rounded border border-[#002B5B]/10">
+                          <span className="text-[11px] font-mono text-[#5E6878] dark:text-[#9BBEC8] bg-[#EDF1F6] dark:bg-white/10 px-1.5 py-0.5 rounded-lg border border-[#002B5B]/10 dark:border-white/10">
                             {option.subLabel}
                           </span>
                         )}
                         {option.badge && (
                           <span
                             className={clsx(
-                              'text-[11px] px-1.5 py-0.2 rounded font-medium border',
+                              'text-[11px] px-2 py-0.5 rounded-lg font-medium border',
                               getBadgeStyle(option.badgeVariant)
                             )}
                           >
@@ -316,11 +316,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     {/* Preço / Extra & Checkmark */}
                     <div className="flex items-center gap-2 shrink-0">
                       {option.extra && (
-                        <span className="font-bold text-xs num-tabular text-[#002B5B] bg-[#EDF1F6]/70 px-2 py-1 rounded-md border border-[#002B5B]/10">
+                        <span className="font-bold text-xs num-tabular text-[#002B5B] dark:text-white bg-[#EDF1F6]/70 dark:bg-white/10 px-2 py-1 rounded-lg border border-[#002B5B]/10 dark:border-white/10">
                           {option.extra}
                         </span>
                       )}
-                      {isSelected && <Check className="w-4 h-4 text-[#002B5B] stroke-[2.5]" />}
+                      {isSelected && <Check className="w-4 h-4 text-[#002B5B] dark:text-white stroke-[2.5]" />}
                     </div>
                   </li>
                 );

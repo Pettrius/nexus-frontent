@@ -25,3 +25,23 @@ export const formatCurrency = (val: any): string => {
     maximumFractionDigits: 2,
   })}`;
 };
+
+/**
+ * Formats any date string (ISO or YYYY-MM-DD) to Brazilian date format "DD/MM/AAAA".
+ */
+export const formatDate = (val?: string | null): string => {
+  if (!val) return '-';
+  try {
+    if (val.includes('T')) {
+      return new Date(val).toLocaleDateString('pt-BR');
+    }
+    const [y, m, d] = val.split('-');
+    if (y && m && d) {
+      return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+    }
+    return new Date(val).toLocaleDateString('pt-BR');
+  } catch {
+    return val;
+  }
+};
+

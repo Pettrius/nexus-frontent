@@ -199,24 +199,24 @@ export const AIAgentToolHistory: React.FC<AIAgentToolHistoryProps> = ({ toolCall
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/80 hover:bg-white text-[11px] font-bold text-[#002B5B] border border-[#002B5B]/12 shadow-2xs transition-all duration-150 group"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/80 dark:bg-[#001C3E] hover:bg-white dark:hover:bg-white/10 text-[11px] font-bold text-[#002B5B] dark:text-white border border-[#002B5B]/12 dark:border-white/15 shadow-2xs transition-all duration-150 group"
       >
-        <Cpu className="w-3 h-3 text-[#427D9D] group-hover:scale-110 transition-transform" />
+        <Cpu className="w-3 h-3 text-[#427D9D] dark:text-sky-300 group-hover:scale-110 transition-transform" />
         <span>
           {count === 1 ? '1 ferramenta utilizada' : `${count} ferramentas utilizadas`}
         </span>
         {isOpen ? (
-          <ChevronUp className="w-3 h-3 text-[#5E6878]" />
+          <ChevronUp className="w-3 h-3 text-[#5E6878] dark:text-[#9BBEC8]" />
         ) : (
-          <ChevronDown className="w-3 h-3 text-[#5E6878]" />
+          <ChevronDown className="w-3 h-3 text-[#5E6878] dark:text-[#9BBEC8]" />
         )}
       </button>
 
       {isOpen && (
-        <div className="mt-2 p-2.5 bg-white/90 rounded-2xl border border-[#002B5B]/10 shadow-xs space-y-2 animate-in fade-in-50 slide-in-from-top-1 duration-150">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#5E6878] px-1 flex items-center justify-between">
+        <div className="mt-2 p-2.5 bg-white/90 dark:bg-[#001C3E] rounded-2xl border border-[#002B5B]/10 dark:border-white/15 shadow-xs space-y-2 animate-in fade-in-50 slide-in-from-top-1 duration-150">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8] px-1 flex items-center justify-between">
             <span>Etapas de Raciocínio do Agente</span>
-            <span className="text-[#2F9E6D] flex items-center gap-1">
+            <span className="text-[#2F9E6D] dark:text-emerald-400 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" /> Executadas com sucesso
             </span>
           </div>
@@ -230,18 +230,18 @@ export const AIAgentToolHistory: React.FC<AIAgentToolHistoryProps> = ({ toolCall
               return (
                 <div
                   key={`${tc.tool}-${idx}`}
-                  className="flex flex-col p-2 rounded-xl bg-[#F8FAFC] border border-[#002B5B]/6 text-xs gap-1"
+                  className="flex flex-col p-2 rounded-xl bg-[#F8FAFC] dark:bg-[#00244D] border border-[#002B5B]/6 dark:border-white/10 text-xs gap-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 font-bold text-[#002B5B]">
+                    <div className="flex items-center gap-1.5 font-bold text-[#002B5B] dark:text-white">
                       <Icon className={`w-3.5 h-3.5 ${meta.color}`} />
                       <span>{meta.badge}</span>
-                      <code className="text-[10px] font-mono text-[#5E6878] bg-[#002B5B]/5 px-1 py-0.2 rounded">
+                      <code className="text-[10px] font-mono text-[#5E6878] dark:text-[#9BBEC8] bg-[#002B5B]/5 dark:bg-white/10 px-1 py-0.2 rounded">
                         {tc.tool}
                       </code>
                     </div>
                     {tc.timestamp && (
-                      <span className="text-[9px] text-[#8B95A3]">
+                      <span className="text-[9px] text-[#8B95A3] dark:text-[#9BBEC8]/70">
                         {new Date(tc.timestamp).toLocaleTimeString('pt-BR', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -252,8 +252,8 @@ export const AIAgentToolHistory: React.FC<AIAgentToolHistoryProps> = ({ toolCall
                   </div>
 
                   {hasArgs && (
-                    <div className="mt-0.5 text-[10px] font-mono text-[#2E3644] bg-white p-1.5 rounded-lg border border-[#002B5B]/8 overflow-x-auto">
-                      <span className="font-semibold text-[#5E6878]">Argumentos: </span>
+                    <div className="mt-0.5 text-[10px] font-mono text-[#2E3644] dark:text-slate-200 bg-white dark:bg-[#001528] p-1.5 rounded-lg border border-[#002B5B]/8 dark:border-white/10 overflow-x-auto">
+                      <span className="font-semibold text-[#5E6878] dark:text-[#9BBEC8]">Argumentos: </span>
                       <code>{JSON.stringify(tc.arguments)}</code>
                     </div>
                   )}
