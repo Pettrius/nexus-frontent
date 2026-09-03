@@ -7,41 +7,71 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
-import { Users, Plus, Search, Trash2, Mail, Phone, Shield } from 'lucide-react';
+import { Users, Plus, Search, Trash2, Edit2, Mail, Phone, Shield } from 'lucide-react';
+
+const initialFormState: PessoaPayload = {
+  nome: '',
+  cpf_cnpj: '',
+  email: '',
+  telefone: '',
+  is_cliente: true,
+  is_fornecedor: false,
+  is_funcionario: false,
+};
 
 export const PessoasPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState<PessoaPayload>({
-    nome: '',
-    cpf_cnpj: '',
-    email: '',
-    telefone: '',
-    is_cliente: true,
-    is_fornecedor: false,
-    is_funcionario: false,
-  });
+  const [selectedPessoa, setSelectedPessoa] = useState<Pessoa | null>(null);
+  const [formData, setFormData] = useState<PessoaPayload>(initialFormState);
 
   const { data: pessoas = [], isLoading } = useQuery({
     queryKey: ['pessoas'],
     queryFn: () => pessoaService.listar(),
   });
 
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedPessoa(null);
+    setFormData(initialFormState);
+  };
+
+  const handleOpenCreate = () => {
+    setSelectedPessoa(null);
+    setFormData(initialFormState);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (pessoa: Pessoa) => {
+    setSelectedPessoa(pessoa);
+    setFormData({
+      nome: pessoa.nome || '',
+      cpf_cnpj: pessoa.cpf_cnpj || '',
+      email: pessoa.email || '',
+      telefone: pessoa.telefone || '',
+      is_cliente: Boolean(pessoa.is_cliente),
+      is_fornecedor: Boolean(pessoa.is_fornecedor),
+      is_funcionario: Boolean(pessoa.is_funcionario),
+      role_id: pessoa.role_id,
+    });
+    setIsModalOpen(true);
+  };
+
   const createMutation = useMutation({
     mutationFn: (payload: PessoaPayload) => pessoaService.criar(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pessoas'] });
-      setIsModalOpen(false);
-      setFormData({
-        nome: '',
-        cpf_cnpj: '',
-        email: '',
-        telefone: '',
-        is_cliente: true,
-        is_fornecedor: false,
-        is_funcionario: false,
-      });
+      handleCloseModal();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<PessoaPayload> }) =>
+      pessoaService.atualizar(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pessoas'] });
+      handleCloseModal();
     },
   });
 
@@ -49,6 +79,12 @@ export const PessoasPage: React.FC = () => {
     mutationFn: (id: number) => pessoaService.deletar(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pessoas'] }),
   });
+
+  const handleDelete = (id: number) => {
+    if (confirm('Tem certeza que deseja excluir esta pessoa?')) {
+      deleteMutation.mutate(id);
+    }
+  };
 
   const filteredPessoas = pessoas.filter(
     (p) =>
@@ -59,7 +95,11 @@ export const PessoasPage: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createMutation.mutate(formData);
+    if (selectedPessoa) {
+      updateMutation.mutate({ id: selectedPessoa.id, payload: formData });
+    } else {
+      createMutation.mutate(formData);
+    }
   };
 
   return (
@@ -79,7 +119,7 @@ export const PessoasPage: React.FC = () => {
           variant="primary"
           size="md"
           leftIcon={<Plus className="w-4 h-4" />}
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenCreate}
         >
           Cadastrar Pessoa
         </Button>
@@ -155,13 +195,24 @@ export const PessoasPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => deleteMutation.mutate(p.id)}
-                        className="p-1.5 text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 rounded-lg transition-colors"
-                        title="Excluir Contato"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(p)}
+                          className="p-1.5 text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 rounded-lg transition-colors"
+                          title="Editar Pessoa"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(p.id)}
+                          className="p-1.5 text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 rounded-lg transition-colors"
+                          title="Excluir Pessoa"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -171,12 +222,16 @@ export const PessoasPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal Cadastro */}
+      {/* Modal Cadastro / Edição */}
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Cadastrar Nova Pessoa"
-        description="Defina os dados cadastrais e vincule os papéis comerciais (Cliente/Fornecedor)."
+        onClose={handleCloseModal}
+        title={selectedPessoa ? 'Editar Pessoa' : 'Cadastrar Nova Pessoa'}
+        description={
+          selectedPessoa
+            ? 'Atualize os dados cadastrais e papéis comerciais desta pessoa.'
+            : 'Defina os dados cadastrais e vincule os papéis comerciais (Cliente/Fornecedor).'
+        }
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
@@ -189,12 +244,12 @@ export const PessoasPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="CPF ou CNPJ"
-              value={formData.cpf_cnpj}
+              value={formData.cpf_cnpj || ''}
               onChange={(e) => setFormData({ ...formData, cpf_cnpj: e.target.value })}
             />
             <Input
               label="Telefone / WhatsApp"
-              value={formData.telefone}
+              value={formData.telefone || ''}
               onChange={(e) => setFormData({ ...formData, telefone: e.target.value })}
             />
           </div>
@@ -202,7 +257,7 @@ export const PessoasPage: React.FC = () => {
           <Input
             label="E-mail"
             type="email"
-            value={formData.email}
+            value={formData.email || ''}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
           />
 
@@ -239,11 +294,15 @@ export const PessoasPage: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
+            <Button type="button" variant="ghost" onClick={handleCloseModal}>
               Cancelar
             </Button>
-            <Button type="submit" variant="primary" isLoading={createMutation.isPending}>
-              Salvar Cadastro
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            >
+              {selectedPessoa ? 'Salvar Alterações' : 'Salvar Cadastro'}
             </Button>
           </div>
         </form>

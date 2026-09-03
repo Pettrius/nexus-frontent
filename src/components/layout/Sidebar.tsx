@@ -8,7 +8,7 @@ import {
   DollarSign,
   Building2,
   Layers,
-  Bot,
+  Sparkles,
   ChevronLeft,
   ChevronRight,
   X,
@@ -23,21 +23,59 @@ interface SidebarProps {
   onCloseMobile?: () => void;
 }
 
+interface NavItem {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  path: string;
+  isAI?: boolean;
+  badge?: string;
+}
+
+interface NavSection {
+  id: string;
+  title: string;
+  items: NavItem[];
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
   onToggle,
   isMobileOpen = false,
   onCloseMobile,
 }) => {
-  const navItems = [
-    { label: 'Visão Geral', icon: LayoutDashboard, path: '/dashboard' },
-    { label: 'Vendas (PDV)', icon: ShoppingCart, path: '/vendas' },
-    { label: 'Produtos & Estoque', icon: Package, path: '/produtos' },
-    { label: 'Pessoas', icon: Users, path: '/pessoas' },
-    { label: 'Financeiro', icon: DollarSign, path: '/financeiro' },
-    { label: 'Empresa', icon: Building2, path: '/empresa' },
-    { label: 'Gestão de Tenants', icon: Layers, path: '/tenants' },
-    { label: 'Assistente IA', icon: Bot, path: '/ai', highlight: true },
+  const navSections: NavSection[] = [
+    {
+      id: 'ai-core',
+      title: 'Inteligência Artificial',
+      items: [
+        {
+          label: 'Assistente IA',
+          icon: Sparkles,
+          path: '/ai',
+          isAI: true,
+          badge: 'Copilot',
+        },
+      ],
+    },
+    {
+      id: 'operations',
+      title: 'Operações & Gestão',
+      items: [
+        { label: 'Visão Geral', icon: LayoutDashboard, path: '/dashboard' },
+        { label: 'Vendas (PDV)', icon: ShoppingCart, path: '/vendas' },
+        { label: 'Produtos & Estoque', icon: Package, path: '/produtos' },
+        { label: 'Pessoas', icon: Users, path: '/pessoas' },
+        { label: 'Financeiro', icon: DollarSign, path: '/financeiro' },
+      ],
+    },
+    {
+      id: 'system',
+      title: 'Sistema & Admin',
+      items: [
+        { label: 'Empresa', icon: Building2, path: '/empresa' },
+        { label: 'Gestão de Tenants', icon: Layers, path: '/tenants' },
+      ],
+    },
   ];
 
   const handleMobileNavClick = () => {
@@ -85,31 +123,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* Mobile Nav Links */}
-        <nav className="flex-1 py-4 px-3.5 space-y-2 overflow-y-auto">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              onClick={handleMobileNavClick}
-              className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3.5 px-4 py-3.5 rounded-xl font-semibold text-base transition-all duration-150',
-                  isActive
-                    ? 'bg-white/15 text-white shadow-sm border border-white/10'
-                    : 'text-white/75 active:bg-white/10 hover:text-white',
-                  item.highlight && !isActive && 'text-[#9BBEC8]'
-                )
-              }
-            >
-              <item.icon className="w-5 h-5 shrink-0" />
-              <span className="truncate">{item.label}</span>
-              {item.highlight && (
-                <span className="ml-auto text-[11px] bg-[#427D9D] text-white font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  AI
-                </span>
+        {/* Mobile Nav Links by Section */}
+        <nav className="flex-1 py-4 px-3.5 space-y-4 overflow-y-auto">
+          {navSections.map((section, secIdx) => (
+            <div key={section.id} className="space-y-1.5">
+              <div className="px-2 text-[10px] font-bold text-[#9BBEC8]/70 uppercase tracking-widest">
+                {section.title}
+              </div>
+              <div className="space-y-1">
+                {section.items.map((item) => (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    onClick={handleMobileNavClick}
+                    className={({ isActive }) =>
+                      clsx(
+                        'flex items-center gap-3.5 px-4 py-3 rounded-xl font-semibold text-base transition-all duration-150',
+                        item.isAI
+                          ? isActive
+                            ? 'bg-gradient-to-r from-[#427D9D] to-[#9BBEC8] text-[#001528] font-bold shadow-md'
+                            : 'bg-gradient-to-r from-[#427D9D]/25 to-[#9BBEC8]/10 text-white border border-[#9BBEC8]/30'
+                          : isActive
+                          ? 'bg-white/15 text-white shadow-sm border border-white/10'
+                          : 'text-white/75 active:bg-white/10 hover:text-white'
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <item.icon
+                          className={clsx(
+                            'w-5 h-5 shrink-0',
+                            item.isAI && (isActive ? 'text-[#001528]' : 'text-[#9BBEC8]')
+                          )}
+                        />
+                        <span className="truncate">{item.label}</span>
+                        {item.badge && (
+                          <span
+                            className={clsx(
+                              'ml-auto text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider',
+                              item.isAI
+                                ? isActive
+                                  ? 'bg-[#001528] text-white'
+                                  : 'bg-[#9BBEC8] text-[#002B5B] shadow-xs'
+                                : 'bg-white/20 text-white'
+                            )}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+              {secIdx < navSections.length - 1 && (
+                <div className="pt-2 border-b border-white/5" />
               )}
-            </NavLink>
+            </div>
           ))}
         </nav>
 
@@ -158,35 +229,71 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* Desktop Navigation Items */}
-        <nav className="flex-1 py-4 px-2.5 space-y-1.5 overflow-y-auto">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 group relative',
-                  isActive
-                    ? 'bg-white/12 text-white font-semibold shadow-xs'
-                    : 'text-white/70 hover:text-white hover:bg-white/5',
-                  item.highlight && !isActive && 'text-[#9BBEC8]'
-                )
-              }
-            >
-              <item.icon className="w-5 h-5 shrink-0 transition-transform group-hover:scale-105" />
-              {!isCollapsed && <span className="truncate">{item.label}</span>}
-              {!isCollapsed && item.highlight && (
-                <span className="ml-auto text-[10px] bg-[#427D9D] text-white font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
-                  AI
-                </span>
-              )}
-              {isCollapsed && (
-                <div className="absolute left-full ml-2 px-2.5 py-1 bg-[#0E141F] text-white text-xs font-semibold rounded-md whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity z-50 shadow-md">
-                  {item.label}
+        {/* Desktop Navigation Items by Section */}
+        <nav className="flex-1 py-3 px-2.5 space-y-3.5 overflow-y-auto">
+          {navSections.map((section, secIdx) => (
+            <div key={section.id} className="space-y-1">
+              {!isCollapsed ? (
+                <div className="px-2 pt-1 pb-0.5 text-[10px] font-bold text-[#9BBEC8]/60 uppercase tracking-widest">
+                  {section.title}
                 </div>
+              ) : (
+                secIdx > 0 && <div className="border-t border-white/10 my-2 mx-1" />
               )}
-            </NavLink>
+
+              <div className="space-y-1">
+                {section.items.map((item) => (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    className={({ isActive }) =>
+                      clsx(
+                        'flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 group relative',
+                        item.isAI
+                          ? isActive
+                            ? 'bg-gradient-to-r from-[#427D9D] to-[#9BBEC8] text-[#001528] font-bold shadow-md shadow-[#427D9D]/30'
+                            : 'bg-gradient-to-r from-[#427D9D]/20 to-[#9BBEC8]/10 text-white border border-[#9BBEC8]/30 hover:border-[#9BBEC8]/60 hover:bg-[#427D9D]/30 shadow-xs'
+                          : isActive
+                          ? 'bg-white/12 text-white font-semibold shadow-xs'
+                          : 'text-white/70 hover:text-white hover:bg-white/5',
+                        isCollapsed && item.isAI && !isActive && 'ring-1 ring-[#9BBEC8]/40'
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <item.icon
+                          className={clsx(
+                            'w-5 h-5 shrink-0 transition-transform group-hover:scale-110',
+                            item.isAI && (isActive ? 'text-[#001528]' : 'text-[#9BBEC8]')
+                          )}
+                        />
+                        {!isCollapsed && <span className="truncate">{item.label}</span>}
+                        {!isCollapsed && item.badge && (
+                          <span
+                            className={clsx(
+                              'ml-auto text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs',
+                              item.isAI
+                                ? isActive
+                                  ? 'bg-[#001528] text-white'
+                                  : 'bg-gradient-to-r from-[#9BBEC8] to-white text-[#002B5B]'
+                                : 'bg-white/20 text-white'
+                            )}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                        {isCollapsed && (
+                          <div className="absolute left-full ml-2 px-2.5 py-1 bg-[#0E141F] text-white text-xs font-semibold rounded-md whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity z-50 shadow-md">
+                            {item.label} {item.badge ? `(${item.badge})` : ''}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
 

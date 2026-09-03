@@ -263,11 +263,10 @@ export const LoginPage: React.FC = () => {
           </form>
 
           {/* Footer info */}
-          <div className="pt-6 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="pt-6 border-t border-slate-800/80 flex items-center justify-center text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Autenticação JWT
             </span>
-            <span>FastAPI + MySQL</span>
           </div>
 
         </div>

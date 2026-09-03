@@ -361,7 +361,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           onChange={handleInputChange}
           onBlur={handleBlur}
           className={clsx(
-            'w-full bg-white dark:bg-[#001C3E] text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50 text-sm rounded-lg border border-[#002B5B]/14 dark:border-white/15 px-3 py-2.5 transition-all outline-none pr-16 mono font-medium',
+            'w-full bg-white dark:bg-[#001C3E] text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50 text-sm rounded-xl border border-[#002B5B]/14 dark:border-white/15 px-3.5 py-2.5 transition-all outline-none pr-16 mono font-medium',
             'focus:border-[#002B5B] dark:focus:border-[#427D9D] focus:ring-2 focus:ring-[#002B5B]/10 dark:focus:ring-[#427D9D]/20',
             hasError && 'border-[#C63B3B] focus:border-[#C63B3B] focus:ring-[#C63B3B]/10',
             disabled && 'bg-[#EDF1F6]/60 dark:bg-white/5 cursor-not-allowed text-[#8B95A3]'

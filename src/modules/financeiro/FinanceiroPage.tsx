@@ -19,7 +19,7 @@ import {
   RefreshCw,
   Search,
   CheckCircle2,
-  XCircle,
+  MinusCircle,
   AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
@@ -703,7 +703,7 @@ export const FinanceiroPage: React.FC = () => {
                               title="Cancelar Lançamento"
                               className="p-1.5 text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#EDF1F6] dark:hover:bg-white/10 rounded-lg transition-colors"
                             >
-                              <XCircle className="w-4 h-4" />
+                              <MinusCircle className="w-4 h-4" />
                             </button>
                           )}
 

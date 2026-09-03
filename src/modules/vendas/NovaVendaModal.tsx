@@ -409,7 +409,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between bg-white dark:bg-[#00244D] p-2 rounded-lg border border-[#002B5B]/8 dark:border-white/10 text-xs"
+                    className="flex items-center justify-between bg-white dark:bg-[#00244D] p-2.5 rounded-xl border border-[#002B5B]/8 dark:border-white/10 text-xs shadow-xs"
                   >
                     <span className="font-semibold text-[#002B5B] dark:text-white">
                       {forma?.nome || `Forma #${pag.forma_pagamento_id}`}
@@ -420,9 +420,10 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                       </span>
                       <button
                         onClick={() => handleRemovePagamento(idx)}
-                        className="text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 p-1 rounded-md transition-colors"
+                        className="text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 p-1.5 rounded-lg transition-colors"
+                        title="Remover pagamento"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>

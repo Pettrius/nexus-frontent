@@ -182,7 +182,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         onKeyDown={handleKeyDown}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         className={clsx(
-          'w-full min-h-[42px] bg-white dark:bg-[#001C3E] text-sm rounded-lg border px-3 py-2 transition-all flex items-center justify-between gap-2',
+          'w-full min-h-[42px] bg-white dark:bg-[#001C3E] text-sm rounded-xl border px-3.5 py-2 transition-all flex items-center justify-between gap-2',
           disabled ? 'bg-gray-100 dark:bg-white/5 cursor-not-allowed opacity-60' : 'cursor-pointer',
           error
             ? 'border-[#C63B3B] ring-1 ring-[#C63B3B]/20'
@@ -196,14 +196,14 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             <div className="flex items-center gap-2 overflow-hidden truncate">
               <span className="font-semibold text-[#002B5B] dark:text-white truncate">{selectedOption.label}</span>
               {selectedOption.subLabel && (
-                <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono bg-[#EDF1F6] dark:bg-white/10 px-1.5 py-0.5 rounded border border-[#002B5B]/10 dark:border-white/10 shrink-0">
+                <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono bg-[#EDF1F6] dark:bg-white/10 px-1.5 py-0.5 rounded-lg border border-[#002B5B]/10 dark:border-white/10 shrink-0">
                   {selectedOption.subLabel}
                 </span>
               )}
               {selectedOption.badge && (
                 <span
                   className={clsx(
-                    'text-xs px-1.5 py-0.5 rounded font-medium border shrink-0',
+                    'text-xs px-2 py-0.5 rounded-lg font-medium border shrink-0',
                     getBadgeStyle(selectedOption.badgeVariant)
                   )}
                 >
@@ -221,7 +221,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             <button
               type="button"
               onClick={handleClear}
-              className="p-1 hover:bg-[#EDF1F6] dark:hover:bg-white/10 rounded-md transition-colors text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#C63B3B]"
+              className="p-1 hover:bg-[#EDF1F6] dark:hover:bg-white/10 rounded-lg transition-colors text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#C63B3B]"
               title="Limpar seleção"
             >
               <X className="w-3.5 h-3.5" />
@@ -238,7 +238,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
       {/* Popover / Dropdown flutuante */}
       {isOpen && (
-        <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 bg-white dark:bg-[#00244D] text-[#002B5B] dark:text-white rounded-xl shadow-xl border border-[#002B5B]/15 dark:border-white/15 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 bg-white dark:bg-[#00244D] text-[#002B5B] dark:text-white rounded-2xl shadow-xl border border-[#002B5B]/15 dark:border-white/15 overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
           {/* Search Box */}
           <div className="p-2 border-b border-[#002B5B]/10 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#001C3E]">
             <div className="relative flex items-center">
@@ -253,7 +253,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Pesquisar por nome, SKU, código..."
-                className="w-full bg-white dark:bg-[#00244D] text-sm text-[#2E3644] dark:text-white pl-9 pr-3 py-2 rounded-lg border border-[#002B5B]/15 dark:border-white/15 outline-none focus:border-[#002B5B] dark:focus:border-[#427D9D] focus:ring-2 focus:ring-[#002B5B]/10 dark:focus:ring-[#427D9D]/20 transition-all placeholder:text-[#5E6878]/60 dark:placeholder:text-[#9BBEC8]/50"
+                className="w-full bg-white dark:bg-[#00244D] text-sm text-[#2E3644] dark:text-white pl-9 pr-3.5 py-2 rounded-xl border border-[#002B5B]/15 dark:border-white/15 outline-none focus:border-[#002B5B] dark:focus:border-[#427D9D] focus:ring-2 focus:ring-[#002B5B]/10 dark:focus:ring-[#427D9D]/20 transition-all placeholder:text-[#5E6878]/60 dark:placeholder:text-[#9BBEC8]/50"
               />
             </div>
           </div>
@@ -282,7 +282,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     onClick={() => handleSelect(option)}
                     onMouseEnter={() => setHighlightedIndex(index)}
                     className={clsx(
-                      'p-2.5 rounded-lg text-sm cursor-pointer transition-all flex items-center justify-between gap-3',
+                      'p-2.5 rounded-xl text-sm cursor-pointer transition-all flex items-center justify-between gap-3',
                       option.disabled && 'opacity-40 cursor-not-allowed',
                       isSelected
                         ? 'bg-[#EDF1F6] dark:bg-white/15 text-[#002B5B] dark:text-white font-semibold'
@@ -296,14 +296,14 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-[#002B5B] dark:text-white">{option.label}</span>
                         {option.subLabel && (
-                          <span className="text-[11px] font-mono text-[#5E6878] dark:text-[#9BBEC8] bg-[#EDF1F6] dark:bg-white/10 px-1.5 py-0.5 rounded border border-[#002B5B]/10 dark:border-white/10">
+                          <span className="text-[11px] font-mono text-[#5E6878] dark:text-[#9BBEC8] bg-[#EDF1F6] dark:bg-white/10 px-1.5 py-0.5 rounded-lg border border-[#002B5B]/10 dark:border-white/10">
                             {option.subLabel}
                           </span>
                         )}
                         {option.badge && (
                           <span
                             className={clsx(
-                              'text-[11px] px-1.5 py-0.2 rounded font-medium border',
+                              'text-[11px] px-2 py-0.5 rounded-lg font-medium border',
                               getBadgeStyle(option.badgeVariant)
                             )}
                           >
@@ -316,7 +316,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     {/* Preço / Extra & Checkmark */}
                     <div className="flex items-center gap-2 shrink-0">
                       {option.extra && (
-                        <span className="font-bold text-xs num-tabular text-[#002B5B] dark:text-white bg-[#EDF1F6]/70 dark:bg-white/10 px-2 py-1 rounded-md border border-[#002B5B]/10 dark:border-white/10">
+                        <span className="font-bold text-xs num-tabular text-[#002B5B] dark:text-white bg-[#EDF1F6]/70 dark:bg-white/10 px-2 py-1 rounded-lg border border-[#002B5B]/10 dark:border-white/10">
                           {option.extra}
                         </span>
                       )}
