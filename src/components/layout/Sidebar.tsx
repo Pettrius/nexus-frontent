@@ -15,6 +15,7 @@ import {
   BrainCircuit,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useAIChatStore } from '../../store/useAIChatStore';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -43,6 +44,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isMobileOpen = false,
   onCloseMobile,
 }) => {
+  const isAIChatLoading = useAIChatStore((state) => state.isChatLoading);
+
   const navSections: NavSection[] = [
     {
       id: 'ai-core',
@@ -158,7 +161,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           )}
                         />
                         <span className="truncate">{item.label}</span>
-                        {item.badge && (
+                        {item.isAI && isAIChatLoading ? (
+                          <span className="ml-auto text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider bg-amber-400 text-slate-950 flex items-center gap-1.5 shadow-sm animate-pulse">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping" />
+                            Pensando...
+                          </span>
+                        ) : item.badge ? (
                           <span
                             className={clsx(
                               'ml-auto text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider',
@@ -171,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           >
                             {item.badge}
                           </span>
-                        )}
+                        ) : null}
                       </>
                     )}
                   </NavLink>
@@ -269,7 +277,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           )}
                         />
                         {!isCollapsed && <span className="truncate">{item.label}</span>}
-                        {!isCollapsed && item.badge && (
+                        {!isCollapsed && (item.isAI && isAIChatLoading ? (
+                          <span className="ml-auto text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider bg-amber-400 text-slate-950 flex items-center gap-1.5 shadow-sm animate-pulse">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping" />
+                            Pensando...
+                          </span>
+                        ) : item.badge ? (
                           <span
                             className={clsx(
                               'ml-auto text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs',
@@ -282,10 +295,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           >
                             {item.badge}
                           </span>
+                        ) : null)}
+                        {isCollapsed && item.isAI && isAIChatLoading && (
+                          <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400" />
+                          </span>
                         )}
                         {isCollapsed && (
                           <div className="absolute left-full ml-2 px-2.5 py-1 bg-[#0E141F] text-white text-xs font-semibold rounded-md whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity z-50 shadow-md">
-                            {item.label} {item.badge ? `(${item.badge})` : ''}
+                            {item.label} {item.isAI && isAIChatLoading ? '(Pensando...)' : item.badge ? `(${item.badge})` : ''}
                           </div>
                         )}
                       </>

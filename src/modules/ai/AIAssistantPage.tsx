@@ -39,6 +39,7 @@ import {
   Settings,
   RefreshCw,
   Info,
+  Square,
 } from 'lucide-react';
 import {
   AIConfiguracaoResponse,
@@ -48,59 +49,44 @@ import {
   AIProviderId,
   AIToolCall,
 } from '../../types/ai';
-
-interface ChatMessage {
-  id: string;
-  sender: 'user' | 'ai';
-  text: string;
-  model?: string;
-  provider?: string;
-  time: string;
-  animate?: boolean;
-  isError?: boolean;
-  errorInfo?: AIErrorInfo;
-  toolCalls?: AIToolCall[];
-  isStreaming?: boolean;
-}
+import { useAIChatStore, ChatMessage } from '../../store/useAIChatStore';
 
 export const AIAssistantPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'chat' | 'configuracoes'>('chat');
 
-  // Estado da conversa ativa
-  const [selectedConversaId, setSelectedConversaId] = useState<number | null>(null);
+  // Estado global do chat via Zustand (continua executando e persistido mesmo navegando entre telas)
+  const {
+    messages,
+    setMessages,
+    isChatLoading,
+    activeLiveTool,
+    activeLiveStatus,
+    selectedConversaId,
+    setSelectedConversaId,
+    selectedProvedor,
+    setSelectedProvedor,
+    selectedModelo,
+    setSelectedModelo,
+    contexto,
+    setContexto,
+    loadHistoricalConversation,
+    resetToNewChat,
+    sendMessage,
+    abortChat,
+  } = useAIChatStore();
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchConversa, setSearchConversa] = useState('');
-
-  // Provedor e modelo selecionados na sessão de chat/análises
-  const [selectedProvedor, setSelectedProvedor] = useState<AIProviderId>('gemini');
-  const [selectedModelo, setSelectedModelo] = useState<string>('');
 
   // Modais de ação de conversas
   const [conversaToDelete, setConversaToDelete] = useState<AIConversaResumoResponse | null>(null);
   const [conversaToRename, setConversaToRename] = useState<AIConversaResumoResponse | null>(null);
   const [renameTitleInput, setRenameTitleInput] = useState('');
 
-  // Formulário de envio do chat
+  // Formulário de envio do chat (input local)
   const [prompt, setPrompt] = useState('');
-  const [contexto, setContexto] = useState<string>(() => {
-    try {
-      return localStorage.getItem('nexus_ai_contexto_adicional') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome-msg',
-      sender: 'ai',
-      text: 'Olá! Sou o seu Assistente Virtual. Posso consultar e analisar suas vendas, produtos em estoque, contas a pagar/receber e clientes em tempo real. O que você gostaria de saber hoje?',
-      model: 'gemini-flash-latest',
-      provider: 'gemini',
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      animate: false,
-    },
-  ]);
+
 
   // Estados da aba de Configurações
   const [geminiApiKeyInput, setGeminiApiKeyInput] = useState('');
@@ -151,211 +137,29 @@ export const AIAssistantPage: React.FC = () => {
     }
   }, [configuracaoQuery.data]);
 
-  const lastLoadedConversaIdRef = useRef<number | null>(null);
+  const provedoresList = provedoresQuery.data?.provedores || [];
+  const geminiProvedor = provedoresList.find((p) => p.id === 'gemini');
+  const ollamaProvedor = provedoresList.find((p) => p.id === 'ollama');
 
-  // Sincroniza mensagens apenas quando o usuário troca explicitamente de conversa
+  const lastLoadedConversaIdRef = useRef<number | null>(selectedConversaId);
+
+  // Sincroniza mensagens apenas quando o usuário troca explicitamente de conversa e não estiver carregando stream
   useEffect(() => {
     if (selectedConversaId !== null) {
       if (
+        !isChatLoading &&
         selectedConversaId !== lastLoadedConversaIdRef.current &&
         conversaDetalheQuery.data &&
         conversaDetalheQuery.data.id === selectedConversaId
       ) {
-        const historicalMessages: ChatMessage[] = conversaDetalheQuery.data.mensagens.map((msg) => ({
-          id: `msg-${msg.id}`,
-          sender: msg.role === 'user' ? 'user' : 'ai',
-          text: msg.conteudo,
-          model: msg.modelo || undefined,
-          provider: msg.modelo?.includes('gemini') ? 'gemini' : 'ollama',
-          time: new Date(msg.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          animate: false,
-        }));
-        setMessages(historicalMessages);
+        loadHistoricalConversation(conversaDetalheQuery.data);
         lastLoadedConversaIdRef.current = selectedConversaId;
       }
     } else if (selectedConversaId === null && lastLoadedConversaIdRef.current !== null) {
-      setMessages([
-        {
-          id: 'welcome-msg',
-          sender: 'ai',
-          text: 'Olá! Sou o seu Assistente Virtual. Posso consultar e analisar suas vendas, produtos em estoque, contas a pagar/receber e clientes em tempo real. O que você gostaria de saber hoje?',
-          model: selectedModelo || 'gemini-flash-latest',
-          provider: selectedProvedor,
-          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          animate: false,
-        },
-      ]);
       lastLoadedConversaIdRef.current = null;
     }
-  }, [selectedConversaId, conversaDetalheQuery.data]);
+  }, [selectedConversaId, conversaDetalheQuery.data, isChatLoading, loadHistoricalConversation]);
 
-  // Mutations
-  // Estados de streaming do chat & visualização de tools
-  const [isChatLoading, setIsChatLoading] = useState(false);
-  const [activeLiveTool, setActiveLiveTool] = useState<AIToolCall | null>(null);
-  const [activeLiveStatus, setActiveLiveStatus] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  // Cancela stream ativo caso o componente seja desmontado
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
-
-  const executeSendChat = async (
-    textToSend: string,
-    providerOverride?: AIProviderId,
-    modelOverride?: string
-  ) => {
-    if (!textToSend.trim() || isChatLoading) return;
-
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-
-    const currentProvider = providerOverride || selectedProvedor;
-    const currentModel =
-      modelOverride ||
-      selectedModelo ||
-      (currentProvider === 'gemini'
-        ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
-        : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b'));
-
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      text: textToSend,
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      animate: false,
-    };
-
-    const liveMsgId = `ai-live-${Date.now()}`;
-    const liveAiMsg: ChatMessage = {
-      id: liveMsgId,
-      sender: 'ai',
-      text: '',
-      model: currentModel,
-      provider: currentProvider,
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      animate: false,
-      toolCalls: [],
-      isStreaming: true,
-    };
-
-    setMessages((prev) => [...prev, userMsg, liveAiMsg]);
-    setPrompt('');
-    setIsChatLoading(true);
-    setActiveLiveTool(null);
-    setActiveLiveStatus('Consultando base do ERP e formulando raciocínio...');
-
-    try {
-      await aiService.chatStream(
-        {
-          prompt: textToSend,
-          conversa_id: selectedConversaId,
-          contexto_adicional: contexto.trim() ? contexto : undefined,
-          provedor: currentProvider,
-          modelo: currentModel || undefined,
-        },
-        {
-          onToolCall: (toolCall) => {
-            setActiveLiveTool(toolCall);
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === liveMsgId
-                  ? { ...m, toolCalls: [...(m.toolCalls || []), toolCall] }
-                  : m
-              )
-            );
-          },
-          onChunk: (_chunk, accumulated) => {
-            setMessages((prev) =>
-              prev.map((m) => (m.id === liveMsgId ? { ...m, text: accumulated } : m))
-            );
-          },
-          onStatus: (status) => {
-            setActiveLiveStatus(status);
-          },
-          onDone: (response, accumulatedTools) => {
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === liveMsgId
-                  ? {
-                      ...m,
-                      id: `ai-${response.mensagem_assistente_id || Date.now()}`,
-                      text: response.resposta || m.text,
-                      model: response.modelo || currentModel,
-                      provider: response.provedor || currentProvider,
-                      toolCalls: accumulatedTools && accumulatedTools.length > 0 ? accumulatedTools : m.toolCalls,
-                      isStreaming: false,
-                      animate: false,
-                    }
-                  : m
-              )
-            );
-
-            if (response.conversa_id) {
-              lastLoadedConversaIdRef.current = response.conversa_id;
-              if (selectedConversaId !== response.conversa_id) {
-                setSelectedConversaId(response.conversa_id);
-              }
-            }
-
-            queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
-          },
-          onError: (error) => {
-            const parsed = parseAIError(error, currentProvider, textToSend);
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === liveMsgId
-                  ? {
-                      ...m,
-                      id: `err-${Date.now()}`,
-                      text: parsed.description,
-                      model: currentModel,
-                      provider: currentProvider,
-                      isError: true,
-                      errorInfo: parsed,
-                      isStreaming: false,
-                    }
-                  : m
-              )
-            );
-          },
-        },
-        abortController.signal
-      );
-    } catch (error: any) {
-      if (abortController.signal.aborted) return;
-      const parsed = parseAIError(error, currentProvider, textToSend);
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === liveMsgId
-            ? {
-                ...m,
-                id: `err-${Date.now()}`,
-                text: parsed.description,
-                model: currentModel,
-                provider: currentProvider,
-                isError: true,
-                errorInfo: parsed,
-                isStreaming: false,
-              }
-            : m
-        )
-      );
-    } finally {
-      setIsChatLoading(false);
-      setActiveLiveTool(null);
-      setActiveLiveStatus(null);
-      abortControllerRef.current = null;
-    }
-  };
 
   const renameMutation = useMutation({
     mutationFn: ({ id, titulo }: { id: number; titulo: string }) =>
@@ -374,7 +178,7 @@ export const AIAssistantPage: React.FC = () => {
     mutationFn: (id: number) => aiService.excluirConversa(id),
     onSuccess: (_, deletedId) => {
       if (selectedConversaId === deletedId) {
-        setSelectedConversaId(null);
+        handleStartNewChat();
       }
       queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
       setConversaToDelete(null);
@@ -429,7 +233,16 @@ export const AIAssistantPage: React.FC = () => {
   const handleSendChat = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!prompt.trim() || isChatLoading) return;
-    executeSendChat(prompt);
+    const text = prompt;
+    setPrompt('');
+    sendMessage({
+      promptText: text,
+      onSuccessCallback: (response) => {
+        if (response.conversa_id) {
+          lastLoadedConversaIdRef.current = response.conversa_id;
+        }
+      },
+    });
   };
 
   const handleKeyDownChat = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -442,7 +255,15 @@ export const AIAssistantPage: React.FC = () => {
   const handleRetryChat = (failedPrompt?: string) => {
     const textToSend = failedPrompt || prompt;
     if (!textToSend.trim() || isChatLoading) return;
-    executeSendChat(textToSend);
+    setPrompt('');
+    sendMessage({
+      promptText: textToSend,
+      onSuccessCallback: (response) => {
+        if (response.conversa_id) {
+          lastLoadedConversaIdRef.current = response.conversa_id;
+        }
+      },
+    });
   };
 
   const handleSwitchAndRetry = (targetProvider: AIProviderId, failedPrompt?: string) => {
@@ -455,13 +276,33 @@ export const AIAssistantPage: React.FC = () => {
 
     const textToSend = failedPrompt || prompt;
     if (!textToSend.trim() || isChatLoading) return;
-    executeSendChat(textToSend, targetProvider, targetModel);
+    setPrompt('');
+    sendMessage({
+      promptText: textToSend,
+      provedorOverride: targetProvider,
+      modeloOverride: targetModel,
+      onSuccessCallback: (response) => {
+        if (response.conversa_id) {
+          lastLoadedConversaIdRef.current = response.conversa_id;
+        }
+      },
+    });
+  };
+
+  const handleSelectConversa = (conversaId: number) => {
+    if (selectedConversaId === conversaId) return;
+    abortChat();
+    setSelectedConversaId(conversaId);
+    setPrompt('');
   };
 
   const handleStartNewChat = () => {
-    setSelectedConversaId(null);
+    abortChat();
+    resetToNewChat(selectedProvedor, selectedModelo);
+    lastLoadedConversaIdRef.current = null;
     setPrompt('');
   };
+
 
   const handleOpenRename = (conversa: AIConversaResumoResponse, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -561,9 +402,6 @@ export const AIAssistantPage: React.FC = () => {
   );
 
   const activeConversaObj = (conversasQuery.data || []).find((c) => c.id === selectedConversaId);
-  const provedoresList = provedoresQuery.data?.provedores || [];
-  const geminiProvedor = provedoresList.find((p) => p.id === 'gemini');
-  const ollamaProvedor = provedoresList.find((p) => p.id === 'ollama');
   const activeProvedorObj = provedoresList.find((p) => p.id === selectedProvedor);
 
   return (
@@ -684,7 +522,7 @@ export const AIAssistantPage: React.FC = () => {
                       return (
                         <div
                           key={conversa.id}
-                          onClick={() => setSelectedConversaId(conversa.id)}
+                          onClick={() => handleSelectConversa(conversa.id)}
                           className={`group relative p-2.5 rounded-xl cursor-pointer transition-all border ${
                             isSelected
                               ? 'bg-white dark:bg-[#00244D] border-[#427D9D] shadow-xs'
@@ -740,7 +578,7 @@ export const AIAssistantPage: React.FC = () => {
                     return (
                       <button
                         key={conversa.id}
-                        onClick={() => setSelectedConversaId(conversa.id)}
+                        onClick={() => handleSelectConversa(conversa.id)}
                         title={`${conversa.titulo} (${conversa.total_mensagens} msgs)`}
                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                           isSelected
@@ -963,17 +801,30 @@ export const AIAssistantPage: React.FC = () => {
                     onChange={(e) => setPrompt(e.target.value)}
                     onKeyDown={handleKeyDownChat}
                   />
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="md"
-                    isLoading={isChatLoading}
-                    disabled={!prompt.trim() || isChatLoading}
-                    rightIcon={<Send className="w-4 h-4" />}
-                    className="h-[42px] px-5 shrink-0"
-                  >
-                    Enviar
-                  </Button>
+                  {isChatLoading ? (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="md"
+                      onClick={abortChat}
+                      leftIcon={<Square className="w-3.5 h-3.5 fill-current" />}
+                      className="h-[42px] px-4 shrink-0 bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+                      title="Interromper geração de resposta da IA"
+                    >
+                      Parar
+                    </Button>
+                  ) : (
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      disabled={!prompt.trim()}
+                      rightIcon={<Send className="w-4 h-4" />}
+                      className="h-[42px] px-5 shrink-0"
+                    >
+                      Enviar
+                    </Button>
+                  )}
                 </div>
                 <div className="flex items-center justify-between px-1 text-[11px] text-[#8B95A3] dark:text-[#9BBEC8]/60">
                   <span>Pressione <strong>Enter</strong> para enviar ou <strong>Shift + Enter</strong> para quebrar linha</span>
