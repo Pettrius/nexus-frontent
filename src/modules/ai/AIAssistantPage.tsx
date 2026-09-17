@@ -44,6 +44,7 @@ import {
   AIConfiguracaoResponse,
   AIConversaResumoResponse,
   TestarChaveResponse,
+  TestarOllamaResponse,
   AIProviderId,
   AIToolCall,
 } from '../../types/ai';
@@ -105,8 +106,10 @@ export const AIAssistantPage: React.FC = () => {
   const [geminiApiKeyInput, setGeminiApiKeyInput] = useState('');
   const [geminiModeloConfig, setGeminiModeloConfig] = useState('');
   const [ollamaModeloConfig, setOllamaModeloConfig] = useState('');
+  const [ollamaUrlConfig, setOllamaUrlConfig] = useState('http://localhost:11434');
   const [provedorPadraoConfig, setProvedorPadraoConfig] = useState<AIProviderId>('gemini');
   const [testeResultado, setTesteResultado] = useState<TestarChaveResponse | null>(null);
+  const [testeOllamaResultado, setTesteOllamaResultado] = useState<TestarOllamaResponse | null>(null);
   const [configSuccessMsg, setConfigSuccessMsg] = useState<string | null>(null);
 
   // Queries
@@ -138,6 +141,7 @@ export const AIAssistantPage: React.FC = () => {
       setProvedorPadraoConfig(cfg.provedor_padrao);
       setGeminiModeloConfig(cfg.gemini_modelo);
       setOllamaModeloConfig(cfg.ollama_modelo);
+      setOllamaUrlConfig(cfg.ollama_base_url || 'http://localhost:11434');
 
       // Se ainda não escolheu manualmente na sessão
       if (!selectedModelo) {
@@ -384,6 +388,18 @@ export const AIAssistantPage: React.FC = () => {
     },
   });
 
+  const testarOllamaMutation = useMutation({
+    mutationFn: aiService.testarOllama,
+    onSuccess: (data) => {
+      setTesteOllamaResultado(data);
+      if (data.online && data.modelos_disponiveis?.length > 0) {
+        if (!ollamaModeloConfig || !data.modelos_disponiveis.includes(ollamaModeloConfig)) {
+          setOllamaModeloConfig(data.modelos_disponiveis[0]);
+        }
+      }
+    },
+  });
+
   const salvarConfigMutation = useMutation({
     mutationFn: aiService.atualizarConfiguracao,
     onSuccess: (data) => {
@@ -392,6 +408,7 @@ export const AIAssistantPage: React.FC = () => {
       setConfigSuccessMsg('Configurações de IA salvas com sucesso!');
       setGeminiApiKeyInput('');
       setTesteResultado(null);
+      setTesteOllamaResultado(null);
       setTimeout(() => setConfigSuccessMsg(null), 4000);
     },
   });
@@ -469,6 +486,12 @@ export const AIAssistantPage: React.FC = () => {
     testarChaveMutation.mutate({ gemini_api_key: geminiApiKeyInput.trim() });
   };
 
+  const handleTestarOllama = () => {
+    testarOllamaMutation.mutate({
+      ollama_base_url: ollamaUrlConfig.trim() || undefined,
+    });
+  };
+
   const handleSalvarConfiguracoes = (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -481,6 +504,7 @@ export const AIAssistantPage: React.FC = () => {
       gemini_api_key: geminiApiKeyInput.trim() || undefined,
       gemini_modelo: geminiModeloConfig || undefined,
       ollama_modelo: ollamaModeloConfig || undefined,
+      ollama_base_url: ollamaUrlConfig.trim() || undefined,
     });
   };
 
@@ -1178,15 +1202,118 @@ export const AIAssistantPage: React.FC = () => {
                     <Server className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Ollama (Servidor Local)</h4>
-                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Execução no servidor local da sua empresa, sem custos adicionais</p>
+                    <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Ollama (Servidor Local de IA)</h4>
+                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                      Execução privada no servidor ou máquina dedicada da sua empresa, sem custos por token
+                    </p>
                   </div>
                 </div>
-                <Badge variant={ollamaProvedor?.disponivel ? 'success' : 'neutral'}>
-                  {ollamaProvedor?.disponivel ? 'Online (Porta 11434)' : 'Conectado'}
+                <Badge
+                  variant={
+                    testeOllamaResultado
+                      ? testeOllamaResultado.online
+                        ? 'success'
+                        : 'danger'
+                      : ollamaProvedor?.disponivel
+                      ? 'success'
+                      : 'neutral'
+                  }
+                >
+                  {testeOllamaResultado
+                    ? testeOllamaResultado.online
+                      ? 'Online & Conectado'
+                      : 'Inacessível'
+                    : ollamaProvedor?.disponivel
+                    ? 'Disponível'
+                    : 'Não Verificado'}
                 </Badge>
               </div>
 
+              {/* Campo 1: URL do Servidor Ollama */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#002B5B] dark:text-white block">
+                  Endereço do Servidor Ollama (URL / IP Local)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={ollamaUrlConfig}
+                    onChange={(e) => {
+                      setOllamaUrlConfig(e.target.value);
+                      setTesteOllamaResultado(null);
+                    }}
+                    placeholder="Ex: http://localhost:11434 ou http://192.168.1.100:11434"
+                    className="flex-1 text-xs bg-white dark:bg-[#001C3E] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-3 py-2 text-[#2E3644] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleTestarOllama}
+                    isLoading={testarOllamaMutation.isPending}
+                    leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                  >
+                    Testar Conexão
+                  </Button>
+                </div>
+                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
+                  Informe a URL do computador ou servidor onde o Ollama está rodando na sua rede.
+                </p>
+              </div>
+
+              {/* Feedback de Teste de Conexão */}
+              {testeOllamaResultado && (
+                <div
+                  className={`p-3.5 rounded-xl text-xs space-y-2.5 animate-in fade-in ${
+                    testeOllamaResultado.online
+                      ? 'bg-[#2F9E6D]/10 text-[#2F9E6D] dark:text-emerald-300 border border-[#2F9E6D]/30'
+                      : 'bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-semibold">
+                    {testeOllamaResultado.online ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <XCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{testeOllamaResultado.mensagem}</span>
+                  </div>
+
+                  {testeOllamaResultado.online &&
+                    testeOllamaResultado.modelos_disponiveis &&
+                    testeOllamaResultado.modelos_disponiveis.length > 0 && (
+                      <div className="space-y-1.5 pt-1 border-t border-emerald-500/20">
+                        <span className="text-[11px] font-medium text-[#2E3644] dark:text-emerald-200 block">
+                          Modelos detectados no servidor (clique para selecionar como padrão):
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {testeOllamaResultado.modelos_disponiveis.map((mod) => (
+                            <button
+                              key={mod}
+                              type="button"
+                              onClick={() => setOllamaModeloConfig(mod)}
+                              className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-all ${
+                                ollamaModeloConfig === mod
+                                  ? 'bg-[#2F9E6D] text-white shadow-xs'
+                                  : 'bg-white dark:bg-[#001C3E] text-[#002B5B] dark:text-white border border-[#2F9E6D]/40 hover:bg-[#2F9E6D]/10'
+                              }`}
+                            >
+                              {mod} {ollamaModeloConfig === mod && '✓'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  {!testeOllamaResultado.online && (
+                    <p className="text-[11px] text-[#5E6878] dark:text-red-200/80 leading-relaxed pt-1 border-t border-red-500/20">
+                      💡 <strong>Dica de rede:</strong> Se o Ollama estiver rodando em outro computador da rede local, certifique-se de configurar a variável de ambiente <code>OLLAMA_HOST=0.0.0.0</code> na máquina que hospeda o Ollama para liberar o acesso de outros computadores.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Campo 2: Modelo Padrão do Ollama */}
               <div>
                 <label className="text-xs font-bold text-[#002B5B] dark:text-white block mb-1">
                   Modelo Padrão do Ollama
@@ -1195,9 +1322,12 @@ export const AIAssistantPage: React.FC = () => {
                   type="text"
                   value={ollamaModeloConfig}
                   onChange={(e) => setOllamaModeloConfig(e.target.value)}
-                  placeholder="Ex: gemma4:e4b, llama3:8b, mistral"
+                  placeholder="Ex: llama3.2, qwen2.5:7b, mistral, granite3.2"
                   className="w-full text-xs bg-white dark:bg-[#001C3E] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-3 py-2 text-[#2E3644] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
                 />
+                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-1">
+                  Nome do modelo instalado no seu Ollama para responder as mensagens quando o provedor local estiver ativo.
+                </p>
               </div>
             </Card>
 

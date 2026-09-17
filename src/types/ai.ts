@@ -53,6 +53,7 @@ export interface AIConfiguracaoResponse {
   gemini_api_key_mascarada: string | null;
   gemini_modelo: string;
   ollama_modelo: string;
+  ollama_base_url?: string | null;
   origem_chave_gemini: 'tenant' | 'servidor' | 'nenhuma';
   atualizado_em: string | null;
 }
@@ -63,6 +64,7 @@ export interface AIConfiguracaoUpdatePayload {
   remover_gemini_api_key?: boolean;
   gemini_modelo?: string;
   ollama_modelo?: string;
+  ollama_base_url?: string;
 }
 
 export interface TestarChavePayload {
@@ -71,6 +73,16 @@ export interface TestarChavePayload {
 
 export interface TestarChaveResponse {
   valida: boolean;
+  mensagem: string;
+  modelos_disponiveis: string[];
+}
+
+export interface TestarOllamaPayload {
+  ollama_base_url?: string;
+}
+
+export interface TestarOllamaResponse {
+  online: boolean;
   mensagem: string;
   modelos_disponiveis: string[];
 }
