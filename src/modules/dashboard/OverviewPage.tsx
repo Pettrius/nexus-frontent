@@ -35,36 +35,25 @@ import {
   FileText,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-
-type PresetPeriodo = 'todos' | 'hoje' | 'ontem' | 'estaSemana' | 'semanaPassada' | 'esteMes' | 'mesPassado' | 'anoAtual' | 'personalizado';
-type StatusVendaFilter = 'all' | 'concluida' | 'prospecto' | 'cancelada';
+import {
+  useFilterStore,
+  PresetPeriodo,
+  StatusVendaFilter,
+  formatYMD,
+} from '../../store/useFilterStore';
 
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
 
   // ==========================================
-  // ESTADOS DE FILTRO GLOBAL (AFETAM TUDO)
+  // ESTADOS DE FILTRO GLOBAL (PERSISTIDOS VIA STORE)
   // ==========================================
-  const [presetPeriodo, setPresetPeriodo] = useState<PresetPeriodo>('esteMes');
-  const [statusVenda, setStatusVenda] = useState<StatusVendaFilter>('all');
-
-  const [dataInicio, setDataInicio] = useState(() => {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    const y = start.getFullYear();
-    const m = String(start.getMonth() + 1).padStart(2, '0');
-    const d = String(start.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  });
-
-  const [dataFim, setDataFim] = useState(() => {
-    const now = new Date();
-    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    const y = end.getFullYear();
-    const m = String(end.getMonth() + 1).padStart(2, '0');
-    const d = String(end.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  });
+  const {
+    overview: { presetPeriodo, statusVenda, dataInicio, dataFim },
+    setOverviewFilters,
+    resetOverviewFilters,
+    setFinanceiroFilters,
+  } = useFilterStore();
 
   // ==========================================
   // QUERIES DE DADOS
@@ -99,14 +88,6 @@ export const OverviewPage: React.FC = () => {
   const produtosMap = useMemo(() => new Map(produtos.map((p) => [p.id, p])), [produtos]);
   const categoriasMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
 
-  // Formatador YYYY-MM-DD
-  const formatYMD = (d: Date) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
   // Helper de comparação segura de datas
   const isDateInRange = (dateStr?: string | null): boolean => {
     if (!dateStr) return true;
@@ -119,26 +100,27 @@ export const OverviewPage: React.FC = () => {
 
   // Handler de Presets de Data
   const applyPreset = (preset: PresetPeriodo) => {
-    setPresetPeriodo(preset);
     const now = new Date();
+    let newStart = '';
+    let newEnd = '';
 
     if (preset === 'hoje') {
       const s = formatYMD(now);
-      setDataInicio(s);
-      setDataFim(s);
+      newStart = s;
+      newEnd = s;
     } else if (preset === 'ontem') {
       const y = new Date(now);
       y.setDate(y.getDate() - 1);
       const s = formatYMD(y);
-      setDataInicio(s);
-      setDataFim(s);
+      newStart = s;
+      newEnd = s;
     } else if (preset === 'estaSemana') {
       const d = new Date(now);
       const day = d.getDay();
       const diff = d.getDate() - day + (day === 0 ? -6 : 1);
       const monday = new Date(d.setDate(diff));
-      setDataInicio(formatYMD(monday));
-      setDataFim(formatYMD(now));
+      newStart = formatYMD(monday);
+      newEnd = formatYMD(now);
     } else if (preset === 'semanaPassada') {
       const d = new Date(now);
       const day = d.getDay();
@@ -146,32 +128,37 @@ export const OverviewPage: React.FC = () => {
       const lastMonday = new Date(d.setDate(diff));
       const lastSunday = new Date(lastMonday);
       lastSunday.setDate(lastMonday.getDate() + 6);
-      setDataInicio(formatYMD(lastMonday));
-      setDataFim(formatYMD(lastSunday));
+      newStart = formatYMD(lastMonday);
+      newEnd = formatYMD(lastSunday);
     } else if (preset === 'esteMes') {
       const start = new Date(now.getFullYear(), now.getMonth(), 1);
       const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      setDataInicio(formatYMD(start));
-      setDataFim(formatYMD(end));
+      newStart = formatYMD(start);
+      newEnd = formatYMD(end);
     } else if (preset === 'mesPassado') {
       const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       const end = new Date(now.getFullYear(), now.getMonth(), 0);
-      setDataInicio(formatYMD(start));
-      setDataFim(formatYMD(end));
+      newStart = formatYMD(start);
+      newEnd = formatYMD(end);
     } else if (preset === 'anoAtual') {
       const start = new Date(now.getFullYear(), 0, 1);
       const end = new Date(now.getFullYear(), 11, 31);
-      setDataInicio(formatYMD(start));
-      setDataFim(formatYMD(end));
+      newStart = formatYMD(start);
+      newEnd = formatYMD(end);
     } else if (preset === 'todos') {
-      setDataInicio('');
-      setDataFim('');
+      newStart = '';
+      newEnd = '';
     }
+
+    setOverviewFilters({
+      presetPeriodo: preset,
+      dataInicio: newStart,
+      dataFim: newEnd,
+    });
   };
 
   const handleResetFilters = () => {
-    applyPreset('esteMes');
-    setStatusVenda('all');
+    resetOverviewFilters();
   };
 
   // ==========================================
@@ -386,8 +373,10 @@ export const OverviewPage: React.FC = () => {
               label="Data Inicial"
               value={dataInicio}
               onChange={(val) => {
-                setDataInicio(val);
-                setPresetPeriodo('personalizado');
+                setOverviewFilters({
+                  dataInicio: val,
+                  presetPeriodo: 'personalizado',
+                });
               }}
               placeholder="DD/MM/AAAA"
             />
@@ -398,8 +387,10 @@ export const OverviewPage: React.FC = () => {
               label="Data Final"
               value={dataFim}
               onChange={(val) => {
-                setDataFim(val);
-                setPresetPeriodo('personalizado');
+                setOverviewFilters({
+                  dataFim: val,
+                  presetPeriodo: 'personalizado',
+                });
               }}
               placeholder="DD/MM/AAAA"
             />
@@ -409,7 +400,7 @@ export const OverviewPage: React.FC = () => {
             <Select
               label="Condição de Venda"
               value={statusVenda}
-              onChange={(e) => setStatusVenda(e.target.value as StatusVendaFilter)}
+              onChange={(e) => setOverviewFilters({ statusVenda: e.target.value as StatusVendaFilter })}
               options={[
                 { value: 'all', label: 'Todas as Vendas' },
                 { value: 'concluida', label: 'Vendas Concluídas' },
