@@ -100,7 +100,7 @@ function getModelMetadata(providerId: string, modelId: string): {
     };
   }
 
-  // 2. Ollama Local / On-Premises
+  // 2. Ollama Local
   if (
     providerId === 'ollama' ||
     m.includes('granite') ||
@@ -115,7 +115,7 @@ function getModelMetadata(providerId: string, modelId: string): {
       const version = versionMatch ? versionMatch[1] : '';
       return {
         displayName: `IBM Granite ${version || modelId}`,
-        badgeText: 'Local On-Premises',
+        badgeText: 'Servidor Local',
         badgeVariant: 'local',
         description: 'Modelo local da IBM otimizado para tarefas corporativas e agentes',
       };
@@ -123,23 +123,23 @@ function getModelMetadata(providerId: string, modelId: string): {
     if (m.includes('gemma')) {
       return {
         displayName: `Google Gemma (${modelId})`,
-        badgeText: 'Local On-Premises',
+        badgeText: 'Servidor Local',
         badgeVariant: 'local',
-        description: 'Inferência local leve e precisa no servidor da sua empresa',
+        description: 'Modelo local leve e preciso no servidor da sua empresa',
       };
     }
     if (m.includes('llama')) {
       return {
         displayName: `Meta Llama (${modelId})`,
-        badgeText: 'Local On-Premises',
+        badgeText: 'Servidor Local',
         badgeVariant: 'local',
-        description: 'Modelo open-source de alta performance da Meta',
+        description: 'Modelo de alta performance da Meta no servidor local',
       };
     }
     if (m.includes('mistral') || m.includes('mixtral')) {
       return {
         displayName: `Mistral AI (${modelId})`,
-        badgeText: 'Local On-Premises',
+        badgeText: 'Servidor Local',
         badgeVariant: 'local',
         description: 'Excelente para raciocínio lógico em português',
       };
@@ -147,7 +147,7 @@ function getModelMetadata(providerId: string, modelId: string): {
     if (m.includes('deepseek') || m.includes('qwen')) {
       return {
         displayName: `DeepSeek / Qwen (${modelId})`,
-        badgeText: 'Local On-Premises',
+        badgeText: 'Servidor Local',
         badgeVariant: 'local',
         description: 'Alta eficiência computacional local',
       };
@@ -156,7 +156,7 @@ function getModelMetadata(providerId: string, modelId: string): {
       displayName: modelId,
       badgeText: 'Local',
       badgeVariant: 'local',
-      description: 'Modelo local instalado no Ollama',
+      description: 'Modelo instalado no servidor local (Ollama)',
     };
   }
 
@@ -461,7 +461,7 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                         </span>
                       </div>
                       <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-medium bg-[#002B5B]/5 dark:bg-white/10 text-[#5E6878] dark:text-[#9BBEC8]">
-                        {isGemini ? 'Nuvem / BYOK' : isOllama ? 'Local / Offline' : 'API'}
+                        {isGemini ? 'Nuvem' : isOllama ? 'Servidor Local' : 'API'}
                       </span>
                     </div>
 
@@ -583,7 +583,7 @@ export const AIModelSelector: React.FC<AIModelSelectorProps> = ({
                 className="flex items-center gap-1 font-bold text-[#002B5B] dark:text-white hover:text-[#427D9D] dark:hover:text-sky-300 transition-colors py-1 px-2 rounded-lg hover:bg-white dark:hover:bg-white/10 border border-transparent hover:border-[#002B5B]/10 dark:hover:border-white/10 text-[11px] ml-auto"
               >
                 <Settings className="w-3.5 h-3.5" />
-                <span>Configurações & BYOK</span>
+                <span>Configurações</span>
               </button>
             )}
           </div>

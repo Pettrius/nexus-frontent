@@ -56,7 +56,7 @@ export function parseAIError(
         'A cota gratuita ou limite de tokens por minuto da sua chave Google Gemini foi atingida temporariamente nos servidores do Google Cloud.',
       suggestion: retryFormatted
         ? `Aguarde cerca de ${retryFormatted} para enviar uma nova mensagem com Gemini ou alterne agora mesmo para o provedor local Ollama.`
-        : 'Você pode alternar temporariamente para o provedor local Ollama ou cadastrar uma nova chave na aba Configurações & BYOK.',
+        : 'Você pode alternar temporariamente para o provedor local Ollama ou cadastrar uma nova chave na aba Configurações.',
       retryAfterSeconds: retrySec,
       retryAfterFormatted: retryFormatted,
       rawDetail: detail,
@@ -82,7 +82,7 @@ export function parseAIError(
       description:
         'Não foi possível autenticar junto à API do Google Gemini. A chave configurada pode estar incorreta, desativada ou ausente.',
       suggestion:
-        'Acesse a aba "Configurações & BYOK" para cadastrar e testar uma chave de API válida obtida no Google AI Studio.',
+        'Acesse a aba "Configurações" para cadastrar e testar uma chave de API válida obtida no Google AI Studio.',
       rawDetail: detail,
       provider,
       failedPrompt,

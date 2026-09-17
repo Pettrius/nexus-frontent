@@ -16,12 +16,9 @@ import {
   Bot,
   Sparkles,
   Send,
-  TrendingUp,
   AlertTriangle,
-  Package,
   BrainCircuit,
   MessageSquare,
-  Zap,
   Loader2,
   Plus,
   Trash2,
@@ -46,8 +43,6 @@ import {
 import {
   AIConfiguracaoResponse,
   AIConversaResumoResponse,
-  AIInsightsResponse,
-  AISugestoesEstoqueResponse,
   TestarChaveResponse,
   AIProviderId,
   AIToolCall,
@@ -69,7 +64,7 @@ interface ChatMessage {
 
 export const AIAssistantPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'chat' | 'insights' | 'estoque' | 'configuracoes'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'configuracoes'>('chat');
 
   // Estado da conversa ativa
   const [selectedConversaId, setSelectedConversaId] = useState<number | null>(null);
@@ -87,7 +82,13 @@ export const AIAssistantPage: React.FC = () => {
 
   // Formulário de envio do chat
   const [prompt, setPrompt] = useState('');
-  const [contexto, setContexto] = useState('');
+  const [contexto, setContexto] = useState<string>(() => {
+    try {
+      return localStorage.getItem('nexus_ai_contexto_adicional') || '';
+    } catch {
+      return '';
+    }
+  });
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome-msg',
@@ -100,19 +101,13 @@ export const AIAssistantPage: React.FC = () => {
     },
   ]);
 
-  // Estados da aba de Configuração & BYOK
+  // Estados da aba de Configurações
   const [geminiApiKeyInput, setGeminiApiKeyInput] = useState('');
   const [geminiModeloConfig, setGeminiModeloConfig] = useState('');
   const [ollamaModeloConfig, setOllamaModeloConfig] = useState('');
   const [provedorPadraoConfig, setProvedorPadraoConfig] = useState<AIProviderId>('gemini');
   const [testeResultado, setTesteResultado] = useState<TestarChaveResponse | null>(null);
   const [configSuccessMsg, setConfigSuccessMsg] = useState<string | null>(null);
-
-  const [insightsData, setInsightsData] = useState<AIInsightsResponse | null>(null);
-  const [insightsError, setInsightsError] = useState<AIErrorInfo | null>(null);
-
-  const [estoqueData, setEstoqueData] = useState<AISugestoesEstoqueResponse | null>(null);
-  const [estoqueError, setEstoqueError] = useState<AIErrorInfo | null>(null);
 
   // Queries
   const provedoresQuery = useQuery({
@@ -401,34 +396,6 @@ export const AIAssistantPage: React.FC = () => {
     },
   });
 
-  const insightsMutation = useMutation({
-    mutationFn: () => aiService.insightsVendas({ provedor: selectedProvedor, modelo: selectedModelo || undefined }),
-    onMutate: () => {
-      setInsightsError(null);
-    },
-    onSuccess: (data) => {
-      setInsightsData(data);
-      setInsightsError(null);
-    },
-    onError: (error: any) => {
-      setInsightsError(parseAIError(error, selectedProvedor));
-    },
-  });
-
-  const estoqueMutation = useMutation({
-    mutationFn: () => aiService.sugestoesEstoque({ provedor: selectedProvedor, modelo: selectedModelo || undefined }),
-    onMutate: () => {
-      setEstoqueError(null);
-    },
-    onSuccess: (data) => {
-      setEstoqueData(data);
-      setEstoqueError(null);
-    },
-    onError: (error: any) => {
-      setEstoqueError(parseAIError(error, selectedProvedor));
-    },
-  });
-
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -465,10 +432,6 @@ export const AIAssistantPage: React.FC = () => {
     const textToSend = failedPrompt || prompt;
     if (!textToSend.trim() || isChatLoading) return;
     executeSendChat(textToSend, targetProvider, targetModel);
-  };
-
-  const handleQuickPrompt = (quickText: string) => {
-    setPrompt(quickText);
   };
 
   const handleStartNewChat = () => {
@@ -508,6 +471,11 @@ export const AIAssistantPage: React.FC = () => {
 
   const handleSalvarConfiguracoes = (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      localStorage.setItem('nexus_ai_contexto_adicional', contexto);
+    } catch {
+      // ignore
+    }
     salvarConfigMutation.mutate({
       provedor_padrao: provedorPadraoConfig,
       gemini_api_key: geminiApiKeyInput.trim() || undefined,
@@ -577,7 +545,7 @@ export const AIAssistantPage: React.FC = () => {
             Assistente de IA Operations Core
           </h1>
           <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
-            Inteligência híbrida conectada ao Google Gemini (Nuvem / BYOK) e Ollama (Servidor Local).
+            Inteligência artificial integrada ao Google Gemini (Nuvem) e servidor local.
           </p>
         </div>
 
@@ -595,34 +563,6 @@ export const AIAssistantPage: React.FC = () => {
             Chat IA
           </button>
           <button
-            onClick={() => {
-              setActiveTab('insights');
-              if (!insightsData) insightsMutation.mutate();
-            }}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'insights'
-                ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
-                : 'text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
-            }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            Insights Vendas
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab('estoque');
-              if (!estoqueData) estoqueMutation.mutate();
-            }}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'estoque'
-                ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
-                : 'text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white'
-            }`}
-          >
-            <Package className="w-3.5 h-3.5" />
-            Plano Estoque
-          </button>
-          <button
             onClick={() => setActiveTab('configuracoes')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'configuracoes'
@@ -631,16 +571,14 @@ export const AIAssistantPage: React.FC = () => {
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
-            Configurações & BYOK
+            Configurações
           </button>
         </div>
       </div>
 
       {/* TAB 1: CHAT INTERATIVO COM SELEÇÃO DE PROVEDOR E PERSISTÊNCIA */}
       {activeTab === 'chat' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Main Chat Area */}
-          <div className="lg:col-span-8 xl:col-span-8 2xl:col-span-9 flex flex-col md:flex-row h-[calc(100vh-14rem)] min-h-[600px] max-h-[920px] bg-white dark:bg-[#00244D] rounded-3xl border border-[#002B5B]/10 dark:border-white/15 shadow-md overflow-hidden relative transition-colors">
+        <div className="w-full flex flex-col md:flex-row h-[calc(100vh-14rem)] min-h-[600px] max-h-[920px] bg-white dark:bg-[#00244D] rounded-3xl border border-[#002B5B]/10 dark:border-white/15 shadow-md overflow-hidden relative transition-colors">
             {/* Sidebar de Histórico de Conversas */}
             <div
               className={`${
@@ -851,7 +789,7 @@ export const AIAssistantPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>
-                        Nenhuma chave do Google Gemini foi cadastrada. Configure seu BYOK para inferência rápida na nuvem.
+                        Nenhuma chave do Google Gemini foi cadastrada. Cadastre uma chave nas configurações para utilizar a IA na nuvem.
                       </span>
                     </div>
                     <button
@@ -1006,7 +944,7 @@ export const AIAssistantPage: React.FC = () => {
                 </div>
 
                 {/* Barra Inferior do Chat: Seletor de Modelo + Dica de Teclado */}
-                <div className="flex items-center justify-between px-1">
+                {/* <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <AIModelSelector
                       provedores={provedoresList}
@@ -1027,276 +965,13 @@ export const AIAssistantPage: React.FC = () => {
                   <span className="text-[10px] text-[#8B95A3] dark:text-[#9BBEC8] font-medium hidden sm:inline">
                     Pressione <strong>Enter</strong> para enviar a pergunta
                   </span>
-                </div>
+                </div> */}
               </form>
-            </div>
-          </div>
-
-          {/* Painel Lateral: Contexto & Sugestões Rápidas */}
-          <div className="lg:col-span-4 xl:col-span-4 2xl:col-span-3 space-y-4">
-            <Card padding="md" className="space-y-4 border border-[#427D9D]/30 dark:border-white/15 bg-gradient-to-br from-white to-[#F4F8FA] dark:from-[#00244D] dark:to-[#001C3E]">
-              <div className="flex items-center gap-2">
-                <BrainCircuit className="w-5 h-5 text-[#427D9D] dark:text-sky-300" />
-                <h3 className="font-bold text-[#002B5B] dark:text-white text-sm">Contexto Adicional da Empresa</h3>
-              </div>
-              <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
-                Adicione instruções específicas para a IA personalizar a análise das operações.
-              </p>
-              <Input
-                placeholder="Ex: Empresa de Varejo de Eletrônicos em SP"
-                value={contexto}
-                onChange={(e) => setContexto(e.target.value)}
-              />
-            </Card>
-
-            <Card padding="md" className="space-y-3 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-              <h4 className="text-xs uppercase font-extrabold tracking-wider text-[#002B5B] dark:text-white flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-[#C98A12] dark:text-amber-400" /> Sugestões de Perguntas
-              </h4>
-
-              <div className="space-y-2">
-                {[
-                  'Como posso melhorar a margem de lucro este mês?',
-                  'Quais produtos apresentam maior risco de desabastecimento?',
-                  'Gere uma recomendação de compra para reposição.',
-                  'Qual é a projeção de faturamento com base no histórico?',
-                ].map((q, i) => (
-                  <button
-                    key={i}
-                    onClick={() => handleQuickPrompt(q)}
-                    className="w-full text-left text-xs p-2.5 rounded-xl bg-[#F4F7FA] dark:bg-[#001C3E] hover:bg-[#002B5B]/5 dark:hover:bg-white/10 text-[#2E3644] dark:text-slate-200 font-medium border border-[#002B5B]/8 dark:border-white/10 transition-colors flex items-center justify-between group"
-                  >
-                    <span>{q}</span>
-                    <Sparkles className="w-3 h-3 text-[#427D9D] dark:text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2" />
-                  </button>
-                ))}
-              </div>
-            </Card>
           </div>
         </div>
       )}
 
-      {/* TAB 2: INSIGHTS EXECUTIVOS DE VENDAS */}
-      {activeTab === 'insights' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#002B5B] dark:text-white flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-[#2F9E6D] dark:text-emerald-400" /> Parecer Executivo de Vendas
-            </h2>
-            <div className="flex items-center gap-2">
-              {/* Seletor Unificado de Modelo */}
-              <AIModelSelector
-                provedores={provedoresList}
-                selectedProvedor={selectedProvedor}
-                selectedModelo={selectedModelo}
-                defaultProvedor={defaultProvedor}
-                defaultModelo={defaultModelo}
-                onSelect={(prov, mod) => {
-                  setSelectedProvedor(prov);
-                  setSelectedModelo(mod);
-                }}
-                onSetAsDefault={handleSetModelAsDefault}
-                onOpenConfig={() => setActiveTab('configuracoes')}
-                isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
-                placement="bottom-end"
-              />
-
-              <Button
-                variant="outline"
-                size="sm"
-                isLoading={insightsMutation.isPending}
-                onClick={() => insightsMutation.mutate()}
-              >
-                Recalcular Insights
-              </Button>
-            </div>
-          </div>
-
-          {insightsMutation.isPending ? (
-            <Card padding="lg" className="text-center py-16 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-              <Loader2 className="w-8 h-8 animate-spin text-[#427D9D] mx-auto mb-3" />
-              <p className="text-sm font-semibold text-[#002B5B] dark:text-white">
-                Processando modelo de IA ({selectedProvedor.toUpperCase()}) sobre transações e faturamento do tenant...
-              </p>
-            </Card>
-          ) : insightsError ? (
-            <div className="space-y-4">
-              <AIErrorCard
-                errorInfo={insightsError}
-                onRetry={() => insightsMutation.mutate()}
-                onSwitchProviderAndRetry={(targetProvider) => {
-                  setSelectedProvedor(targetProvider);
-                  const targetModel =
-                    targetProvider === 'gemini'
-                      ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
-                      : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b');
-                  setSelectedModelo(targetModel);
-                  setTimeout(() => insightsMutation.mutate(), 50);
-                }}
-                onOpenConfig={() => setActiveTab('configuracoes')}
-              />
-            </div>
-          ) : insightsData ? (
-            <div className="space-y-4">
-              <Card padding="lg" className="border-l-4 border-l-[#2F9E6D] bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xs uppercase font-extrabold tracking-widest text-[#2F9E6D] dark:text-emerald-400">
-                    Resumo Executivo Preditivo
-                  </h3>
-                  <Badge variant="info">
-                    {insightsData.provedor === 'gemini' ? '☁️ Google Gemini' : '🖥️ Ollama'} • {insightsData.modelo}
-                  </Badge>
-                </div>
-                <p className="text-base font-semibold text-[#002B5B] dark:text-white leading-relaxed">
-                  {insightsData.resumo_executivo}
-                </p>
-              </Card>
-
-              <Card padding="lg" className="bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
-                  <h4 className="text-sm font-bold text-[#002B5B] dark:text-white">Análise Detalhada Operacional</h4>
-                  <span className="text-xs text-[#8B95A3] dark:text-[#9BBEC8]">
-                    Gerado em: {new Date(insightsData.data_geracao).toLocaleString('pt-BR')}
-                  </span>
-                </div>
-                <MarkdownRenderer content={insightsData.analise_detalhada} />
-              </Card>
-            </div>
-          ) : (
-            <Card padding="lg" className="text-center py-12 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-              <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8]">Clique em "Recalcular Insights" para gerar o relatório.</p>
-            </Card>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: PLANO PREDITIVO DE ESTOQUE */}
-      {activeTab === 'estoque' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-[#002B5B] dark:text-white flex items-center gap-2">
-              <Package className="w-5 h-5 text-[#C98A12] dark:text-amber-400" /> Plano Preditivo de Reposição de Estoque
-            </h2>
-            <div className="flex items-center gap-2">
-              {/* Seletor Unificado de Modelo */}
-              <AIModelSelector
-                provedores={provedoresList}
-                selectedProvedor={selectedProvedor}
-                selectedModelo={selectedModelo}
-                defaultProvedor={defaultProvedor}
-                defaultModelo={defaultModelo}
-                onSelect={(prov, mod) => {
-                  setSelectedProvedor(prov);
-                  setSelectedModelo(mod);
-                }}
-                onSetAsDefault={handleSetModelAsDefault}
-                onOpenConfig={() => setActiveTab('configuracoes')}
-                isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
-                placement="bottom-end"
-              />
-
-              <Button
-                variant="outline"
-                size="sm"
-                isLoading={estoqueMutation.isPending}
-                onClick={() => estoqueMutation.mutate()}
-              >
-                Analisar Inventário
-              </Button>
-            </div>
-          </div>
-
-          {estoqueMutation.isPending ? (
-            <Card padding="lg" className="text-center py-16 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-              <Loader2 className="w-8 h-8 animate-spin text-[#C98A12] mx-auto mb-3" />
-              <p className="text-sm font-semibold text-[#002B5B] dark:text-white">
-                Cruzando saldo atual com limites mínimos cadastrados...
-              </p>
-            </Card>
-          ) : estoqueError ? (
-            <div className="space-y-4">
-              <AIErrorCard
-                errorInfo={estoqueError}
-                onRetry={() => estoqueMutation.mutate()}
-                onSwitchProviderAndRetry={(targetProvider) => {
-                  setSelectedProvedor(targetProvider);
-                  const targetModel =
-                    targetProvider === 'gemini'
-                      ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
-                      : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b');
-                  setSelectedModelo(targetModel);
-                  setTimeout(() => estoqueMutation.mutate(), 50);
-                }}
-                onOpenConfig={() => setActiveTab('configuracoes')}
-              />
-            </div>
-          ) : estoqueData ? (
-            <div className="space-y-4">
-              <Card padding="md" className="bg-[#FAEFD6] dark:bg-amber-500/10 border border-[#C98A12]/30 dark:border-amber-500/20">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-3">
-                    <AlertTriangle className="w-5 h-5 text-[#C98A12] dark:text-amber-400 shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-sm font-bold text-[#C98A12] dark:text-amber-300">Parecer Geral da IA</h4>
-                      <p className="text-xs text-[#2E3644] dark:text-slate-200 mt-1 font-medium">
-                        {estoqueData.parecer_geral_ia}
-                      </p>
-                    </div>
-                  </div>
-                  <Badge variant="warning">
-                    {estoqueData.provedor === 'gemini' ? '☁️ Google Gemini' : '🖥️ Ollama'}
-                  </Badge>
-                </div>
-              </Card>
-
-              <div className="border border-[#002B5B]/10 dark:border-white/15 rounded-2xl overflow-hidden bg-white dark:bg-[#00244D] shadow-xs">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-[#EDF1F6] dark:bg-white/5 text-[#002B5B] dark:text-white font-bold text-xs uppercase border-b border-[#002B5B]/10 dark:border-white/10">
-                    <tr>
-                      <th className="p-3.5">Produto ID / Nome</th>
-                      <th className="p-3.5">Saldo Atual</th>
-                      <th className="p-3.5">Estoque Mínimo</th>
-                      <th className="p-3.5">Sugestão Preditiva da IA</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#002B5B]/8 dark:divide-white/5">
-                    {estoqueData.itens_criticos.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="p-8 text-center text-[#5E6878] dark:text-slate-400">
-                          Todos os itens analisados estão em níveis saudáveis de estoque.
-                        </td>
-                      </tr>
-                    ) : (
-                      estoqueData.itens_criticos.map((item) => (
-                        <tr key={item.produto_id} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
-                          <td className="p-3.5 font-bold text-[#002B5B] dark:text-white">{item.produto_nome}</td>
-                          <td className="p-3.5 num-tabular font-bold text-[#C63B3B] dark:text-rose-400">
-                            {item.saldo_atual}
-                          </td>
-                          <td className="p-3.5 num-tabular font-semibold text-[#5E6878] dark:text-[#9BBEC8]">
-                            {item.estoque_minimo}
-                          </td>
-                          <td className="p-3.5 text-xs text-[#2E3644] dark:text-white font-medium">
-                            <Badge variant="danger" className="mb-1 block w-max">
-                              {item.sugestao_ia}
-                            </Badge>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            <Card padding="lg" className="text-center py-12 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-              <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8]">Clique em "Analisar Inventário" para executar o plano.</p>
-            </Card>
-          )}
-        </div>
-      )}
-
-      {/* TAB 4: CONFIGURAÇÕES DE IA & BYOK */}
+      {/* TAB 2: CONFIGURAÇÕES DE IA */}
       {activeTab === 'configuracoes' && (
         <div className="space-y-6 max-w-5xl 2xl:max-w-6xl">
           {configSuccessMsg && (
@@ -1306,7 +981,7 @@ export const AIAssistantPage: React.FC = () => {
             </div>
           )}
 
-          {/* Banner de Apresentação do BYOK */}
+          {/* Banner de Apresentação */}
           <Card padding="lg" className="bg-gradient-to-br from-[#002B5B] to-[#1A4574] text-white border-0 shadow-lg">
             <div className="flex items-start gap-4">
               <div className="p-3 bg-white/10 rounded-2xl shrink-0">
@@ -1314,19 +989,55 @@ export const AIAssistantPage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  Bring Your Own Key (BYOK) & Arquitetura Híbrida
+                  Configurações de Inteligência Artificial
                 </h3>
                 <p className="text-xs text-white/80 leading-relaxed">
-                  Cadastre a chave de API do <strong>Google Gemini</strong> da sua empresa para ter acesso à inteligência de ponta na nuvem.
-                  Suas chaves são criptografadas no banco de dados isolado da sua empresa com chave simétrica segura.
-                  Você também pode alternar a qualquer momento para o <strong>Ollama Local</strong> para inferência offline.
+                  Gerencie as preferências de inteligência artificial da empresa. Você pode cadastrar a chave da API do <strong>Google Gemini</strong> para respostas rápidas na nuvem ou utilizar o <strong>servidor local (Ollama)</strong>.
                 </p>
               </div>
             </div>
           </Card>
 
           <form onSubmit={handleSalvarConfiguracoes} className="space-y-6">
-            {/* Seção 1: Google Gemini Cloud */}
+            {/* Seção 1: Contexto Adicional da Empresa */}
+            <Card padding="lg" className="space-y-4 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
+                <div className="p-2 bg-[#427D9D]/10 dark:bg-sky-500/20 text-[#427D9D] dark:text-sky-300 rounded-xl">
+                  <BrainCircuit className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Contexto Adicional da Empresa</h4>
+                  <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                    Instruções personalizadas fornecidas à IA sobre o modelo de negócio da sua empresa
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#002B5B] dark:text-white block">
+                  Instruções e Regras de Negócio
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Ex: Empresa de Varejo de Eletrônicos em SP com foco em clientes B2B e prazos de entrega ágeis."
+                  value={contexto}
+                  onChange={(e) => {
+                    setContexto(e.target.value);
+                    try {
+                      localStorage.setItem('nexus_ai_contexto_adicional', e.target.value);
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="w-full text-xs bg-white dark:bg-[#001C3E] border border-[#002B5B]/14 dark:border-white/15 rounded-xl p-3 text-[#2E3644] dark:text-white placeholder-[#8B95A3] dark:placeholder-[#9BBEC8]/60 focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 transition-all resize-none"
+                />
+                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
+                  Essas informações serão consideradas pela IA como contexto adicional em todas as conversas do chat para gerar respostas mais precisas.
+                </p>
+              </div>
+            </Card>
+
+            {/* Seção 2: Google Gemini Cloud */}
             <Card padding="lg" className="space-y-5 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
               <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
@@ -1459,7 +1170,7 @@ export const AIAssistantPage: React.FC = () => {
               </div>
             </Card>
 
-            {/* Seção 2: Ollama Local */}
+            {/* Seção 3: Ollama Local */}
             <Card padding="lg" className="space-y-4 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
               <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
                 <div className="flex items-center gap-2.5">
@@ -1468,7 +1179,7 @@ export const AIAssistantPage: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Ollama (Servidor Local)</h4>
-                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Inferência on-premises local e independente</p>
+                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Execução no servidor local da sua empresa, sem custos adicionais</p>
                   </div>
                 </div>
                 <Badge variant={ollamaProvedor?.disponivel ? 'success' : 'neutral'}>
@@ -1490,9 +1201,9 @@ export const AIAssistantPage: React.FC = () => {
               </div>
             </Card>
 
-            {/* Seção 3: Provedor Padrão do Tenant */}
+            {/* Seção 4: Provedor Padrão */}
             <Card padding="lg" className="space-y-4 bg-white dark:bg-[#00244D] border border-[#002B5B]/10 dark:border-white/15">
-              <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Provedor Padrão do Tenant</h4>
+              <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Provedor Padrão</h4>
               <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                 Define qual inteligência artificial será utilizada por padrão em todas as operações do sistema.
               </p>
@@ -1538,9 +1249,9 @@ export const AIAssistantPage: React.FC = () => {
                   />
                   <div>
                     <span className="font-bold text-xs text-[#002B5B] dark:text-white flex items-center gap-1">
-                      <Server className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" /> Ollama (Local)
+                      <Server className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" /> Ollama (Servidor Local)
                     </span>
-                    <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">Privacidade local e inferência sem custos</p>
+                    <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">Privacidade total e execução no servidor local</p>
                   </div>
                 </label>
               </div>

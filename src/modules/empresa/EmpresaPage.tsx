@@ -18,7 +18,7 @@ export const EmpresaPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
           <Building2 className="w-7 h-7 text-[#002B5B] dark:text-white" />
-          Configurações da Empresa (Tenant Multi-Empresa)
+          Configurações da Empresa
         </h1>
         <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
           Dados da empresa cadastrada sob o identificador do tenant logado.

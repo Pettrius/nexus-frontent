@@ -19,7 +19,7 @@ import {
 } from '../types/ai';
 
 export const aiService = {
-  // Configuração & BYOK
+  // Configurações de IA
   obterConfiguracao: async (): Promise<AIConfiguracaoResponse> => {
     const response = await api.get<AIConfiguracaoResponse>('/ai/configuracao');
     return response.data;

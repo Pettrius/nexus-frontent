@@ -184,7 +184,7 @@ export const AIErrorCard: React.FC<AIErrorCardProps> = ({
             leftIcon={<Settings className="w-3.5 h-3.5 text-[#5E6878] dark:text-[#9BBEC8]" />}
             className="text-xs text-[#5E6878] dark:text-[#9BBEC8] hover:text-[#002B5B] dark:hover:text-white"
           >
-            Configurações & BYOK
+            Configurações
           </Button>
         )}
 
