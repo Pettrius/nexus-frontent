@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { financeiroService } from '../../services/financeiroService';
 import { pessoaService } from '../../services/pessoaService';
 import { TituloFinanceiro } from '../../types/financeiro';
@@ -23,32 +23,40 @@ import {
   AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
+  ArrowLeft,
   Filter,
   X,
   User,
   Calendar,
   Layers,
 } from 'lucide-react';
+import {
+  useFilterStore,
+  TipoTituloFilter,
+  StatusTituloFilter,
+  DataTipoTituloFilter,
+  formatYMD,
+} from '../../store/useFilterStore';
 
 export const FinanceiroPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
-  const paramTipo = (searchParams.get('tipo') || location.state?.tipo || 'all') as 'all' | 'receita' | 'despesa';
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [tipoTab, setTipoTab] = useState<'all' | 'receita' | 'despesa'>(paramTipo);
+  // Estados de Filtro Persistidos via Store Global
+  const {
+    financeiro: { tipoTab, statusFilter, dataTipo, dataInicio, dataFim, searchTerm },
+    setFinanceiroFilters,
+    resetFinanceiroFilters,
+  } = useFilterStore();
 
   useEffect(() => {
-    const urlTipo = searchParams.get('tipo') as 'all' | 'receita' | 'despesa' | null;
+    const urlTipo = searchParams.get('tipo') as TipoTituloFilter | null;
     if (urlTipo && (urlTipo === 'despesa' || urlTipo === 'receita' || urlTipo === 'all')) {
-      setTipoTab(urlTipo);
+      setFinanceiroFilters({ tipoTab: urlTipo });
     }
-  }, [searchParams]);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pendente' | 'pago' | 'vencido' | 'cancelado'>('all');
-  const [dataInicio, setDataInicio] = useState('');
-  const [dataFim, setDataFim] = useState('');
+  }, [searchParams, setFinanceiroFilters]);
 
   // Modals
   const [isNovoTituloOpen, setIsNovoTituloOpen] = useState(false);
@@ -144,7 +152,7 @@ export const FinanceiroPage: React.FC = () => {
     };
   }, [titulos]);
 
-  // Filtragem de Títulos
+  // Filtragem de Títulos com Suporte Unificado de Datas
   const filteredTitulos = useMemo(() => {
     return titulos.filter((titulo) => {
       // Filtro de Aba (Tipo)
@@ -178,70 +186,59 @@ export const FinanceiroPage: React.FC = () => {
 
       // Filtro de Data
       if (dataInicio || dataFim) {
-        const [vY, vM, vD] = (titulo.data_vencimento || '').split('-').map(Number);
-        if (vY && vM && vD) {
-          const vDate = new Date(vY, vM - 1, vD);
-          if (dataInicio) {
-            const [sY, sM, sD] = dataInicio.split('-').map(Number);
-            const startDate = new Date(sY, sM - 1, sD, 0, 0, 0, 0);
-            if (vDate < startDate) return false;
-          }
-          if (dataFim) {
-            const [eY, eM, eD] = dataFim.split('-').map(Number);
-            const endDate = new Date(eY, eM - 1, eD, 23, 59, 59, 999);
-            if (vDate > endDate) return false;
-          }
+        const checkInRange = (dateStr?: string | null): boolean => {
+          if (!dateStr) return false;
+          const ymd = dateStr.slice(0, 10);
+          if (dataInicio && ymd < dataInicio) return false;
+          if (dataFim && ymd > dataFim) return false;
+          return true;
+        };
+
+        if (dataTipo === 'vencimento') {
+          if (!checkInRange(titulo.data_vencimento)) return false;
+        } else if (dataTipo === 'pagamento') {
+          if (!checkInRange(titulo.data_pagamento)) return false;
+        } else {
+          // 'qualquer': verifica tanto vencimento quanto pagamento/operação
+          const inVenc = checkInRange(titulo.data_vencimento);
+          const inPag = checkInRange(titulo.data_pagamento);
+          if (!inVenc && !inPag) return false;
         }
       }
 
       return true;
     });
-  }, [titulos, tipoTab, statusFilter, searchTerm, dataInicio, dataFim, pessoasMap, categoriasMap]);
+  }, [titulos, tipoTab, statusFilter, dataTipo, searchTerm, dataInicio, dataFim, pessoasMap, categoriasMap]);
 
   // Helpers de Atalhos Rápidos de Datas
-  const formatToInputDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
   const handlePresetHoje = () => {
-    const today = formatToInputDate(new Date());
-    setDataInicio(today);
-    setDataFim(today);
+    const today = formatYMD(new Date());
+    setFinanceiroFilters({ dataInicio: today, dataFim: today });
   };
 
   const handlePreset7Dias = () => {
     const end = new Date();
     const start = new Date();
     start.setDate(start.getDate() - 6);
-    setDataInicio(formatToInputDate(start));
-    setDataFim(formatToInputDate(end));
+    setFinanceiroFilters({ dataInicio: formatYMD(start), dataFim: formatYMD(end) });
   };
 
   const handlePresetEsteMes = () => {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    setDataInicio(formatToInputDate(start));
-    setDataFim(formatToInputDate(end));
+    setFinanceiroFilters({ dataInicio: formatYMD(start), dataFim: formatYMD(end) });
   };
 
   const handlePresetProximos30Dias = () => {
     const start = new Date();
     const end = new Date();
     end.setDate(end.getDate() + 30);
-    setDataInicio(formatToInputDate(start));
-    setDataFim(formatToInputDate(end));
+    setFinanceiroFilters({ dataInicio: formatYMD(start), dataFim: formatYMD(end) });
   };
 
   const handleClearFilters = () => {
-    setSearchTerm('');
-    setTipoTab('all');
-    setStatusFilter('all');
-    setDataInicio('');
-    setDataFim('');
+    resetFinanceiroFilters();
   };
 
   const hasActiveFilters = Boolean(
@@ -275,14 +272,33 @@ export const FinanceiroPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
-            <DollarSign className="w-7 h-7 text-[#002B5B] dark:text-white" />
-            Módulo Financeiro & Contas
-          </h1>
-          <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
-            Gestão unificada de Contas a Pagar, Contas a Receber e Projeção de Caixa.
-          </p>
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => {
+              if (window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate('/dashboard');
+              }
+            }}
+            leftIcon={<ArrowLeft className="w-4 h-4" />}
+            title="Voltar para a tela anterior"
+            className="font-bold text-[#002B5B] dark:text-white border-[#002B5B]/20 dark:border-white/20 hover:bg-[#F4F7FA] dark:hover:bg-white/10"
+          >
+            Voltar
+          </Button>
+
+          <div>
+            <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
+              <DollarSign className="w-7 h-7 text-[#002B5B] dark:text-white" />
+              Módulo Financeiro & Contas
+            </h1>
+            <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">
+              Gestão unificada de Contas a Pagar, Contas a Receber e Projeção de Caixa.
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -398,7 +414,7 @@ export const FinanceiroPage: React.FC = () => {
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
-                onClick={() => setTipoTab('all')}
+                onClick={() => setFinanceiroFilters({ tipoTab: 'all' })}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   tipoTab === 'all'
                     ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white shadow-sm'
@@ -409,7 +425,7 @@ export const FinanceiroPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setTipoTab('receita')}
+                onClick={() => setFinanceiroFilters({ tipoTab: 'receita' })}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                   tipoTab === 'receita'
                     ? 'bg-[#2F9E6D] dark:bg-emerald-600 text-white shadow-sm'
@@ -421,7 +437,7 @@ export const FinanceiroPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setTipoTab('despesa')}
+                onClick={() => setFinanceiroFilters({ tipoTab: 'despesa' })}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                   tipoTab === 'despesa'
                     ? 'bg-[#C63B3B] dark:bg-rose-600 text-white shadow-sm'
@@ -448,7 +464,7 @@ export const FinanceiroPage: React.FC = () => {
                   <button
                     key={st}
                     type="button"
-                    onClick={() => setStatusFilter(st)}
+                    onClick={() => setFinanceiroFilters({ statusFilter: st })}
                     className={`px-2 py-1 rounded-lg font-medium transition-colors ${
                       statusFilter === st
                         ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white'
@@ -462,35 +478,51 @@ export const FinanceiroPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Linha de Busca e DatePickers */}
+          {/* Linha de Busca, Critério de Data e DatePickers */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             {/* Busca Textual */}
-            <div className="md:col-span-6">
+            <div className="md:col-span-5">
               <Input
                 label="Buscar Lançamentos"
                 placeholder="Buscar por descrição, cliente/fornecedor, categoria (#123)..."
                 leftIcon={<Search className="w-4 h-4" />}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => setFinanceiroFilters({ searchTerm: e.target.value })}
               />
             </div>
 
-            {/* Data Inicial */}
+            {/* Critério de Filtragem de Data */}
             <div className="md:col-span-3">
+              <label className="block text-xs font-semibold text-[#002B5B] dark:text-white mb-1.5">
+                Filtrar Data Por
+              </label>
+              <select
+                value={dataTipo}
+                onChange={(e) => setFinanceiroFilters({ dataTipo: e.target.value as DataTipoTituloFilter })}
+                className="w-full bg-white dark:bg-[#00244D] text-xs text-[#2E3644] dark:text-white px-3 py-2 rounded-xl border border-[#002B5B]/15 dark:border-white/15 outline-none focus:border-[#002B5B] dark:focus:border-[#427D9D] transition-all h-[38px]"
+              >
+                <option value="qualquer">Vencimento ou Pagamento</option>
+                <option value="vencimento">Apenas Data de Vencimento</option>
+                <option value="pagamento">Apenas Data de Pagamento</option>
+              </select>
+            </div>
+
+            {/* Data Inicial */}
+            <div className="md:col-span-2">
               <DatePicker
-                label="Vencimento Inicial"
+                label="Data Inicial"
                 value={dataInicio}
-                onChange={(val) => setDataInicio(val)}
+                onChange={(val) => setFinanceiroFilters({ dataInicio: val })}
                 placeholder="DD/MM/AAAA"
               />
             </div>
 
             {/* Data Final */}
-            <div className="md:col-span-3">
+            <div className="md:col-span-2">
               <DatePicker
-                label="Vencimento Final"
+                label="Data Final"
                 value={dataFim}
-                onChange={(val) => setDataFim(val)}
+                onChange={(val) => setFinanceiroFilters({ dataFim: val })}
                 placeholder="DD/MM/AAAA"
               />
             </div>
@@ -506,7 +538,7 @@ export const FinanceiroPage: React.FC = () => {
                 type="button"
                 onClick={handlePresetHoje}
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                  dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
+                  dataInicio === formatYMD(new Date()) && dataFim === formatYMD(new Date())
                     ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white'
                     : 'bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white'
                 }`}

@@ -60,20 +60,22 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
     enabled: isOpen,
   });
 
-  // Opções estruturadas para o Combobox com layout rico
+  // Opções estruturadas para o Combobox com layout rico e bloqueio de sem estoque
   const produtoOptions: SearchableSelectOption[] = useMemo(() => {
     return produtos.map((p) => {
       const saldo = toNumber(p.saldo_atual ?? p.estoque_atual ?? 0);
       const minEstoque = toNumber(p.estoque_minimo ?? 0);
-      const isCritico = saldo <= minEstoque;
+      const isSemEstoque = saldo <= 0;
+      const isCritico = !isSemEstoque && saldo <= minEstoque;
 
       return {
         value: p.id,
         label: p.nome,
         subLabel: p.sku,
-        badge: `Estoque: ${saldo} ${p.unidade_medida || ''}`,
-        badgeVariant: isCritico ? 'danger' : 'success',
+        badge: isSemEstoque ? 'Sem Estoque (0)' : `Estoque: ${saldo} ${p.unidade_medida || 'un'}`,
+        badgeVariant: isSemEstoque ? 'danger' : isCritico ? 'warning' : 'success',
         extra: `R$ ${formatMoney(p.preco_venda)}`,
+        disabled: isSemEstoque,
       };
     });
   }, [produtos]);
@@ -86,6 +88,17 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
       extra: c.email || undefined,
     }));
   }, [clientes]);
+
+  // Produto selecionado no formulário de adição
+  const selectedProdutoObj = useMemo(() => {
+    if (!selectedProdId) return null;
+    return produtos.find((p) => p.id === selectedProdId) || null;
+  }, [selectedProdId, produtos]);
+
+  const selectedProdutoSaldo = useMemo(() => {
+    if (!selectedProdutoObj) return 0;
+    return toNumber(selectedProdutoObj.saldo_atual ?? selectedProdutoObj.estoque_atual ?? 0);
+  }, [selectedProdutoObj]);
 
   // Reset form when modal opens
   useEffect(() => {
@@ -104,25 +117,59 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
 
   // When a product is selected in item input, update price default
   const handleSelectProduto = (prodIdNum: number | '') => {
+    setErrorMsg(null);
     if (!prodIdNum) {
       setSelectedProdId('');
       setItemPreco(0);
       return;
     }
-    setSelectedProdId(prodIdNum);
     const p = produtos.find((item) => item.id === prodIdNum);
     if (p) {
+      const saldo = toNumber(p.saldo_atual ?? p.estoque_atual ?? 0);
+      if (saldo <= 0) {
+        setErrorMsg(`O produto "${p.nome}" está sem estoque disponível e não pode ser vendido.`);
+        setSelectedProdId('');
+        setItemPreco(0);
+        return;
+      }
+      setSelectedProdId(prodIdNum);
       setItemPreco(toNumber(p.preco_venda));
     }
   };
 
-  // Add Item to sale
+  // Add Item to sale com validação estrita de estoque
   const handleAddItem = () => {
     if (!selectedProdId) return;
+    setErrorMsg(null);
+
+    const prod = produtos.find((item) => item.id === selectedProdId);
+    if (!prod) return;
+
+    const saldo = toNumber(prod.saldo_atual ?? prod.estoque_atual ?? 0);
+    if (saldo <= 0) {
+      setErrorMsg(`O produto "${prod.nome}" está sem estoque disponível.`);
+      return;
+    }
+
+    if (itemQtd <= 0) {
+      setErrorMsg('A quantidade deve ser maior que zero.');
+      return;
+    }
+
     const existingIndex = itens.findIndex((i) => i.produto_id === selectedProdId);
+    const currentQtdInCart = existingIndex >= 0 ? itens[existingIndex].quantidade : 0;
+    const totalDesiredQtd = currentQtdInCart + Number(itemQtd);
+
+    if (totalDesiredQtd > saldo) {
+      setErrorMsg(
+        `Quantidade indisponível em estoque para "${prod.nome}". Saldo atual: ${saldo} ${prod.unidade_medida || 'un'}. Solicitado no pedido: ${totalDesiredQtd}.`
+      );
+      return;
+    }
+
     if (existingIndex >= 0) {
       const updated = [...itens];
-      updated[existingIndex].quantidade += itemQtd;
+      updated[existingIndex].quantidade = totalDesiredQtd;
       setItens(updated);
     } else {
       setItens([
@@ -180,12 +227,32 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
     },
   });
 
+  const validarEstoqueItens = (): boolean => {
+    for (const item of itens) {
+      const prod = produtos.find((p) => p.id === item.produto_id);
+      const saldo = prod ? toNumber(prod.saldo_atual ?? prod.estoque_atual ?? 0) : 0;
+      if (saldo <= 0) {
+        setErrorMsg(`O produto "${prod?.nome || item.produto_id}" está sem estoque disponível.`);
+        return false;
+      }
+      if (item.quantidade > saldo) {
+        setErrorMsg(
+          `A quantidade de "${prod?.nome || item.produto_id}" (${item.quantidade}) excede o saldo em estoque (${saldo}).`
+        );
+        return false;
+      }
+    }
+    return true;
+  };
+
   const handleSalvarEmAberto = async () => {
     setErrorMsg(null);
     if (itens.length === 0) {
       setErrorMsg('Adicione pelo menos um item para salvar a venda em aberto.');
       return;
     }
+
+    if (!validarEstoqueItens()) return;
 
     const payload: VendaPayload = {
       cliente_id: clienteId ? Number(clienteId) : null,
@@ -213,6 +280,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
       setErrorMsg('O total de pagamentos deve ser exatamente igual ao valor líquido da venda.');
       return;
     }
+
+    if (!validarEstoqueItens()) return;
 
     const payload: VendaPayload = {
       cliente_id: clienteId ? Number(clienteId) : null,
@@ -283,11 +352,13 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
             </div>
             <div className="sm:col-span-2">
               <Input
-                label="Qtd"
+                label={`Qtd ${selectedProdutoObj ? `(Máx: ${selectedProdutoSaldo})` : ''}`}
                 type="number"
                 min="1"
+                max={selectedProdutoSaldo > 0 ? selectedProdutoSaldo : undefined}
                 value={itemQtd}
                 onChange={(e) => setItemQtd(Number(e.target.value))}
+                disabled={!selectedProdId || selectedProdutoSaldo <= 0}
               />
             </div>
             <div className="sm:col-span-2">
@@ -297,6 +368,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 step="0.01"
                 value={itemPreco}
                 onChange={(e) => setItemPreco(Number(e.target.value))}
+                disabled={!selectedProdId || selectedProdutoSaldo <= 0}
               />
             </div>
             <div className="sm:col-span-2">
@@ -306,7 +378,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 size="md"
                 className="w-full"
                 onClick={handleAddItem}
-                disabled={!selectedProdId}
+                disabled={!selectedProdId || selectedProdutoSaldo <= 0 || itemQtd <= 0}
                 leftIcon={<Plus className="w-4 h-4" />}
               >
                 Incluir

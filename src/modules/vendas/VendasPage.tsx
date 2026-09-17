@@ -21,12 +21,18 @@ import {
   Filter,
   X,
 } from 'lucide-react';
+import { useFilterStore, formatYMD } from '../../store/useFilterStore';
 
 export const VendasPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [dataInicio, setDataInicio] = useState('');
-  const [dataFim, setDataFim] = useState('');
+  
+  // Filtros Globais Persistidos
+  const {
+    vendas: { searchTerm, dataInicio, dataFim },
+    setVendasFilters,
+    resetVendasFilters,
+  } = useFilterStore();
+
   const [isNovaVendaOpen, setIsNovaVendaOpen] = useState(false);
   const [selectedVenda, setSelectedVenda] = useState<Venda | null>(null);
   const [isDetalhesOpen, setIsDetalhesOpen] = useState(false);
@@ -58,39 +64,27 @@ export const VendasPage: React.FC = () => {
     setIsDetalhesOpen(true);
   };
 
-  const formatToInputDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
   const handlePresetHoje = () => {
-    const today = formatToInputDate(new Date());
-    setDataInicio(today);
-    setDataFim(today);
+    const today = formatYMD(new Date());
+    setVendasFilters({ dataInicio: today, dataFim: today });
   };
 
   const handlePreset7Dias = () => {
     const end = new Date();
     const start = new Date();
     start.setDate(start.getDate() - 6);
-    setDataInicio(formatToInputDate(start));
-    setDataFim(formatToInputDate(end));
+    setVendasFilters({ dataInicio: formatYMD(start), dataFim: formatYMD(end) });
   };
 
   const handlePresetEsteMes = () => {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    setDataInicio(formatToInputDate(start));
-    setDataFim(formatToInputDate(end));
+    setVendasFilters({ dataInicio: formatYMD(start), dataFim: formatYMD(end) });
   };
 
   const handleClearFilters = () => {
-    setSearchTerm('');
-    setDataInicio('');
-    setDataFim('');
+    resetVendasFilters();
   };
 
   const hasActiveFilters = Boolean(searchTerm || dataInicio || dataFim);
@@ -180,7 +174,7 @@ export const VendasPage: React.FC = () => {
                 placeholder="Buscar por nome do cliente, nº da venda (#123)..."
                 leftIcon={<Search className="w-4 h-4" />}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => setVendasFilters({ searchTerm: e.target.value })}
               />
             </div>
 
@@ -189,7 +183,7 @@ export const VendasPage: React.FC = () => {
               <DatePicker
                 label="Data Inicial"
                 value={dataInicio}
-                onChange={(val) => setDataInicio(val)}
+                onChange={(val) => setVendasFilters({ dataInicio: val })}
                 placeholder="DD/MM/AAAA"
               />
             </div>
@@ -199,7 +193,7 @@ export const VendasPage: React.FC = () => {
               <DatePicker
                 label="Data Final"
                 value={dataFim}
-                onChange={(val) => setDataFim(val)}
+                onChange={(val) => setVendasFilters({ dataFim: val })}
                 placeholder="DD/MM/AAAA"
               />
             </div>
@@ -215,7 +209,7 @@ export const VendasPage: React.FC = () => {
                 type="button"
                 onClick={handlePresetHoje}
                 className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
-                  dataInicio === formatToInputDate(new Date()) && dataFim === formatToInputDate(new Date())
+                  dataInicio === formatYMD(new Date()) && dataFim === formatYMD(new Date())
                     ? 'bg-[#002B5B] dark:bg-[#427D9D] text-white'
                     : 'bg-[#EDF1F6] dark:bg-white/10 hover:bg-[#002B5B]/10 dark:hover:bg-white/20 text-[#002B5B] dark:text-white'
                 }`}
