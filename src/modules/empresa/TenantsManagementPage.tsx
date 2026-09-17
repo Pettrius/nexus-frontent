@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantService } from '../../services/tenantService';
 import { Tenant, TenantCreatePayload } from '../../types/tenant';
@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { Pagination } from '../../components/ui/Pagination';
 import {
   Building2,
   Plus,
@@ -116,6 +117,20 @@ export const TenantsManagementPage: React.FC = () => {
       t.db_name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredTenants.length / itemsPerPage) || 1;
+  const paginatedTenants = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredTenants.slice(start, start + itemsPerPage);
+  }, [filteredTenants, currentPage, itemsPerPage]);
+
   const totalAtivos = tenants.filter((t) => t.ativo).length;
   const totalSuspensos = tenants.filter((t) => !t.ativo).length;
 
@@ -195,19 +210,14 @@ export const TenantsManagementPage: React.FC = () => {
 
       {/* Container Unificado de Tenants */}
       <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
-        {/* Barra de Filtro e Resumo */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex-1">
-            <Input
-              placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
-              leftIcon={<Search className="w-4 h-4" />}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
-            Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredTenants.length}</strong> de <strong className="text-[#002B5B] dark:text-white">{tenants.length}</strong> empresas
-          </div>
+        {/* Barra de Filtro */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10">
+          <Input
+            placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
+            leftIcon={<Search className="w-4 h-4" />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
 
         {/* Tabela de Tenants */}
@@ -238,7 +248,7 @@ export const TenantsManagementPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredTenants.map((tenant) => (
+                paginatedTenants.map((tenant) => (
                   <tr key={tenant.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
                     <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 dark:text-[#9BBEC8] text-xs">
                       #{tenant.id}
@@ -302,6 +312,16 @@ export const TenantsManagementPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          itemsPerPage={itemsPerPage}
+          onItemsPerPageChange={setItemsPerPage}
+          totalItems={filteredTenants.length}
+          itemName="empresas"
+        />
       </div>
 
       {/* Modal Cadastro Manual de Tenant */}

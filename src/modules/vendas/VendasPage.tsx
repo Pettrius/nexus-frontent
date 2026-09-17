@@ -256,11 +256,6 @@ export const VendasPage: React.FC = () => {
                 </button>
               )}
             </div>
-
-            <div className="text-[#5E6878] dark:text-[#9BBEC8]">
-              Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredVendas.length}</strong> de{' '}
-              <strong className="text-[#002B5B] dark:text-white">{vendas.length}</strong> {vendas.length === 1 ? 'venda' : 'vendas'}
-            </div>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { pessoaService } from '../../services/pessoaService';
 import { Pessoa, PessoaPayload } from '../../types/pessoa';
@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { Pagination } from '../../components/ui/Pagination';
 import { Users, Plus, Search, Trash2, Edit2, Mail, Phone, Shield } from 'lucide-react';
 
 const initialFormState: PessoaPayload = {
@@ -26,9 +27,13 @@ export const PessoasPage: React.FC = () => {
   const [selectedPessoa, setSelectedPessoa] = useState<Pessoa | null>(null);
   const [formData, setFormData] = useState<PessoaPayload>(initialFormState);
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const { data: pessoas = [], isLoading } = useQuery({
     queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar(),
+    queryFn: () => pessoaService.listar({ limit: 200 }),
   });
 
   const handleCloseModal = () => {
@@ -93,6 +98,17 @@ export const PessoasPage: React.FC = () => {
       (p.cpf_cnpj && p.cpf_cnpj.includes(searchTerm))
   );
 
+  // Reseta página ao buscar ou alterar tamanho da página
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredPessoas.length / itemsPerPage) || 1;
+  const paginatedPessoas = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredPessoas.slice(start, start + itemsPerPage);
+  }, [filteredPessoas, currentPage, itemsPerPage]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedPessoa) {
@@ -127,19 +143,14 @@ export const PessoasPage: React.FC = () => {
 
       {/* Container Unificado de Pessoas */}
       <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
-        {/* Barra de Busca & Resumo */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex-1">
-            <Input
-              placeholder="Buscar por Nome, E-mail ou CPF/CNPJ..."
-              leftIcon={<Search className="w-4 h-4" />}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
-            Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredPessoas.length}</strong> de <strong className="text-[#002B5B] dark:text-white">{pessoas.length}</strong> contatos
-          </div>
+        {/* Barra de Busca */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10">
+          <Input
+            placeholder="Buscar por Nome, E-mail ou CPF/CNPJ..."
+            leftIcon={<Search className="w-4 h-4" />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
 
         {/* Tabela de Pessoas */}
@@ -167,7 +178,7 @@ export const PessoasPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredPessoas.map((p) => (
+                paginatedPessoas.map((p) => (
                   <tr key={p.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
                     <td className="py-3.5 px-4">
                       <span className="font-bold text-[#002B5B] dark:text-white block">{p.nome}</span>
@@ -220,6 +231,23 @@ export const PessoasPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Rodapé com Paginação */}
+        {filteredPessoas.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredPessoas.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={(page) => setCurrentPage(page)}
+            onItemsPerPageChange={(limit) => {
+              setItemsPerPage(limit);
+              setCurrentPage(1);
+            }}
+            itemsPerPageOptions={[10, 25, 50, 100]}
+            itemName="contatos"
+          />
+        )}
       </div>
 
       {/* Modal Cadastro / Edição */}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { produtoService } from '../../services/produtoService';
 import { Produto, ProdutoPayload } from '../../types/produto';
@@ -9,6 +9,7 @@ import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
+import { Pagination } from '../../components/ui/Pagination';
 import {
   Package,
   Plus,
@@ -26,6 +27,10 @@ export const ProdutosPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduto, setSelectedProduto] = useState<Produto | null>(null);
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   // Movimentação modal
   const [isMovModalOpen, setIsMovModalOpen] = useState(false);
   const [movProduto, setMovProduto] = useState<Produto | null>(null);
@@ -36,7 +41,7 @@ export const ProdutosPage: React.FC = () => {
   // Queries
   const { data: produtos = [], isLoading, refetch } = useQuery({
     queryKey: ['produtos'],
-    queryFn: () => produtoService.listar(),
+    queryFn: () => produtoService.listar({ limit: 200 }),
   });
 
   // Mutations
@@ -71,6 +76,17 @@ export const ProdutosPage: React.FC = () => {
       p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (p.codigo_barras && p.codigo_barras.includes(searchTerm))
   );
+
+  // Reseta página ao buscar ou mudar tamanho da página
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredProdutos.length / itemsPerPage) || 1;
+  const paginatedProdutos = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredProdutos.slice(start, start + itemsPerPage);
+  }, [filteredProdutos, currentPage, itemsPerPage]);
 
   const handleSaveProduto = async (payload: ProdutoPayload) => {
     if (selectedProduto) {
@@ -141,19 +157,14 @@ export const ProdutosPage: React.FC = () => {
 
       {/* Container Unificado de Catálogo & Estoque */}
       <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
-        {/* Barra de Busca & Status */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex-1">
-            <Input
-              placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
-              leftIcon={<Search className="w-4 h-4" />}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
-            Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredProdutos.length}</strong> de <strong className="text-[#002B5B] dark:text-white">{produtos.length}</strong> produtos
-          </div>
+        {/* Barra de Busca */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10">
+          <Input
+            placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
+            leftIcon={<Search className="w-4 h-4" />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
 
         {/* Tabela de Produtos */}
@@ -184,7 +195,7 @@ export const ProdutosPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredProdutos.map((produto) => {
+                paginatedProdutos.map((produto) => {
                   const saldo = toNumber(produto.saldo_atual ?? produto.estoque_atual ?? 0);
                   const minEstoque = toNumber(produto.estoque_minimo ?? 0);
                   const isCritico = saldo <= minEstoque;
@@ -250,6 +261,23 @@ export const ProdutosPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Rodapé com Paginação */}
+        {filteredProdutos.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredProdutos.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={(p) => setCurrentPage(p)}
+            onItemsPerPageChange={(limit) => {
+              setItemsPerPage(limit);
+              setCurrentPage(1);
+            }}
+            itemsPerPageOptions={[10, 25, 50, 100]}
+            itemName="produtos"
+          />
+        )}
       </div>
 
       {/* Modal Form Criar/Editar */}

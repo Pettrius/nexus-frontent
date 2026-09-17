@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
+import { Pagination } from '../../components/ui/Pagination';
 import { NovoTituloModal } from './NovoTituloModal';
 import { ConfiguracoesFinanceirasModal } from './ConfiguracoesFinanceirasModal';
 import {
@@ -51,6 +52,10 @@ export const FinanceiroPage: React.FC = () => {
     resetFinanceiroFilters,
   } = useFilterStore();
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   useEffect(() => {
     const urlTipo = searchParams.get('tipo') as TipoTituloFilter | null;
     if (urlTipo && (urlTipo === 'despesa' || urlTipo === 'receita' || urlTipo === 'all')) {
@@ -66,7 +71,7 @@ export const FinanceiroPage: React.FC = () => {
   // Queries
   const { data: titulos = [], isLoading: isLoadingTitulos, refetch } = useQuery({
     queryKey: ['titulos'],
-    queryFn: () => financeiroService.listarTitulos(),
+    queryFn: () => financeiroService.listarTitulos({ limit: 200 }),
   });
 
   const { data: pessoas = [] } = useQuery({
@@ -209,6 +214,17 @@ export const FinanceiroPage: React.FC = () => {
       return true;
     });
   }, [titulos, tipoTab, statusFilter, dataTipo, searchTerm, dataInicio, dataFim, pessoasMap, categoriasMap]);
+
+  // Reset de página ao alterar filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [tipoTab, statusFilter, dataTipo, searchTerm, dataInicio, dataFim, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredTitulos.length / itemsPerPage) || 1;
+  const paginatedTitulos = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredTitulos.slice(start, start + itemsPerPage);
+  }, [filteredTitulos, currentPage, itemsPerPage]);
 
   // Helpers de Atalhos Rápidos de Datas
   const handlePresetHoje = () => {
@@ -576,11 +592,6 @@ export const FinanceiroPage: React.FC = () => {
                 </button>
               )}
             </div>
-
-            <div className="text-[#5E6878] dark:text-[#9BBEC8]">
-              Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredTitulos.length}</strong> de{' '}
-              <strong className="text-[#002B5B] dark:text-white">{titulos.length}</strong> lançamentos
-            </div>
           </div>
         </div>
 
@@ -615,7 +626,7 @@ export const FinanceiroPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredTitulos.map((titulo) => {
+                paginatedTitulos.map((titulo) => {
                   const pessoa = titulo.pessoa_id ? pessoasMap.get(titulo.pessoa_id) : null;
                   const pessoaNome = pessoa?.nome || titulo.pessoa_nome || 'Não vinculado';
                   const categoria = categoriasMap.get(titulo.categoria_id);
@@ -756,6 +767,16 @@ export const FinanceiroPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          itemsPerPage={itemsPerPage}
+          onItemsPerPageChange={setItemsPerPage}
+          totalItems={filteredTitulos.length}
+          itemName="lançamentos"
+        />
       </div>
 
       {/* Modal Novo Lançamento (Conta a Pagar / Receber) */}
