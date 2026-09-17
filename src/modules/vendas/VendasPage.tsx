@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { vendaService } from '../../services/vendaService';
 import { pessoaService } from '../../services/pessoaService';
 import { Venda } from '../../types/venda';
@@ -13,10 +13,24 @@ import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Pagination } from '../../components/ui/Pagination';
 import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TableLoading,
+  TableEmpty,
+  TableActions,
+  TableActionButton,
+} from '../../components/ui/Table';
+import {
   ShoppingCart,
   Plus,
   RefreshCw,
-  FileText,
+  Eye,
+  Ban,
   Search,
   User,
   Filter,
@@ -34,8 +48,23 @@ export const VendasPage: React.FC = () => {
     resetVendasFilters,
   } = useFilterStore();
 
+  // Modais
   const [isNovaVendaOpen, setIsNovaVendaOpen] = useState(false);
-  const [selectedVenda, setSelectedVenda] = useState<Venda | null>(null);
+  const [selectedVendaDetalhes, setSelectedVendaDetalhes] = useState<Venda | null>(null);
+
+  // Mutação para cancelar venda
+  const cancelarMutation = useMutation({
+    mutationFn: (id: number) => vendaService.atualizarStatus(id, 'cancelada'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendas'] });
+    },
+  });
+
+  const handleCancelarVenda = async (id: number) => {
+    if (window.confirm('Tem certeza que deseja cancelar esta venda? O status será alterado para cancelada.')) {
+      await cancelarMutation.mutateAsync(id);
+    }
+  };
   const [isDetalhesOpen, setIsDetalhesOpen] = useState(false);
 
   // Paginação
@@ -65,7 +94,7 @@ export const VendasPage: React.FC = () => {
   };
 
   const handleOpenDetalhes = (venda: Venda) => {
-    setSelectedVenda(venda);
+    setSelectedVendaDetalhes(venda);
     setIsDetalhesOpen(true);
   };
 
@@ -179,7 +208,7 @@ export const VendasPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Filtros e Tabela de Vendas */}
-      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
+      <TableContainer>
         {/* Barra de Filtros e Busca */}
         <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
@@ -260,100 +289,103 @@ export const VendasPage: React.FC = () => {
         </div>
 
         {/* Tabela de Vendas */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
-                <th className="py-3.5 px-4">Nº Venda</th>
-                <th className="py-3.5 px-4">Data / Hora</th>
-                <th className="py-3.5 px-4">Cliente</th>
-                <th className="py-3.5 px-4">Bruto</th>
-                <th className="py-3.5 px-4">Desconto</th>
-                <th className="py-3.5 px-4">Valor Líquido</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Ação</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    Carregando vendas...
-                  </td>
-                </tr>
-              ) : filteredVendas.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    {hasActiveFilters
-                      ? 'Nenhuma venda encontrada para os filtros e busca informados.'
-                      : 'Nenhuma venda realizada ainda. Clique em "Iniciar Venda".'}
-                  </td>
-                </tr>
-              ) : (
-                paginatedVendas.map((venda) => {
-                  const clienteNome = getClienteNome(venda);
-                  const isConsumidorFinal = clienteNome === 'Consumidor Final';
+        <Table>
+          <TableHeader>
+            <TableHead>Nº Venda</TableHead>
+            <TableHead>Data / Hora</TableHead>
+            <TableHead>Cliente</TableHead>
+            <TableHead>Bruto</TableHead>
+            <TableHead>Desconto</TableHead>
+            <TableHead>Valor Líquido</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead align="right">Ações</TableHead>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableLoading colSpan={8} message="Carregando vendas..." />
+            ) : filteredVendas.length === 0 ? (
+              <TableEmpty
+                colSpan={8}
+                message={
+                  hasActiveFilters
+                    ? 'Nenhuma venda encontrada para os filtros e busca informados.'
+                    : 'Nenhuma venda realizada ainda. Clique em "Iniciar Venda".'
+                }
+              />
+            ) : (
+              paginatedVendas.map((venda) => {
+                const clienteNome = getClienteNome(venda);
+                const isConsumidorFinal = clienteNome === 'Consumidor Final';
 
-                  return (
-                    <tr key={venda.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-[#002B5B] dark:text-white mono">
-                        #{venda.numero_venda || venda.id}
-                      </td>
-                      <td className="py-3.5 px-4 text-[#5E6878] dark:text-[#9BBEC8] text-xs">
-                        {new Date(venda.data_venda).toLocaleString('pt-BR')}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 font-bold text-xs ${
+                return (
+                  <TableRow key={venda.id}>
+                    <TableCell className="font-bold text-[#002B5B] dark:text-white mono">
+                      #{venda.numero_venda || venda.id}
+                    </TableCell>
+                    <TableCell className="text-[#5E6878] dark:text-[#9BBEC8] text-xs">
+                      {new Date(venda.data_venda).toLocaleString('pt-BR')}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 font-bold text-xs ${
                             isConsumidorFinal
                               ? 'bg-[#EDF1F6] dark:bg-white/10 text-[#5E6878] dark:text-[#9BBEC8]'
                               : 'bg-[#E9EDF2] dark:bg-white/15 text-[#002B5B] dark:text-white'
-                          }`}>
-                            {isConsumidorFinal ? (
-                              <User className="w-3.5 h-3.5" />
-                            ) : (
-                              clienteNome.charAt(0).toUpperCase()
-                            )}
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-[#002B5B] dark:text-white leading-tight">
-                              {clienteNome}
-                            </span>
-                            <span className="text-[11px] text-[#8B95A3] dark:text-[#9BBEC8]/60">
-                              {isConsumidorFinal ? 'Sem cadastro' : `ID #${venda.cliente_id || '-'}`}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 num-tabular text-[#5E6878] dark:text-slate-300">
-                        R$ {formatMoney(venda.valor_sem_desconto)}
-                      </td>
-                      <td className="py-3.5 px-4 num-tabular text-[#427D9D] dark:text-sky-300 font-medium">
-                        {toNumber(venda.percentual_desconto)}%
-                      </td>
-                      <td className="py-3.5 px-4 num-tabular font-extrabold text-[#002B5B] dark:text-white">
-                        R$ {formatMoney(venda.valor_liquido)}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        {statusBadges[venda.status] || <Badge>{venda.status}</Badge>}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          leftIcon={<FileText className="w-3.5 h-3.5" />}
-                          onClick={() => handleOpenDetalhes(venda)}
+                          }`}
                         >
-                          Detalhes
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                          {isConsumidorFinal ? (
+                            <User className="w-3.5 h-3.5" />
+                          ) : (
+                            clienteNome.charAt(0).toUpperCase()
+                          )}
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-[#002B5B] dark:text-white leading-tight">
+                            {clienteNome}
+                          </span>
+                          <span className="text-[11px] text-[#8B95A3] dark:text-[#9BBEC8]/60">
+                            {isConsumidorFinal ? 'Sem cadastro' : `ID #${venda.cliente_id || '-'}`}
+                          </span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="num-tabular text-[#5E6878] dark:text-slate-300">
+                      R$ {formatMoney(venda.valor_sem_desconto)}
+                    </TableCell>
+                    <TableCell className="num-tabular text-[#427D9D] dark:text-sky-300 font-medium">
+                      {toNumber(venda.percentual_desconto)}%
+                    </TableCell>
+                    <TableCell className="num-tabular font-extrabold text-[#002B5B] dark:text-white">
+                      R$ {formatMoney(venda.valor_liquido)}
+                    </TableCell>
+                    <TableCell>
+                      {statusBadges[venda.status] || <Badge>{venda.status}</Badge>}
+                    </TableCell>
+                    <TableCell align="right">
+                      <TableActions>
+                        <TableActionButton
+                          variant="info"
+                          title="Ver Detalhes da Venda"
+                          icon={<Eye className="w-4 h-4" />}
+                          onClick={() => handleOpenDetalhes(venda)}
+                        />
+                        {venda.status !== 'cancelada' && (
+                          <TableActionButton
+                            variant="warning"
+                            title="Cancelar Venda"
+                            icon={<Ban className="w-4 h-4" />}
+                            onClick={() => handleCancelarVenda(venda.id)}
+                          />
+                        )}
+                      </TableActions>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
 
         {/* Rodapé com Paginação */}
         {filteredVendas.length > 0 && (
@@ -371,7 +403,7 @@ export const VendasPage: React.FC = () => {
             itemName="vendas"
           />
         )}
-      </div>
+      </TableContainer>
 
       {/* Modal Nova Venda PDV */}
       <NovaVendaModal
@@ -384,7 +416,7 @@ export const VendasPage: React.FC = () => {
       <DetalhesVendaModal
         isOpen={isDetalhesOpen}
         onClose={() => setIsDetalhesOpen(false)}
-        venda={selectedVenda}
+        venda={selectedVendaDetalhes}
       />
     </div>
   );

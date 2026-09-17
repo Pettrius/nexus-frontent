@@ -8,7 +8,20 @@ import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { Pagination } from '../../components/ui/Pagination';
-import { Users, Plus, Search, Trash2, Edit2, Mail, Phone, Shield } from 'lucide-react';
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TableLoading,
+  TableEmpty,
+  TableActions,
+  TableActionButton,
+} from '../../components/ui/Table';
+import { Users, Plus, Search, Trash2, Pencil, Mail, Phone, Shield } from 'lucide-react';
 
 const initialFormState: PessoaPayload = {
   nome: '',
@@ -142,7 +155,7 @@ export const PessoasPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Pessoas */}
-      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
+      <TableContainer>
         {/* Barra de Busca */}
         <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10">
           <Input
@@ -154,37 +167,30 @@ export const PessoasPage: React.FC = () => {
         </div>
 
         {/* Tabela de Pessoas */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 font-bold text-xs uppercase tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4">Nome / Documento</th>
-                <th className="py-3.5 px-4">Contato</th>
-                <th className="py-3.5 px-4">Classificação / Papéis</th>
-                <th className="py-3.5 px-4 text-right">Ação</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={4} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    Carregando pessoas...
-                  </td>
-                </tr>
-              ) : filteredPessoas.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    Nenhuma pessoa cadastrada.
-                  </td>
-                </tr>
-              ) : (
-                paginatedPessoas.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <span className="font-bold text-[#002B5B] dark:text-white block">{p.nome}</span>
-                      <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono">{p.cpf_cnpj || 'Sem CPF/CNPJ'}</span>
-                    </td>
-                    <td className="py-3.5 px-4 space-y-0.5 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+        <Table>
+          <TableHeader>
+            <TableHead>Nome / Documento</TableHead>
+            <TableHead>Contato</TableHead>
+            <TableHead>Classificação / Papéis</TableHead>
+            <TableHead align="right">Ações</TableHead>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableLoading colSpan={4} message="Carregando pessoas..." />
+            ) : filteredPessoas.length === 0 ? (
+              <TableEmpty
+                colSpan={4}
+                message={searchTerm ? 'Nenhuma pessoa localizada para esta busca.' : 'Nenhuma pessoa cadastrada ainda.'}
+              />
+            ) : (
+              paginatedPessoas.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <span className="font-bold text-[#002B5B] dark:text-white block">{p.nome}</span>
+                    <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono">{p.cpf_cnpj || 'Sem CPF/CNPJ'}</span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-0.5 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
                       {p.email && (
                         <div className="flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" />
@@ -197,40 +203,36 @@ export const PessoasPage: React.FC = () => {
                           <span>{p.telefone}</span>
                         </div>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex flex-wrap gap-1">
-                        {p.is_cliente && <Badge variant="info">Cliente</Badge>}
-                        {p.is_fornecedor && <Badge variant="warning">Fornecedor</Badge>}
-                        {p.is_funcionario && <Badge variant="success">Colaborador</Badge>}
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(p)}
-                          className="p-1.5 text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 rounded-lg transition-colors"
-                          title="Editar Pessoa"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(p.id)}
-                          className="p-1.5 text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 rounded-lg transition-colors"
-                          title="Excluir Pessoa"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {p.is_cliente && <Badge variant="info">Cliente</Badge>}
+                      {p.is_fornecedor && <Badge variant="warning">Fornecedor</Badge>}
+                      {p.is_funcionario && <Badge variant="success">Colaborador</Badge>}
+                    </div>
+                  </TableCell>
+                  <TableCell align="right">
+                    <TableActions>
+                      <TableActionButton
+                        variant="edit"
+                        title="Editar Pessoa"
+                        icon={<Pencil className="w-4 h-4" />}
+                        onClick={() => handleOpenEdit(p)}
+                      />
+                      <TableActionButton
+                        variant="delete"
+                        title="Excluir Pessoa"
+                        icon={<Trash2 className="w-4 h-4" />}
+                        onClick={() => handleDelete(p.id)}
+                      />
+                    </TableActions>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
 
         {/* Rodapé com Paginação */}
         {filteredPessoas.length > 0 && (
@@ -248,7 +250,7 @@ export const PessoasPage: React.FC = () => {
             itemName="contatos"
           />
         )}
-      </div>
+      </TableContainer>
 
       {/* Modal Cadastro / Edição */}
       <Modal
