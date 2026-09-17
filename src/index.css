@@ -110,3 +110,40 @@ body {
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-lg);
 }
+
+/* Remove spin buttons from number inputs across the entire application */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Regras de impressão para recibos e relatórios */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-venda-recibo,
+  #printable-venda-recibo * {
+    visibility: visible;
+  }
+  #printable-venda-recibo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 16px;
+    background: white !important;
+    color: black !important;
+  }
+  .no-print,
+  button {
+    display: none !important;
+  }
+}
+

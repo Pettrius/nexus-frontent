@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { produtoService } from '../../services/produtoService';
 import { Produto, ProdutoPayload } from '../../types/produto';
@@ -9,11 +9,25 @@ import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
+import { Pagination } from '../../components/ui/Pagination';
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TableLoading,
+  TableEmpty,
+  TableActions,
+  TableActionButton,
+} from '../../components/ui/Table';
 import {
   Package,
   Plus,
   Search,
-  Edit2,
+  Pencil,
   Trash2,
   AlertTriangle,
   ArrowDownUp,
@@ -26,17 +40,21 @@ export const ProdutosPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduto, setSelectedProduto] = useState<Produto | null>(null);
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   // Movimentação modal
   const [isMovModalOpen, setIsMovModalOpen] = useState(false);
   const [movProduto, setMovProduto] = useState<Produto | null>(null);
   const [movTipo, setMovTipo] = useState<'entrada' | 'saida'>('entrada');
-  const [movQtd, setMovQtd] = useState(1);
+  const [movQtd, setMovQtd] = useState<number | ''>(1);
   const [movMotivo, setMovMotivo] = useState('');
 
   // Queries
   const { data: produtos = [], isLoading, refetch } = useQuery({
     queryKey: ['produtos'],
-    queryFn: () => produtoService.listar(),
+    queryFn: () => produtoService.listar({ limit: 200 }),
   });
 
   // Mutations
@@ -71,6 +89,17 @@ export const ProdutosPage: React.FC = () => {
       p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (p.codigo_barras && p.codigo_barras.includes(searchTerm))
   );
+
+  // Reseta página ao buscar ou mudar tamanho da página
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredProdutos.length / itemsPerPage) || 1;
+  const paginatedProdutos = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredProdutos.slice(start, start + itemsPerPage);
+  }, [filteredProdutos, currentPage, itemsPerPage]);
 
   const handleSaveProduto = async (payload: ProdutoPayload) => {
     if (selectedProduto) {
@@ -109,7 +138,7 @@ export const ProdutosPage: React.FC = () => {
     await movMutation.mutateAsync({
       produto_id: movProduto.id,
       tipo_movimentacao: movTipo,
-      quantidade: Number(movQtd),
+      quantidade: Number(movQtd) || 1,
       preco_unitario: movTipo === 'entrada' ? toNumber(movProduto.preco_custo) : toNumber(movProduto.preco_venda),
       motivo: movMotivo || (movTipo === 'entrada' ? 'Ajuste manual de estoque' : 'Saída manual'),
     });
@@ -140,117 +169,117 @@ export const ProdutosPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Catálogo & Estoque */}
-      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
-        {/* Barra de Busca & Status */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex-1">
-            <Input
-              placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
-              leftIcon={<Search className="w-4 h-4" />}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
-            Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredProdutos.length}</strong> de <strong className="text-[#002B5B] dark:text-white">{produtos.length}</strong> produtos
-          </div>
+      <TableContainer>
+        {/* Barra de Busca */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10">
+          <Input
+            placeholder="Buscar produto por Nome, SKU ou Código de Barras..."
+            leftIcon={<Search className="w-4 h-4" />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
 
         {/* Tabela de Produtos */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
-                <th className="py-3.5 px-4 w-16">ID</th>
-                <th className="py-3.5 px-4">SKU / Produto</th>
-                <th className="py-3.5 px-4">Preço Custo</th>
-                <th className="py-3.5 px-4">Preço Venda</th>
-                <th className="py-3.5 px-4">Estoque Atual</th>
-                <th className="py-3.5 px-4">Status Estoque</th>
-                <th className="py-3.5 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    Carregando produtos...
-                  </td>
-                </tr>
-              ) : filteredProdutos.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    {searchTerm ? 'Nenhum produto localizado para esta busca.' : 'Nenhum produto cadastrado ainda.'}
-                  </td>
-                </tr>
-              ) : (
-                filteredProdutos.map((produto) => {
-                  const saldo = toNumber(produto.saldo_atual ?? produto.estoque_atual ?? 0);
-                  const minEstoque = toNumber(produto.estoque_minimo ?? 0);
-                  const isCritico = saldo <= minEstoque;
+        <Table>
+          <TableHeader>
+            <TableHead className="w-16">ID</TableHead>
+            <TableHead>SKU / Produto</TableHead>
+            <TableHead>Preço Custo</TableHead>
+            <TableHead>Preço Venda</TableHead>
+            <TableHead>Estoque Atual</TableHead>
+            <TableHead>Status Estoque</TableHead>
+            <TableHead align="right">Ações</TableHead>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableLoading colSpan={7} message="Carregando produtos..." />
+            ) : filteredProdutos.length === 0 ? (
+              <TableEmpty
+                colSpan={7}
+                message={searchTerm ? 'Nenhum produto localizado para esta busca.' : 'Nenhum produto cadastrado ainda.'}
+              />
+            ) : (
+              paginatedProdutos.map((produto) => {
+                const saldo = toNumber(produto.saldo_atual ?? produto.estoque_atual ?? 0);
+                const minEstoque = toNumber(produto.estoque_minimo ?? 0);
+                const isCritico = saldo <= minEstoque;
 
-                  return (
-                    <tr key={produto.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 dark:text-[#9BBEC8] text-xs">
-                        #{produto.id}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-bold text-[#002B5B] dark:text-white">{produto.nome}</span>
-                          <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono">{produto.sku}</span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 num-tabular font-medium text-[#5E6878] dark:text-slate-300">
-                        R$ {formatMoney(produto.preco_custo)}
-                      </td>
-                      <td className="py-3.5 px-4 num-tabular font-bold text-[#002B5B] dark:text-white">
-                        R$ {formatMoney(produto.preco_venda)}
-                      </td>
-                      <td className="py-3.5 px-4 num-tabular font-semibold text-[#2E3644] dark:text-slate-100">
-                        {saldo} {produto.unidade_medida}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        {isCritico ? (
-                          <Badge variant="danger" className="gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Mínimo: {minEstoque}
-                          </Badge>
-                        ) : (
-                          <Badge variant="success">Normal ({saldo})</Badge>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => handleOpenMov(produto)}
-                            title="Movimentar Estoque"
-                            className="p-1.5 text-[#427D9D] dark:text-sky-300 hover:bg-[#ECF3F6] dark:hover:bg-white/10 rounded-lg transition-colors"
-                          >
-                            <ArrowDownUp className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleOpenEdit(produto)}
-                            title="Editar Produto"
-                            className="p-1.5 text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 rounded-lg transition-colors"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(produto.id)}
-                            title="Excluir Produto"
-                            className="p-1.5 text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 rounded-lg transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                return (
+                  <TableRow key={produto.id}>
+                    <TableCell className="font-mono font-bold text-[#002B5B]/70 dark:text-[#9BBEC8] text-xs">
+                      #{produto.id}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-bold text-[#002B5B] dark:text-white">{produto.nome}</span>
+                        <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] mono">{produto.sku}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="num-tabular font-medium text-[#5E6878] dark:text-slate-300">
+                      R$ {formatMoney(produto.preco_custo)}
+                    </TableCell>
+                    <TableCell className="num-tabular font-bold text-[#002B5B] dark:text-white">
+                      R$ {formatMoney(produto.preco_venda)}
+                    </TableCell>
+                    <TableCell className="num-tabular font-semibold text-[#2E3644] dark:text-slate-100">
+                      {saldo} {produto.unidade_medida}
+                    </TableCell>
+                    <TableCell>
+                      {isCritico ? (
+                        <Badge variant="danger" className="gap-1">
+                          <AlertTriangle className="w-3 h-3" /> Mínimo: {minEstoque}
+                        </Badge>
+                      ) : (
+                        <Badge variant="success">Normal ({saldo})</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      <TableActions>
+                        <TableActionButton
+                          variant="custom"
+                          title="Movimentar Estoque"
+                          icon={<ArrowDownUp className="w-4 h-4" />}
+                          onClick={() => handleOpenMov(produto)}
+                        />
+                        <TableActionButton
+                          variant="edit"
+                          title="Editar Produto"
+                          icon={<Pencil className="w-4 h-4" />}
+                          onClick={() => handleOpenEdit(produto)}
+                        />
+                        <TableActionButton
+                          variant="delete"
+                          title="Excluir Produto"
+                          icon={<Trash2 className="w-4 h-4" />}
+                          onClick={() => handleDelete(produto.id)}
+                        />
+                      </TableActions>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+
+        {/* Rodapé com Paginação */}
+        {filteredProdutos.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredProdutos.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={(p) => setCurrentPage(p)}
+            onItemsPerPageChange={(limit) => {
+              setItemsPerPage(limit);
+              setCurrentPage(1);
+            }}
+            itemsPerPageOptions={[10, 25, 50, 100]}
+            itemName="produtos"
+          />
+        )}
+      </TableContainer>
 
       {/* Modal Form Criar/Editar */}
       <ProdutoFormModal
@@ -298,8 +327,9 @@ export const ProdutosPage: React.FC = () => {
             label="Quantidade *"
             type="number"
             min="1"
+            placeholder="1"
             value={movQtd}
-            onChange={(e) => setMovQtd(Number(e.target.value))}
+            onChange={(e) => setMovQtd(e.target.value === '' ? '' : Number(e.target.value))}
             required
           />
 

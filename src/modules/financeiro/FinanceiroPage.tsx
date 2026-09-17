@@ -10,6 +10,20 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
+import { Pagination } from '../../components/ui/Pagination';
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TableLoading,
+  TableEmpty,
+  TableActions,
+  TableActionButton,
+} from '../../components/ui/Table';
 import { NovoTituloModal } from './NovoTituloModal';
 import { ConfiguracoesFinanceirasModal } from './ConfiguracoesFinanceirasModal';
 import {
@@ -29,6 +43,8 @@ import {
   User,
   Calendar,
   Layers,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import {
   useFilterStore,
@@ -51,6 +67,10 @@ export const FinanceiroPage: React.FC = () => {
     resetFinanceiroFilters,
   } = useFilterStore();
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   useEffect(() => {
     const urlTipo = searchParams.get('tipo') as TipoTituloFilter | null;
     if (urlTipo && (urlTipo === 'despesa' || urlTipo === 'receita' || urlTipo === 'all')) {
@@ -61,12 +81,25 @@ export const FinanceiroPage: React.FC = () => {
   // Modals
   const [isNovoTituloOpen, setIsNovoTituloOpen] = useState(false);
   const [novoTituloTipo, setNovoTituloTipo] = useState<'receita' | 'despesa'>('despesa');
+  const [tituloParaEditar, setTituloParaEditar] = useState<TituloFinanceiro | null>(null);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+
+  const handleOpenCreate = (tipo: 'receita' | 'despesa') => {
+    setTituloParaEditar(null);
+    setNovoTituloTipo(tipo);
+    setIsNovoTituloOpen(true);
+  };
+
+  const handleOpenEdit = (titulo: TituloFinanceiro) => {
+    setTituloParaEditar(titulo);
+    setNovoTituloTipo(titulo.tipo);
+    setIsNovoTituloOpen(true);
+  };
 
   // Queries
   const { data: titulos = [], isLoading: isLoadingTitulos, refetch } = useQuery({
     queryKey: ['titulos'],
-    queryFn: () => financeiroService.listarTitulos(),
+    queryFn: () => financeiroService.listarTitulos({ limit: 200 }),
   });
 
   const { data: pessoas = [] } = useQuery({
@@ -209,6 +242,17 @@ export const FinanceiroPage: React.FC = () => {
       return true;
     });
   }, [titulos, tipoTab, statusFilter, dataTipo, searchTerm, dataInicio, dataFim, pessoasMap, categoriasMap]);
+
+  // Reset de página ao alterar filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [tipoTab, statusFilter, dataTipo, searchTerm, dataInicio, dataFim, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredTitulos.length / itemsPerPage) || 1;
+  const paginatedTitulos = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredTitulos.slice(start, start + itemsPerPage);
+  }, [filteredTitulos, currentPage, itemsPerPage]);
 
   // Helpers de Atalhos Rápidos de Datas
   const handlePresetHoje = () => {
@@ -406,7 +450,7 @@ export const FinanceiroPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Gestão Financeira & Lançamentos */}
-      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
+      <TableContainer>
         {/* Filtros e Barra de Busca */}
         <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 space-y-4">
           {/* Abas Tipo de Título */}
@@ -576,193 +620,191 @@ export const FinanceiroPage: React.FC = () => {
                 </button>
               )}
             </div>
-
-            <div className="text-[#5E6878] dark:text-[#9BBEC8]">
-              Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredTitulos.length}</strong> de{' '}
-              <strong className="text-[#002B5B] dark:text-white">{titulos.length}</strong> lançamentos
-            </div>
           </div>
         </div>
 
         {/* Tabela de Títulos Financeiros */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
-                <th className="py-3.5 px-4 w-28">Tipo / ID</th>
-                <th className="py-3.5 px-4">Descrição</th>
-                <th className="py-3.5 px-4">Favorecido / Contato</th>
-                <th className="py-3.5 px-4">Categoria</th>
-                <th className="py-3.5 px-4">Vencimento</th>
-                <th className="py-3.5 px-4">Valor (R$)</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
-              {isLoadingTitulos ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    Carregando títulos financeiros...
-                  </td>
-                </tr>
-              ) : filteredTitulos.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    {hasActiveFilters
-                      ? 'Nenhum lançamento financeiro encontrado para os filtros selecionados.'
-                      : 'Nenhum lançamento financeiro cadastrado ainda. Clique em "Novo Lançamento".'}
-                  </td>
-                </tr>
-              ) : (
-                filteredTitulos.map((titulo) => {
-                  const pessoa = titulo.pessoa_id ? pessoasMap.get(titulo.pessoa_id) : null;
-                  const pessoaNome = pessoa?.nome || titulo.pessoa_nome || 'Não vinculado';
-                  const categoria = categoriasMap.get(titulo.categoria_id);
-                  const categoriaNome = categoria?.nome || titulo.categoria_nome || 'Geral';
-                  const vencido = isVencido(titulo);
-                  const isReceita = titulo.tipo === 'receita';
+        <Table>
+          <TableHeader>
+            <TableHead className="w-28">Tipo / ID</TableHead>
+            <TableHead>Descrição</TableHead>
+            <TableHead>Favorecido / Contato</TableHead>
+            <TableHead>Categoria</TableHead>
+            <TableHead>Vencimento</TableHead>
+            <TableHead>Valor (R$)</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead align="right">Ações</TableHead>
+          </TableHeader>
+          <TableBody>
+            {isLoadingTitulos ? (
+              <TableLoading colSpan={8} message="Carregando títulos financeiros..." />
+            ) : filteredTitulos.length === 0 ? (
+              <TableEmpty
+                colSpan={8}
+                message={
+                  hasActiveFilters
+                    ? 'Nenhum lançamento financeiro encontrado para os filtros selecionados.'
+                    : 'Nenhum lançamento financeiro cadastrado ainda. Clique em "Novo Lançamento".'
+                }
+              />
+            ) : (
+              paginatedTitulos.map((titulo) => {
+                const pessoa = titulo.pessoa_id ? pessoasMap.get(titulo.pessoa_id) : null;
+                const pessoaNome = pessoa?.nome || titulo.pessoa_nome || 'Não vinculado';
+                const categoria = categoriasMap.get(titulo.categoria_id);
+                const categoriaNome = categoria?.nome || titulo.categoria_nome || 'Geral';
+                const vencido = isVencido(titulo);
+                const isReceita = titulo.tipo === 'receita';
 
-                  return (
-                    <tr key={titulo.id} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
-                      {/* Tipo / ID */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`p-1 rounded-md font-bold text-xs ${
-                              isReceita
-                                ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300'
-                                : 'bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400'
-                            }`}
-                            title={isReceita ? 'Conta a Receber (Receita)' : 'Conta a Pagar (Despesa)'}
-                          >
-                            {isReceita ? (
-                              <ArrowDownLeft className="w-3.5 h-3.5" />
-                            ) : (
-                              <ArrowUpRight className="w-3.5 h-3.5" />
-                            )}
-                          </span>
-                          <span className="font-mono font-bold text-xs text-[#002B5B]/80 dark:text-[#9BBEC8]">
-                            #{titulo.id}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Descrição */}
-                      <td className="py-3.5 px-4">
-                        <span className="font-bold text-[#002B5B] dark:text-white block">{titulo.descricao}</span>
-                        {titulo.observacoes && (
-                          <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] truncate max-w-xs block">
-                            {titulo.observacoes}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Favorecido / Contato */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5 text-xs">
-                          <User className="w-3.5 h-3.5 text-[#5E6878] dark:text-[#9BBEC8] shrink-0" />
-                          <span className="text-[#2E3644] dark:text-slate-200 font-medium">{pessoaNome}</span>
-                        </div>
-                      </td>
-
-                      {/* Categoria */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1.5 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
-                          <Layers className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300 shrink-0" />
-                          <span>{categoriaNome}</span>
-                        </div>
-                      </td>
-
-                      {/* Vencimento */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-col">
-                          <span className="text-xs font-semibold text-[#002B5B] dark:text-white mono">
-                            {titulo.data_vencimento
-                              ? new Date(`${titulo.data_vencimento}T00:00:00`).toLocaleDateString('pt-BR')
-                              : '-'}
-                          </span>
-                          {vencido ? (
-                            <span className="text-[10px] text-[#C63B3B] dark:text-rose-400 font-bold flex items-center gap-0.5 mt-0.5">
-                              <AlertTriangle className="w-3 h-3" /> Vencido
-                            </span>
-                          ) : titulo.data_pagamento ? (
-                            <span className="text-[10px] text-[#2F9E6D] dark:text-emerald-400">
-                              Pago em {new Date(`${titulo.data_pagamento}T00:00:00`).toLocaleDateString('pt-BR')}
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-
-                      {/* Valor */}
-                      <td className="py-3.5 px-4 num-tabular font-extrabold text-sm">
-                        <span className={isReceita ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'}>
-                          {isReceita ? '+ ' : '- '}R$ {formatMoney(titulo.valor)}
+                return (
+                  <TableRow key={titulo.id}>
+                    {/* Tipo / ID */}
+                    <TableCell>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            isReceita ? 'bg-[#2F9E6D]' : 'bg-[#C63B3B]'
+                          }`}
+                        />
+                        <span className="font-mono font-bold text-xs text-[#002B5B] dark:text-white">
+                          #{titulo.id}
                         </span>
-                      </td>
+                        <Badge variant={isReceita ? 'success' : 'danger'} className="text-[10px] px-1.5 py-0">
+                          {isReceita ? 'Rec' : 'Desp'}
+                        </Badge>
+                      </div>
+                    </TableCell>
 
-                      {/* Status */}
-                      <td className="py-3.5 px-4">
-                        {titulo.status === 'pago' ? (
-                          <Badge variant="success">Quitado</Badge>
-                        ) : vencido ? (
-                          <Badge variant="danger">Vencido</Badge>
-                        ) : titulo.status === 'pendente' ? (
-                          <Badge variant="warning">Em Aberto</Badge>
-                        ) : (
-                          <Badge variant="neutral">Cancelado</Badge>
+                    {/* Descrição */}
+                    <TableCell>
+                      <span className="font-bold text-[#002B5B] dark:text-white block">
+                        {titulo.descricao}
+                      </span>
+                      {titulo.observacoes && (
+                        <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] line-clamp-1">
+                          {titulo.observacoes}
+                        </span>
+                      )}
+                    </TableCell>
+
+                    {/* Favorecido / Contato */}
+                    <TableCell>
+                      <div className="flex items-center gap-1.5 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                        <User className="w-3.5 h-3.5 shrink-0 text-[#002B5B]/50 dark:text-[#9BBEC8]" />
+                        <span className="truncate max-w-[140px]">{pessoaNome}</span>
+                      </div>
+                    </TableCell>
+
+                    {/* Categoria */}
+                    <TableCell>
+                      <span className="text-xs text-[#5E6878] dark:text-[#9BBEC8] bg-[#EDF1F6] dark:bg-white/10 px-2 py-0.5 rounded-md font-medium">
+                        {categoriaNome}
+                      </span>
+                    </TableCell>
+
+                    {/* Vencimento */}
+                    <TableCell>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <Calendar className="w-3.5 h-3.5 shrink-0 text-[#5E6878] dark:text-[#9BBEC8]" />
+                        <span
+                          className={`font-semibold ${
+                            vencido
+                              ? 'text-[#C63B3B] dark:text-rose-400 font-bold'
+                              : 'text-[#2E3644] dark:text-slate-200'
+                          }`}
+                        >
+                          {titulo.data_vencimento
+                            ? new Date(titulo.data_vencimento + 'T12:00:00').toLocaleDateString('pt-BR')
+                            : '-'}
+                        </span>
+                      </div>
+                    </TableCell>
+
+                    {/* Valor */}
+                    <TableCell className="num-tabular font-extrabold text-xs text-[#002B5B] dark:text-white">
+                      R$ {formatMoney(titulo.valor)}
+                    </TableCell>
+
+                    {/* Status */}
+                    <TableCell>
+                      {titulo.status === 'pago' ? (
+                        <Badge variant="success">
+                          {isReceita ? 'Recebido' : 'Liquidado'}
+                        </Badge>
+                      ) : vencido ? (
+                        <Badge variant="danger">Vencido</Badge>
+                      ) : titulo.status === 'pendente' ? (
+                        <Badge variant="warning">Em Aberto</Badge>
+                      ) : (
+                        <Badge variant="neutral">Cancelado</Badge>
+                      )}
+                    </TableCell>
+
+                    {/* Ações */}
+                    <TableCell align="right">
+                      <TableActions>
+                        {titulo.status === 'pendente' && (
+                          <TableActionButton
+                            variant="success"
+                            title={isReceita ? 'Quitar Parcela (Recebido)' : 'Quitar Parcela (Pago)'}
+                            icon={<CheckCircle2 className="w-4 h-4" />}
+                            onClick={() => handleLiquidar(titulo.id)}
+                          />
                         )}
-                      </td>
 
-                      {/* Ações */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {titulo.status === 'pendente' && (
-                            <button
-                              type="button"
-                              onClick={() => handleLiquidar(titulo.id)}
-                              title={isReceita ? 'Marcar como Recebido' : 'Marcar como Pago'}
-                              className="p-1.5 text-[#2F9E6D] dark:text-emerald-400 hover:bg-[#E4F4EC] dark:hover:bg-emerald-500/20 rounded-lg transition-colors"
-                            >
-                              <CheckCircle2 className="w-4 h-4" />
-                            </button>
-                          )}
+                        {titulo.status === 'pendente' && (
+                          <TableActionButton
+                            variant="edit"
+                            title="Editar Lançamento"
+                            icon={<Pencil className="w-4 h-4" />}
+                            onClick={() => handleOpenEdit(titulo)}
+                          />
+                        )}
 
-                          {titulo.status !== 'cancelado' && titulo.status !== 'pago' && (
-                            <button
-                              type="button"
-                              onClick={() => handleCancelar(titulo.id)}
-                              title="Cancelar Lançamento"
-                              className="p-1.5 text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#EDF1F6] dark:hover:bg-white/10 rounded-lg transition-colors"
-                            >
-                              <MinusCircle className="w-4 h-4" />
-                            </button>
-                          )}
+                        {titulo.status !== 'cancelado' && titulo.status !== 'pago' && (
+                          <TableActionButton
+                            variant="warning"
+                            title="Cancelar Lançamento"
+                            icon={<MinusCircle className="w-4 h-4" />}
+                            onClick={() => handleCancelar(titulo.id)}
+                          />
+                        )}
 
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(titulo.id)}
-                            title="Excluir Registro"
-                            className="p-1.5 text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 rounded-lg transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                        <TableActionButton
+                          variant="delete"
+                          title="Excluir Registro"
+                          icon={<Trash2 className="w-4 h-4" />}
+                          onClick={() => handleDelete(titulo.id)}
+                        />
+                      </TableActions>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
 
-      {/* Modal Novo Lançamento (Conta a Pagar / Receber) */}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          itemsPerPage={itemsPerPage}
+          onItemsPerPageChange={setItemsPerPage}
+          totalItems={filteredTitulos.length}
+          itemName="lançamentos"
+        />
+      </TableContainer>
+
+      {/* Modal Novo/Editar Lançamento (Conta a Pagar / Receber) */}
       <NovoTituloModal
         isOpen={isNovoTituloOpen}
-        onClose={() => setIsNovoTituloOpen(false)}
+        onClose={() => {
+          setIsNovoTituloOpen(false);
+          setTituloParaEditar(null);
+        }}
         tipoInicial={novoTituloTipo}
+        tituloParaEditar={tituloParaEditar}
       />
 
       {/* Modal Configurações Financeiras (Formas de Pagamento & Categorias) */}

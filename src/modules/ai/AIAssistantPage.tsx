@@ -39,74 +39,63 @@ import {
   Settings,
   RefreshCw,
   Info,
+  Square,
 } from 'lucide-react';
 import {
   AIConfiguracaoResponse,
   AIConversaResumoResponse,
   TestarChaveResponse,
+  TestarOllamaResponse,
   AIProviderId,
   AIToolCall,
 } from '../../types/ai';
-
-interface ChatMessage {
-  id: string;
-  sender: 'user' | 'ai';
-  text: string;
-  model?: string;
-  provider?: string;
-  time: string;
-  animate?: boolean;
-  isError?: boolean;
-  errorInfo?: AIErrorInfo;
-  toolCalls?: AIToolCall[];
-  isStreaming?: boolean;
-}
+import { useAIChatStore, ChatMessage } from '../../store/useAIChatStore';
 
 export const AIAssistantPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'chat' | 'configuracoes'>('chat');
 
-  // Estado da conversa ativa
-  const [selectedConversaId, setSelectedConversaId] = useState<number | null>(null);
+  // Estado global do chat via Zustand (continua executando e persistido mesmo navegando entre telas)
+  const {
+    messages,
+    setMessages,
+    isChatLoading,
+    activeLiveTool,
+    activeLiveStatus,
+    selectedConversaId,
+    setSelectedConversaId,
+    selectedProvedor,
+    setSelectedProvedor,
+    selectedModelo,
+    setSelectedModelo,
+    contexto,
+    setContexto,
+    loadHistoricalConversation,
+    resetToNewChat,
+    sendMessage,
+    abortChat,
+  } = useAIChatStore();
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchConversa, setSearchConversa] = useState('');
-
-  // Provedor e modelo selecionados na sessão de chat/análises
-  const [selectedProvedor, setSelectedProvedor] = useState<AIProviderId>('gemini');
-  const [selectedModelo, setSelectedModelo] = useState<string>('');
 
   // Modais de ação de conversas
   const [conversaToDelete, setConversaToDelete] = useState<AIConversaResumoResponse | null>(null);
   const [conversaToRename, setConversaToRename] = useState<AIConversaResumoResponse | null>(null);
   const [renameTitleInput, setRenameTitleInput] = useState('');
 
-  // Formulário de envio do chat
+  // Formulário de envio do chat (input local)
   const [prompt, setPrompt] = useState('');
-  const [contexto, setContexto] = useState<string>(() => {
-    try {
-      return localStorage.getItem('nexus_ai_contexto_adicional') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome-msg',
-      sender: 'ai',
-      text: 'Olá! Sou o Assistente de Inteligência Artificial do IntelliData ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
-      model: 'gemini-flash-latest',
-      provider: 'gemini',
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      animate: false,
-    },
-  ]);
+
 
   // Estados da aba de Configurações
   const [geminiApiKeyInput, setGeminiApiKeyInput] = useState('');
   const [geminiModeloConfig, setGeminiModeloConfig] = useState('');
   const [ollamaModeloConfig, setOllamaModeloConfig] = useState('');
+  const [ollamaUrlConfig, setOllamaUrlConfig] = useState('http://localhost:11434');
   const [provedorPadraoConfig, setProvedorPadraoConfig] = useState<AIProviderId>('gemini');
   const [testeResultado, setTesteResultado] = useState<TestarChaveResponse | null>(null);
+  const [testeOllamaResultado, setTesteOllamaResultado] = useState<TestarOllamaResponse | null>(null);
   const [configSuccessMsg, setConfigSuccessMsg] = useState<string | null>(null);
 
   // Queries
@@ -138,6 +127,7 @@ export const AIAssistantPage: React.FC = () => {
       setProvedorPadraoConfig(cfg.provedor_padrao);
       setGeminiModeloConfig(cfg.gemini_modelo);
       setOllamaModeloConfig(cfg.ollama_modelo);
+      setOllamaUrlConfig(cfg.ollama_base_url || 'http://localhost:11434');
 
       // Se ainda não escolheu manualmente na sessão
       if (!selectedModelo) {
@@ -147,211 +137,29 @@ export const AIAssistantPage: React.FC = () => {
     }
   }, [configuracaoQuery.data]);
 
-  const lastLoadedConversaIdRef = useRef<number | null>(null);
+  const provedoresList = provedoresQuery.data?.provedores || [];
+  const geminiProvedor = provedoresList.find((p) => p.id === 'gemini');
+  const ollamaProvedor = provedoresList.find((p) => p.id === 'ollama');
 
-  // Sincroniza mensagens apenas quando o usuário troca explicitamente de conversa
+  const lastLoadedConversaIdRef = useRef<number | null>(selectedConversaId);
+
+  // Sincroniza mensagens apenas quando o usuário troca explicitamente de conversa e não estiver carregando stream
   useEffect(() => {
     if (selectedConversaId !== null) {
       if (
+        !isChatLoading &&
         selectedConversaId !== lastLoadedConversaIdRef.current &&
         conversaDetalheQuery.data &&
         conversaDetalheQuery.data.id === selectedConversaId
       ) {
-        const historicalMessages: ChatMessage[] = conversaDetalheQuery.data.mensagens.map((msg) => ({
-          id: `msg-${msg.id}`,
-          sender: msg.role === 'user' ? 'user' : 'ai',
-          text: msg.conteudo,
-          model: msg.modelo || undefined,
-          provider: msg.modelo?.includes('gemini') ? 'gemini' : 'ollama',
-          time: new Date(msg.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          animate: false,
-        }));
-        setMessages(historicalMessages);
+        loadHistoricalConversation(conversaDetalheQuery.data);
         lastLoadedConversaIdRef.current = selectedConversaId;
       }
     } else if (selectedConversaId === null && lastLoadedConversaIdRef.current !== null) {
-      setMessages([
-        {
-          id: 'welcome-msg',
-          sender: 'ai',
-          text: 'Olá! Sou o Assistente de Inteligência Artificial do IntelliData ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
-          model: selectedModelo || 'gemini-flash-latest',
-          provider: selectedProvedor,
-          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          animate: false,
-        },
-      ]);
       lastLoadedConversaIdRef.current = null;
     }
-  }, [selectedConversaId, conversaDetalheQuery.data]);
+  }, [selectedConversaId, conversaDetalheQuery.data, isChatLoading, loadHistoricalConversation]);
 
-  // Mutations
-  // Estados de streaming do chat & visualização de tools
-  const [isChatLoading, setIsChatLoading] = useState(false);
-  const [activeLiveTool, setActiveLiveTool] = useState<AIToolCall | null>(null);
-  const [activeLiveStatus, setActiveLiveStatus] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  // Cancela stream ativo caso o componente seja desmontado
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
-
-  const executeSendChat = async (
-    textToSend: string,
-    providerOverride?: AIProviderId,
-    modelOverride?: string
-  ) => {
-    if (!textToSend.trim() || isChatLoading) return;
-
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-
-    const currentProvider = providerOverride || selectedProvedor;
-    const currentModel =
-      modelOverride ||
-      selectedModelo ||
-      (currentProvider === 'gemini'
-        ? (geminiProvedor?.modelo_padrao || configuracaoQuery.data?.gemini_modelo || 'gemini-flash-latest')
-        : (ollamaProvedor?.modelo_padrao || configuracaoQuery.data?.ollama_modelo || 'gemma4:e4b'));
-
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      text: textToSend,
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      animate: false,
-    };
-
-    const liveMsgId = `ai-live-${Date.now()}`;
-    const liveAiMsg: ChatMessage = {
-      id: liveMsgId,
-      sender: 'ai',
-      text: '',
-      model: currentModel,
-      provider: currentProvider,
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      animate: false,
-      toolCalls: [],
-      isStreaming: true,
-    };
-
-    setMessages((prev) => [...prev, userMsg, liveAiMsg]);
-    setPrompt('');
-    setIsChatLoading(true);
-    setActiveLiveTool(null);
-    setActiveLiveStatus('Consultando base do ERP e formulando raciocínio...');
-
-    try {
-      await aiService.chatStream(
-        {
-          prompt: textToSend,
-          conversa_id: selectedConversaId,
-          contexto_adicional: contexto.trim() ? contexto : undefined,
-          provedor: currentProvider,
-          modelo: currentModel || undefined,
-        },
-        {
-          onToolCall: (toolCall) => {
-            setActiveLiveTool(toolCall);
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === liveMsgId
-                  ? { ...m, toolCalls: [...(m.toolCalls || []), toolCall] }
-                  : m
-              )
-            );
-          },
-          onChunk: (_chunk, accumulated) => {
-            setMessages((prev) =>
-              prev.map((m) => (m.id === liveMsgId ? { ...m, text: accumulated } : m))
-            );
-          },
-          onStatus: (status) => {
-            setActiveLiveStatus(status);
-          },
-          onDone: (response, accumulatedTools) => {
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === liveMsgId
-                  ? {
-                      ...m,
-                      id: `ai-${response.mensagem_assistente_id || Date.now()}`,
-                      text: response.resposta || m.text,
-                      model: response.modelo || currentModel,
-                      provider: response.provedor || currentProvider,
-                      toolCalls: accumulatedTools && accumulatedTools.length > 0 ? accumulatedTools : m.toolCalls,
-                      isStreaming: false,
-                      animate: false,
-                    }
-                  : m
-              )
-            );
-
-            if (response.conversa_id) {
-              lastLoadedConversaIdRef.current = response.conversa_id;
-              if (selectedConversaId !== response.conversa_id) {
-                setSelectedConversaId(response.conversa_id);
-              }
-            }
-
-            queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
-          },
-          onError: (error) => {
-            const parsed = parseAIError(error, currentProvider, textToSend);
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === liveMsgId
-                  ? {
-                      ...m,
-                      id: `err-${Date.now()}`,
-                      text: parsed.description,
-                      model: currentModel,
-                      provider: currentProvider,
-                      isError: true,
-                      errorInfo: parsed,
-                      isStreaming: false,
-                    }
-                  : m
-              )
-            );
-          },
-        },
-        abortController.signal
-      );
-    } catch (error: any) {
-      if (abortController.signal.aborted) return;
-      const parsed = parseAIError(error, currentProvider, textToSend);
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === liveMsgId
-            ? {
-                ...m,
-                id: `err-${Date.now()}`,
-                text: parsed.description,
-                model: currentModel,
-                provider: currentProvider,
-                isError: true,
-                errorInfo: parsed,
-                isStreaming: false,
-              }
-            : m
-        )
-      );
-    } finally {
-      setIsChatLoading(false);
-      setActiveLiveTool(null);
-      setActiveLiveStatus(null);
-      abortControllerRef.current = null;
-    }
-  };
 
   const renameMutation = useMutation({
     mutationFn: ({ id, titulo }: { id: number; titulo: string }) =>
@@ -370,7 +178,7 @@ export const AIAssistantPage: React.FC = () => {
     mutationFn: (id: number) => aiService.excluirConversa(id),
     onSuccess: (_, deletedId) => {
       if (selectedConversaId === deletedId) {
-        setSelectedConversaId(null);
+        handleStartNewChat();
       }
       queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
       setConversaToDelete(null);
@@ -384,6 +192,18 @@ export const AIAssistantPage: React.FC = () => {
     },
   });
 
+  const testarOllamaMutation = useMutation({
+    mutationFn: aiService.testarOllama,
+    onSuccess: (data) => {
+      setTesteOllamaResultado(data);
+      if (data.online && data.modelos_disponiveis?.length > 0) {
+        if (!ollamaModeloConfig || !data.modelos_disponiveis.includes(ollamaModeloConfig)) {
+          setOllamaModeloConfig(data.modelos_disponiveis[0]);
+        }
+      }
+    },
+  });
+
   const salvarConfigMutation = useMutation({
     mutationFn: aiService.atualizarConfiguracao,
     onSuccess: (data) => {
@@ -392,6 +212,7 @@ export const AIAssistantPage: React.FC = () => {
       setConfigSuccessMsg('Configurações de IA salvas com sucesso!');
       setGeminiApiKeyInput('');
       setTesteResultado(null);
+      setTesteOllamaResultado(null);
       setTimeout(() => setConfigSuccessMsg(null), 4000);
     },
   });
@@ -409,16 +230,40 @@ export const AIAssistantPage: React.FC = () => {
     scrollToBottom('smooth');
   }, [messages, isChatLoading]);
 
-  const handleSendChat = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendChat = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!prompt.trim() || isChatLoading) return;
-    executeSendChat(prompt);
+    const text = prompt;
+    setPrompt('');
+    sendMessage({
+      promptText: text,
+      onSuccessCallback: (response) => {
+        if (response.conversa_id) {
+          lastLoadedConversaIdRef.current = response.conversa_id;
+        }
+      },
+    });
+  };
+
+  const handleKeyDownChat = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendChat();
+    }
   };
 
   const handleRetryChat = (failedPrompt?: string) => {
     const textToSend = failedPrompt || prompt;
     if (!textToSend.trim() || isChatLoading) return;
-    executeSendChat(textToSend);
+    setPrompt('');
+    sendMessage({
+      promptText: textToSend,
+      onSuccessCallback: (response) => {
+        if (response.conversa_id) {
+          lastLoadedConversaIdRef.current = response.conversa_id;
+        }
+      },
+    });
   };
 
   const handleSwitchAndRetry = (targetProvider: AIProviderId, failedPrompt?: string) => {
@@ -431,13 +276,33 @@ export const AIAssistantPage: React.FC = () => {
 
     const textToSend = failedPrompt || prompt;
     if (!textToSend.trim() || isChatLoading) return;
-    executeSendChat(textToSend, targetProvider, targetModel);
+    setPrompt('');
+    sendMessage({
+      promptText: textToSend,
+      provedorOverride: targetProvider,
+      modeloOverride: targetModel,
+      onSuccessCallback: (response) => {
+        if (response.conversa_id) {
+          lastLoadedConversaIdRef.current = response.conversa_id;
+        }
+      },
+    });
+  };
+
+  const handleSelectConversa = (conversaId: number) => {
+    if (selectedConversaId === conversaId) return;
+    abortChat();
+    setSelectedConversaId(conversaId);
+    setPrompt('');
   };
 
   const handleStartNewChat = () => {
-    setSelectedConversaId(null);
+    abortChat();
+    resetToNewChat(selectedProvedor, selectedModelo);
+    lastLoadedConversaIdRef.current = null;
     setPrompt('');
   };
+
 
   const handleOpenRename = (conversa: AIConversaResumoResponse, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -469,6 +334,12 @@ export const AIAssistantPage: React.FC = () => {
     testarChaveMutation.mutate({ gemini_api_key: geminiApiKeyInput.trim() });
   };
 
+  const handleTestarOllama = () => {
+    testarOllamaMutation.mutate({
+      ollama_base_url: ollamaUrlConfig.trim() || undefined,
+    });
+  };
+
   const handleSalvarConfiguracoes = (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -481,6 +352,7 @@ export const AIAssistantPage: React.FC = () => {
       gemini_api_key: geminiApiKeyInput.trim() || undefined,
       gemini_modelo: geminiModeloConfig || undefined,
       ollama_modelo: ollamaModeloConfig || undefined,
+      ollama_base_url: ollamaUrlConfig.trim() || undefined,
     });
   };
 
@@ -530,9 +402,6 @@ export const AIAssistantPage: React.FC = () => {
   );
 
   const activeConversaObj = (conversasQuery.data || []).find((c) => c.id === selectedConversaId);
-  const provedoresList = provedoresQuery.data?.provedores || [];
-  const geminiProvedor = provedoresList.find((p) => p.id === 'gemini');
-  const ollamaProvedor = provedoresList.find((p) => p.id === 'ollama');
   const activeProvedorObj = provedoresList.find((p) => p.id === selectedProvedor);
 
   return (
@@ -542,10 +411,10 @@ export const AIAssistantPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
             <Bot className="w-7 h-7 text-[#427D9D] dark:text-sky-300" />
-            Assistente de IA Operations Core
+            Assistente de Inteligência Artificial
           </h1>
           <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
-            Inteligência artificial integrada ao Google Gemini (Nuvem) e servidor local.
+            Consulte vendas, estoque, fluxo de caixa e clientes com suporte inteligente em tempo real.
           </p>
         </div>
 
@@ -653,7 +522,7 @@ export const AIAssistantPage: React.FC = () => {
                       return (
                         <div
                           key={conversa.id}
-                          onClick={() => setSelectedConversaId(conversa.id)}
+                          onClick={() => handleSelectConversa(conversa.id)}
                           className={`group relative p-2.5 rounded-xl cursor-pointer transition-all border ${
                             isSelected
                               ? 'bg-white dark:bg-[#00244D] border-[#427D9D] shadow-xs'
@@ -709,7 +578,7 @@ export const AIAssistantPage: React.FC = () => {
                     return (
                       <button
                         key={conversa.id}
-                        onClick={() => setSelectedConversaId(conversa.id)}
+                        onClick={() => handleSelectConversa(conversa.id)}
                         title={`${conversa.titulo} (${conversa.total_mensagens} msgs)`}
                         className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                           isSelected
@@ -817,7 +686,7 @@ export const AIAssistantPage: React.FC = () => {
                       >
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-[10px] font-bold text-[#5E6878] dark:text-[#9BBEC8] uppercase">
-                            {msg.sender === 'user' ? 'Você' : 'IntelliData AI Agent'}
+                            {msg.sender === 'user' ? 'Você' : 'Assistente Virtual'}
                           </span>
                           {msg.provider && (
                             <span
@@ -832,7 +701,7 @@ export const AIAssistantPage: React.FC = () => {
                               ) : (
                                 <Server className="w-2.5 h-2.5" />
                               )}
-                              {msg.provider === 'gemini' ? 'Gemini Cloud' : 'Ollama Local'}
+                              {msg.provider === 'gemini' ? 'Google Gemini' : 'Servidor Local'}
                             </span>
                           )}
                           {msg.model && (
@@ -921,51 +790,45 @@ export const AIAssistantPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Form de Envio com Seletor de Modelo Estilo IDE */}
+              {/* Form de Envio com Textarea auto-expansível */}
               <form onSubmit={handleSendChat} className="p-3 sm:p-4 bg-[#EDF1F6] dark:bg-[#001C3E] border-t border-[#002B5B]/10 dark:border-white/10 space-y-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Pergunte sobre clientes, vendas, saldo de estoque ou finanças..."
-                    className="flex-1 bg-white dark:bg-[#00244D] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50"
+                <div className="flex items-end gap-2">
+                  <textarea
+                    rows={1}
+                    placeholder="Faça uma pergunta sobre vendas, estoque, finanças ou clientes... (Shift + Enter para quebrar linha)"
+                    className="flex-1 bg-white dark:bg-[#00244D] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50 resize-none max-h-32 min-h-[42px] leading-relaxed transition-all"
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
+                    onKeyDown={handleKeyDownChat}
                   />
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="md"
-                    isLoading={isChatLoading}
-                    disabled={!prompt.trim() || isChatLoading}
-                    rightIcon={<Send className="w-4 h-4" />}
-                  >
-                    Enviar
-                  </Button>
+                  {isChatLoading ? (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="md"
+                      onClick={abortChat}
+                      leftIcon={<Square className="w-3.5 h-3.5 fill-current" />}
+                      className="h-[42px] px-4 shrink-0 bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+                      title="Interromper geração de resposta da IA"
+                    >
+                      Parar
+                    </Button>
+                  ) : (
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      disabled={!prompt.trim()}
+                      rightIcon={<Send className="w-4 h-4" />}
+                      className="h-[42px] px-5 shrink-0"
+                    >
+                      Enviar
+                    </Button>
+                  )}
                 </div>
-
-                {/* Barra Inferior do Chat: Seletor de Modelo + Dica de Teclado */}
-                {/* <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <AIModelSelector
-                      provedores={provedoresList}
-                      selectedProvedor={selectedProvedor}
-                      selectedModelo={selectedModelo}
-                      defaultProvedor={defaultProvedor}
-                      defaultModelo={defaultModelo}
-                      onSelect={(prov, mod) => {
-                        setSelectedProvedor(prov);
-                        setSelectedModelo(mod);
-                      }}
-                      onSetAsDefault={handleSetModelAsDefault}
-                      onOpenConfig={() => setActiveTab('configuracoes')}
-                      isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
-                      placement="top-start"
-                    />
-                  </div>
-                  <span className="text-[10px] text-[#8B95A3] dark:text-[#9BBEC8] font-medium hidden sm:inline">
-                    Pressione <strong>Enter</strong> para enviar a pergunta
-                  </span>
-                </div> */}
+                <div className="flex items-center justify-between px-1 text-[11px] text-[#8B95A3] dark:text-[#9BBEC8]/60">
+                  <span>Pressione <strong>Enter</strong> para enviar ou <strong>Shift + Enter</strong> para quebrar linha</span>
+                </div>
               </form>
           </div>
         </div>
@@ -1178,15 +1041,118 @@ export const AIAssistantPage: React.FC = () => {
                     <Server className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Ollama (Servidor Local)</h4>
-                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Execução no servidor local da sua empresa, sem custos adicionais</p>
+                    <h4 className="font-bold text-[#002B5B] dark:text-white text-sm">Ollama (Servidor Local de IA)</h4>
+                    <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                      Execução privada no servidor ou máquina dedicada da sua empresa, sem custos por token
+                    </p>
                   </div>
                 </div>
-                <Badge variant={ollamaProvedor?.disponivel ? 'success' : 'neutral'}>
-                  {ollamaProvedor?.disponivel ? 'Online (Porta 11434)' : 'Conectado'}
+                <Badge
+                  variant={
+                    testeOllamaResultado
+                      ? testeOllamaResultado.online
+                        ? 'success'
+                        : 'danger'
+                      : ollamaProvedor?.disponivel
+                      ? 'success'
+                      : 'neutral'
+                  }
+                >
+                  {testeOllamaResultado
+                    ? testeOllamaResultado.online
+                      ? 'Online & Conectado'
+                      : 'Inacessível'
+                    : ollamaProvedor?.disponivel
+                    ? 'Disponível'
+                    : 'Não Verificado'}
                 </Badge>
               </div>
 
+              {/* Campo 1: URL do Servidor Ollama */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#002B5B] dark:text-white block">
+                  Endereço do Servidor Ollama (URL / IP Local)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={ollamaUrlConfig}
+                    onChange={(e) => {
+                      setOllamaUrlConfig(e.target.value);
+                      setTesteOllamaResultado(null);
+                    }}
+                    placeholder="Ex: http://localhost:11434 ou http://192.168.1.100:11434"
+                    className="flex-1 text-xs bg-white dark:bg-[#001C3E] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-3 py-2 text-[#2E3644] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleTestarOllama}
+                    isLoading={testarOllamaMutation.isPending}
+                    leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                  >
+                    Testar Conexão
+                  </Button>
+                </div>
+                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
+                  Informe a URL do computador ou servidor onde o Ollama está rodando na sua rede.
+                </p>
+              </div>
+
+              {/* Feedback de Teste de Conexão */}
+              {testeOllamaResultado && (
+                <div
+                  className={`p-3.5 rounded-xl text-xs space-y-2.5 animate-in fade-in ${
+                    testeOllamaResultado.online
+                      ? 'bg-[#2F9E6D]/10 text-[#2F9E6D] dark:text-emerald-300 border border-[#2F9E6D]/30'
+                      : 'bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-semibold">
+                    {testeOllamaResultado.online ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <XCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{testeOllamaResultado.mensagem}</span>
+                  </div>
+
+                  {testeOllamaResultado.online &&
+                    testeOllamaResultado.modelos_disponiveis &&
+                    testeOllamaResultado.modelos_disponiveis.length > 0 && (
+                      <div className="space-y-1.5 pt-1 border-t border-emerald-500/20">
+                        <span className="text-[11px] font-medium text-[#2E3644] dark:text-emerald-200 block">
+                          Modelos detectados no servidor (clique para selecionar como padrão):
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {testeOllamaResultado.modelos_disponiveis.map((mod) => (
+                            <button
+                              key={mod}
+                              type="button"
+                              onClick={() => setOllamaModeloConfig(mod)}
+                              className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-all ${
+                                ollamaModeloConfig === mod
+                                  ? 'bg-[#2F9E6D] text-white shadow-xs'
+                                  : 'bg-white dark:bg-[#001C3E] text-[#002B5B] dark:text-white border border-[#2F9E6D]/40 hover:bg-[#2F9E6D]/10'
+                              }`}
+                            >
+                              {mod} {ollamaModeloConfig === mod && '✓'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  {!testeOllamaResultado.online && (
+                    <p className="text-[11px] text-[#5E6878] dark:text-red-200/80 leading-relaxed pt-1 border-t border-red-500/20">
+                      💡 <strong>Dica de rede:</strong> Se o Ollama estiver rodando em outro computador da rede local, certifique-se de configurar a variável de ambiente <code>OLLAMA_HOST=0.0.0.0</code> na máquina que hospeda o Ollama para liberar o acesso de outros computadores.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Campo 2: Modelo Padrão do Ollama */}
               <div>
                 <label className="text-xs font-bold text-[#002B5B] dark:text-white block mb-1">
                   Modelo Padrão do Ollama
@@ -1195,9 +1161,12 @@ export const AIAssistantPage: React.FC = () => {
                   type="text"
                   value={ollamaModeloConfig}
                   onChange={(e) => setOllamaModeloConfig(e.target.value)}
-                  placeholder="Ex: gemma4:e4b, llama3:8b, mistral"
+                  placeholder="Ex: llama3.2, qwen2.5:7b, mistral, granite3.2"
                   className="w-full text-xs bg-white dark:bg-[#001C3E] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-3 py-2 text-[#2E3644] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 font-mono"
                 />
+                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-1">
+                  Nome do modelo instalado no seu Ollama para responder as mensagens quando o provedor local estiver ativo.
+                </p>
               </div>
             </Card>
 

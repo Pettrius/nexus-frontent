@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantService } from '../../services/tenantService';
 import { Tenant, TenantCreatePayload } from '../../types/tenant';
@@ -7,6 +7,18 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { Pagination } from '../../components/ui/Pagination';
+import {
+  TableContainer,
+  Table,
+  TableHeader,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TableLoading,
+  TableEmpty,
+} from '../../components/ui/Table';
 import {
   Building2,
   Plus,
@@ -116,6 +128,20 @@ export const TenantsManagementPage: React.FC = () => {
       t.db_name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredTenants.length / itemsPerPage) || 1;
+  const paginatedTenants = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredTenants.slice(start, start + itemsPerPage);
+  }, [filteredTenants, currentPage, itemsPerPage]);
+
   const totalAtivos = tenants.filter((t) => t.ativo).length;
   const totalSuspensos = tenants.filter((t) => !t.ativo).length;
 
@@ -194,115 +220,111 @@ export const TenantsManagementPage: React.FC = () => {
       </div>
 
       {/* Container Unificado de Tenants */}
-      <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 overflow-hidden shadow-xs transition-colors">
-        {/* Barra de Filtro e Resumo */}
-        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex-1">
-            <Input
-              placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
-              leftIcon={<Search className="w-4 h-4" />}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] shrink-0">
-            Exibindo <strong className="text-[#002B5B] dark:text-white">{filteredTenants.length}</strong> de <strong className="text-[#002B5B] dark:text-white">{tenants.length}</strong> empresas
-          </div>
+      <TableContainer>
+        {/* Barra de Filtro */}
+        <div className="p-4 sm:p-5 border-b border-[#002B5B]/8 dark:border-white/10">
+          <Input
+            placeholder="Buscar por Nome da Empresa, Identificador (Tenant ID) ou Banco..."
+            leftIcon={<Search className="w-4 h-4" />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
 
         {/* Tabela de Tenants */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#F8FAFC] dark:bg-white/5 text-[#002B5B] dark:text-white border-b border-[#002B5B]/10 dark:border-white/10 text-xs font-bold uppercase tracking-wider">
-                <th className="py-3.5 px-4 w-16">ID</th>
-                <th className="py-3.5 px-4">Identificador (Tenant ID)</th>
-                <th className="py-3.5 px-4">Razão Social / Nome</th>
-                <th className="py-3.5 px-4">Banco de Dados</th>
-                <th className="py-3.5 px-4">Data de Cadastro</th>
-                <th className="py-3.5 px-4">Status de Acesso</th>
-                <th className="py-3.5 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#002B5B]/6 dark:divide-white/5 bg-white dark:bg-[#00244D]">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    Carregando catálogo de empresas...
-                  </td>
-                </tr>
-              ) : filteredTenants.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#5E6878] dark:text-slate-400">
-                    {searchTerm ? 'Nenhuma empresa localizada com estes termos.' : 'Nenhuma empresa cadastrada no catálogo.'}
-                  </td>
-                </tr>
-              ) : (
-                filteredTenants.map((tenant) => (
-                  <tr key={tenant.id} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-[#002B5B]/70 dark:text-[#9BBEC8] text-xs">
-                      #{tenant.id}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="font-mono font-bold text-[#002B5B] dark:text-white bg-[#EDF1F6] dark:bg-white/10 px-2 py-0.5 rounded border border-[#002B5B]/10 dark:border-white/10 text-xs">
-                        {tenant.identificador}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-semibold text-[#002B5B] dark:text-white">
-                      {tenant.nome}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-[#5E6878] dark:text-[#9BBEC8]">
-                      <span className="flex items-center gap-1">
-                        <Database className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" />
-                        {tenant.db_name}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-[#5E6878] dark:text-[#9BBEC8]">
-                      {new Date(tenant.data_criacao).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {tenant.ativo ? (
-                        <Badge variant="success">Ativo</Badge>
-                      ) : (
-                        <Badge variant="danger">Suspenso</Badge>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      {tenant.ativo ? (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          className="text-xs"
-                          leftIcon={<Ban className="w-3.5 h-3.5" />}
-                          isLoading={toggleStatusMutation.isPending}
-                          onClick={() => {
-                            if (confirm(`Deseja suspender o acesso da empresa "${tenant.nome}"?`)) {
-                              toggleStatusMutation.mutate({ id: tenant.id, ativo: false });
-                            }
-                          }}
-                        >
-                          Suspender
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          className="text-xs"
-                          leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                          isLoading={toggleStatusMutation.isPending}
-                          onClick={() => toggleStatusMutation.mutate({ id: tenant.id, ativo: true })}
-                        >
-                          Ativar Acesso
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <Table>
+          <TableHeader>
+            <TableHead className="w-16">ID</TableHead>
+            <TableHead>Identificador (Tenant ID)</TableHead>
+            <TableHead>Razão Social / Nome</TableHead>
+            <TableHead>Banco de Dados</TableHead>
+            <TableHead>Data de Cadastro</TableHead>
+            <TableHead>Status de Acesso</TableHead>
+            <TableHead align="right">Ações</TableHead>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableLoading colSpan={7} message="Carregando catálogo de empresas..." />
+            ) : filteredTenants.length === 0 ? (
+              <TableEmpty
+                colSpan={7}
+                message={searchTerm ? 'Nenhuma empresa localizada com estes termos.' : 'Nenhuma empresa cadastrada no catálogo.'}
+              />
+            ) : (
+              paginatedTenants.map((tenant) => (
+                <TableRow key={tenant.id}>
+                  <TableCell className="font-mono font-bold text-[#002B5B]/70 dark:text-[#9BBEC8] text-xs">
+                    #{tenant.id}
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono font-bold text-[#002B5B] dark:text-white bg-[#EDF1F6] dark:bg-white/10 px-2 py-0.5 rounded border border-[#002B5B]/10 dark:border-white/10 text-xs">
+                      {tenant.identificador}
+                    </span>
+                  </TableCell>
+                  <TableCell className="font-semibold text-[#002B5B] dark:text-white">
+                    {tenant.nome}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                    <span className="flex items-center gap-1">
+                      <Database className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-300" />
+                      {tenant.db_name}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                    {new Date(tenant.data_criacao).toLocaleDateString('pt-BR')}
+                  </TableCell>
+                  <TableCell>
+                    {tenant.ativo ? (
+                      <Badge variant="success">Ativo</Badge>
+                    ) : (
+                      <Badge variant="danger">Suspenso</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell align="right">
+                    {tenant.ativo ? (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        className="text-xs"
+                        leftIcon={<Ban className="w-3.5 h-3.5" />}
+                        isLoading={toggleStatusMutation.isPending}
+                        onClick={() => {
+                          if (confirm(`Deseja suspender o acesso da empresa "${tenant.nome}"?`)) {
+                            toggleStatusMutation.mutate({ id: tenant.id, ativo: false });
+                          }
+                        }}
+                      >
+                        Suspender
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        className="text-xs"
+                        leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                        isLoading={toggleStatusMutation.isPending}
+                        onClick={() => toggleStatusMutation.mutate({ id: tenant.id, ativo: true })}
+                      >
+                        Ativar Acesso
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          itemsPerPage={itemsPerPage}
+          onItemsPerPageChange={setItemsPerPage}
+          totalItems={filteredTenants.length}
+          itemName="empresas"
+        />
+      </TableContainer>
 
       {/* Modal Cadastro Manual de Tenant */}
       <Modal

@@ -8,19 +8,21 @@ import { SearchableSelect, SearchableSelectOption } from '../../components/ui/Se
 import { DatePicker } from '../../components/ui/DatePicker';
 import { financeiroService } from '../../services/financeiroService';
 import { pessoaService } from '../../services/pessoaService';
-import { TituloFinanceiroPayload } from '../../types/financeiro';
+import { TituloFinanceiro, TituloFinanceiroPayload } from '../../types/financeiro';
 import { DollarSign, AlertCircle, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 
 interface NovoTituloModalProps {
   isOpen: boolean;
   onClose: () => void;
   tipoInicial?: 'receita' | 'despesa';
+  tituloParaEditar?: TituloFinanceiro | null;
 }
 
 export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
   isOpen,
   onClose,
   tipoInicial = 'despesa',
+  tituloParaEditar = null,
 }) => {
   const queryClient = useQueryClient();
   const [tipo, setTipo] = useState<'receita' | 'despesa'>(tipoInicial);
@@ -69,21 +71,43 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
     }));
   }, [pessoas]);
 
-  // Reset form when modal opens
+  // Reset form when modal opens or tituloParaEditar changes
   useEffect(() => {
     if (isOpen) {
-      setTipo(tipoInicial);
-      setDescricao('');
-      setValor('');
-      setCategoriaId('');
-      setPessoaId(null);
-      setDataVencimento(new Date().toISOString().slice(0, 10));
-      setFormaPagamentoId('');
-      setObservacoes('');
-      setStatusInicial('pendente');
+      if (tituloParaEditar) {
+        setTipo(tituloParaEditar.tipo);
+        setDescricao(tituloParaEditar.descricao || '');
+        setValor(
+          tituloParaEditar.valor !== undefined && tituloParaEditar.valor !== null && tituloParaEditar.valor !== ''
+            ? Number(tituloParaEditar.valor)
+            : ''
+        );
+        setCategoriaId(tituloParaEditar.categoria_id ? Number(tituloParaEditar.categoria_id) : '');
+        setPessoaId(tituloParaEditar.pessoa_id ? Number(tituloParaEditar.pessoa_id) : null);
+        setDataVencimento(
+          tituloParaEditar.data_vencimento
+            ? tituloParaEditar.data_vencimento.slice(0, 10)
+            : new Date().toISOString().slice(0, 10)
+        );
+        setFormaPagamentoId(tituloParaEditar.forma_pagamento_id ? Number(tituloParaEditar.forma_pagamento_id) : '');
+        setObservacoes(tituloParaEditar.observacoes || '');
+        setStatusInicial(tituloParaEditar.status === 'pago' ? 'pago' : 'pendente');
+      } else {
+        setTipo(tipoInicial);
+        setDescricao('');
+        setValor('');
+        setCategoriaId('');
+        setPessoaId(null);
+        setDataVencimento(new Date().toISOString().slice(0, 10));
+        setFormaPagamentoId('');
+        setObservacoes('');
+        setStatusInicial('pendente');
+      }
       setErrorMsg(null);
     }
-  }, [isOpen, tipoInicial]);
+  }, [isOpen, tipoInicial, tituloParaEditar]);
+
+  const isEditing = Boolean(tituloParaEditar);
 
   // Mutation para criar título
   const createMutation = useMutation({
@@ -94,6 +118,19 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
     },
     onError: (err: any) => {
       setErrorMsg(err?.response?.data?.detail || 'Erro ao registrar título financeiro.');
+    },
+  });
+
+  // Mutation para atualizar título
+  const updateMutation = useMutation({
+    mutationFn: (payload: Partial<TituloFinanceiroPayload>) =>
+      financeiroService.atualizarTitulo(tituloParaEditar!.id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      onClose();
+    },
+    onError: (err: any) => {
+      setErrorMsg(err?.response?.data?.detail || 'Erro ao atualizar título financeiro.');
     },
   });
 
@@ -131,15 +168,29 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
       data_pagamento: statusInicial === 'pago' ? dataVencimento : null,
     };
 
-    createMutation.mutate(payload);
+    if (isEditing) {
+      updateMutation.mutate(payload);
+    } else {
+      createMutation.mutate(payload);
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={tipo === 'despesa' ? 'Novo Título: Conta a Pagar' : 'Novo Título: Conta a Receber'}
-      description="Registre um compromisso financeiro com vencimento, categoria e favorecido."
+      title={
+        isEditing
+          ? `Editar Lançamento: ${tipo === 'despesa' ? 'Conta a Pagar' : 'Conta a Receber'}`
+          : tipo === 'despesa'
+          ? 'Novo Título: Conta a Pagar'
+          : 'Novo Título: Conta a Receber'
+      }
+      description={
+        isEditing
+          ? 'Altere os valores, categoria, vencimento e favorecido do lançamento financeiro.'
+          : 'Registre um compromisso financeiro com vencimento, categoria e favorecido.'
+      }
       maxWidth="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -305,8 +356,16 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="primary" isLoading={createMutation.isPending}>
-            Salvar Lançamento
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={createMutation.isPending || updateMutation.isPending}
+          >
+            {isEditing
+              ? 'Salvar Alterações'
+              : tipo === 'despesa'
+              ? 'Salvar Conta a Pagar'
+              : 'Salvar Conta a Receber'}
           </Button>
         </div>
       </form>

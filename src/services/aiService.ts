@@ -16,6 +16,8 @@ import {
   ProvedoresResponse,
   TestarChavePayload,
   TestarChaveResponse,
+  TestarOllamaPayload,
+  TestarOllamaResponse,
 } from '../types/ai';
 
 export const aiService = {
@@ -34,6 +36,11 @@ export const aiService = {
 
   testarChaveGemini: async (payload: TestarChavePayload): Promise<TestarChaveResponse> => {
     const response = await api.post<TestarChaveResponse>('/ai/configuracao/testar-chave', payload);
+    return response.data;
+  },
+
+  testarOllama: async (payload: TestarOllamaPayload): Promise<TestarOllamaResponse> => {
+    const response = await api.post<TestarOllamaResponse>('/ai/configuracao/testar-ollama', payload);
     return response.data;
   },
 

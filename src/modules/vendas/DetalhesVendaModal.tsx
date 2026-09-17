@@ -38,6 +38,11 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
   venda,
 }) => {
   const queryClient = useQueryClient();
+  const [isConfirmingCancel, setIsConfirmingCancel] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isOpen) setIsConfirmingCancel(false);
+  }, [isOpen]);
 
   // Queries para carregar itens, pagamentos e dados auxiliares
   const { data: itens = [], isLoading: isLoadingItens } = useQuery({
@@ -392,9 +397,9 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
         </div>
 
         {/* Rodapé e Ações */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#002B5B]/10 dark:border-white/10">
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            {venda.status !== 'concluida' && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#002B5B]/10 dark:border-white/10 no-print">
+          <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+            {venda.status !== 'concluida' && !isConfirmingCancel && (
               <Button
                 size="sm"
                 variant="primary"
@@ -406,20 +411,42 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
               </Button>
             )}
 
-            {venda.status !== 'cancelada' && (
-              <Button
-                size="sm"
-                variant="danger"
-                leftIcon={<XCircle className="w-4 h-4" />}
-                isLoading={updateStatusMutation.isPending}
-                onClick={() => {
-                  if (confirm('Tem certeza que deseja cancelar esta venda? O estoque dos itens será estornado automaticamente.')) {
+            {isConfirmingCancel ? (
+              <div className="flex items-center gap-2 p-1.5 bg-[#FBE6E6] dark:bg-rose-950/30 border border-[#C63B3B]/30 rounded-xl animate-in fade-in duration-150">
+                <span className="text-xs font-semibold text-[#9E2A2B] dark:text-rose-300 pl-1">
+                  Confirma o cancelamento? Os itens voltarão ao estoque.
+                </span>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  isLoading={updateStatusMutation.isPending}
+                  onClick={() => {
                     updateStatusMutation.mutate({ id: venda.id, status: 'cancelada' });
-                  }
-                }}
-              >
-                Cancelar Venda (Estornar)
-              </Button>
+                    setIsConfirmingCancel(false);
+                  }}
+                >
+                  Sim, Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setIsConfirmingCancel(false)}
+                >
+                  Voltar
+                </Button>
+              </div>
+            ) : (
+              venda.status !== 'cancelada' && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  leftIcon={<XCircle className="w-4 h-4" />}
+                  isLoading={updateStatusMutation.isPending}
+                  onClick={() => setIsConfirmingCancel(true)}
+                >
+                  Cancelar Venda (Estornar)
+                </Button>
+              )
             )}
           </div>
 

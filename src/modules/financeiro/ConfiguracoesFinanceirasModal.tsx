@@ -197,8 +197,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    value={formaData.taxa_percentual}
-                    onChange={(e) => setFormaData({ ...formaData, taxa_percentual: Number(e.target.value) })}
+                    value={formaData.taxa_percentual === 0 ? '' : formaData.taxa_percentual}
+                    onChange={(e) => setFormaData({ ...formaData, taxa_percentual: e.target.value === '' ? 0 : Number(e.target.value) })}
                     leftIcon={<Percent className="w-3.5 h-3.5" />}
                   />
                 </div>
@@ -210,8 +210,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    value={formaData.taxa_fixa}
-                    onChange={(e) => setFormaData({ ...formaData, taxa_fixa: Number(e.target.value) })}
+                    value={formaData.taxa_fixa === 0 ? '' : formaData.taxa_fixa}
+                    onChange={(e) => setFormaData({ ...formaData, taxa_fixa: e.target.value === '' ? 0 : Number(e.target.value) })}
                   />
 
                   <Input
@@ -219,8 +219,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                     type="number"
                     min="0"
                     placeholder="Ex: 0 para PIX, 30 para Crédito"
-                    value={formaData.dias_recebimento}
-                    onChange={(e) => setFormaData({ ...formaData, dias_recebimento: Number(e.target.value) })}
+                    value={formaData.dias_recebimento === 0 ? '' : formaData.dias_recebimento}
+                    onChange={(e) => setFormaData({ ...formaData, dias_recebimento: e.target.value === '' ? 0 : Number(e.target.value) })}
                     leftIcon={<Calendar className="w-3.5 h-3.5" />}
                   />
                 </div>
