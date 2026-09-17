@@ -336,7 +336,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
         {/* Cliente */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <SearchableSelect
-            label="Cliente (Opcional)"
+            label="Cliente "
             placeholder="Consumidor Final (ou pesquise o cliente cadastrado)..."
             value={clienteId || ''}
             onChange={(val) => setClienteId(val ? Number(val) : null)}
@@ -492,7 +492,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 <div className="p-3 bg-[#E4F4EC] dark:bg-emerald-950/30 border border-[#2F9E6D]/30 rounded-xl space-y-1.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-[#1E6B47] dark:text-emerald-300">
-                      Calculadora de Troco (Opcional):
+                      Calculadora de Troco :
                     </span>
                     {trocoCalculado > 0 && (
                       <span className="font-extrabold text-sm text-[#1E6B47] dark:text-emerald-300">

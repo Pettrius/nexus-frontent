@@ -12,6 +12,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Pagination } from '../../components/ui/Pagination';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import {
   TableContainer,
   Table,
@@ -53,16 +54,35 @@ export const VendasPage: React.FC = () => {
   const [selectedVendaDetalhes, setSelectedVendaDetalhes] = useState<Venda | null>(null);
 
   // Mutação para cancelar venda
+  const [vendaToCancel, setVendaToCancel] = useState<Venda | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
   const cancelarMutation = useMutation({
     mutationFn: (id: number) => vendaService.atualizarStatus(id, 'cancelada'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vendas'] });
+      setVendaToCancel(null);
+      setCancelError(null);
+    },
+    onError: (err: unknown) => {
+      const maybeErr = err as { response?: { data?: { detail?: string } }; message?: string };
+      const detail = maybeErr?.response?.data?.detail || maybeErr?.message;
+      setCancelError(
+        typeof detail === 'string'
+          ? detail
+          : 'Não foi possível cancelar esta venda. Tente novamente mais tarde.'
+      );
     },
   });
 
-  const handleCancelarVenda = async (id: number) => {
-    if (window.confirm('Tem certeza que deseja cancelar esta venda? O status será alterado para cancelada.')) {
-      await cancelarMutation.mutateAsync(id);
+  const handleOpenCancelar = (venda: Venda) => {
+    setCancelError(null);
+    setVendaToCancel(venda);
+  };
+
+  const handleConfirmCancelar = () => {
+    if (vendaToCancel) {
+      cancelarMutation.mutate(vendaToCancel.id);
     }
   };
   const [isDetalhesOpen, setIsDetalhesOpen] = useState(false);
@@ -375,7 +395,7 @@ export const VendasPage: React.FC = () => {
                             variant="warning"
                             title="Cancelar Venda"
                             icon={<Ban className="w-4 h-4" />}
-                            onClick={() => handleCancelarVenda(venda.id)}
+                            onClick={() => handleOpenCancelar(venda)}
                           />
                         )}
                       </TableActions>
@@ -417,6 +437,40 @@ export const VendasPage: React.FC = () => {
         isOpen={isDetalhesOpen}
         onClose={() => setIsDetalhesOpen(false)}
         venda={selectedVendaDetalhes}
+      />
+
+      {/* Modal de Confirmação de Cancelamento de Venda */}
+      <ConfirmModal
+        isOpen={!!vendaToCancel}
+        onClose={() => {
+          if (!cancelarMutation.isPending) {
+            setVendaToCancel(null);
+            setCancelError(null);
+          }
+        }}
+        onConfirm={handleConfirmCancelar}
+        title="Cancelar Venda"
+        description="Tem certeza que deseja cancelar esta venda? O status será alterado para cancelada e os itens retornarão ao estoque."
+        itemName={vendaToCancel ? `Venda #${vendaToCancel.id} - ${vendaToCancel.cliente_nome || 'Cliente não identificado'}` : undefined}
+        itemDetails={
+          vendaToCancel ? (
+            <div className="space-y-0.5 mt-0.5">
+              <p>
+                <span className="font-semibold text-[#002B5B] dark:text-white">Total Líquido:</span>{' '}
+                R$ {formatMoney(vendaToCancel.valor_liquido)}
+              </p>
+              <p>
+                <span className="font-semibold text-[#002B5B] dark:text-white">Status Atual:</span>{' '}
+                <span className="capitalize">{vendaToCancel.status}</span>
+              </p>
+            </div>
+          ) : undefined
+        }
+        confirmText="Confirmar Cancelamento"
+        cancelText="Voltar"
+        variant="warning"
+        isLoading={cancelarMutation.isPending}
+        error={cancelError}
       />
     </div>
   );

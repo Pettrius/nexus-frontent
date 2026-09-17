@@ -1,10 +1,19 @@
+export const UNIDADES_MEDIDA = [
+  { value: 'UN', label: 'UN - Unidade' },
+  { value: 'CX', label: 'CX - Caixa' },
+  { value: 'PC', label: 'PC - Peça' },
+  { value: 'M', label: 'M - Metro' },
+] as const;
+
+export type UnidadeMedida = typeof UNIDADES_MEDIDA[number]['value'];
+
 export interface Produto {
   id: number;
   nome: string;
   descricao?: string;
   codigo_barras?: string;
   sku: string;
-  unidade_medida: string;
+  unidade_medida: UnidadeMedida | string;
   preco_custo: number | string;
   preco_venda: number | string;
   saldo_atual?: number | string;
@@ -21,7 +30,7 @@ export interface ProdutoPayload {
   descricao?: string;
   codigo_barras?: string;
   sku: string;
-  unidade_medida: string;
+  unidade_medida: UnidadeMedida | string;
   preco_custo: number;
   preco_venda: number;
   estoque_minimo: number;

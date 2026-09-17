@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Pagination } from '../../components/ui/Pagination';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import {
   TableContainer,
   Table,
@@ -289,27 +290,90 @@ export const FinanceiroPage: React.FC = () => {
     searchTerm || tipoTab !== 'all' || statusFilter !== 'all' || dataInicio || dataFim
   );
 
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    description: string;
+    confirmText: string;
+    variant: 'danger' | 'warning' | 'success' | 'primary' | 'info';
+    itemName?: string;
+    itemDetails?: React.ReactNode;
+    onConfirm: () => Promise<unknown> | void;
+  } | null>(null);
+
   const handleOpenNovoTitulo = (tipo: 'receita' | 'despesa') => {
     setNovoTituloTipo(tipo);
     setIsNovoTituloOpen(true);
   };
 
-  const handleLiquidar = (id: number) => {
-    if (confirm('Deseja confirmar a liquidação (quitação) deste título financeiro?')) {
-      liquidarMutation.mutate(id);
-    }
+  const handleLiquidar = (titulo: TituloFinanceiro) => {
+    const isReceita = titulo.tipo === 'receita';
+    setConfirmAction({
+      title: isReceita ? 'Confirmar Recebimento' : 'Confirmar Liquidação',
+      description: `Deseja confirmar a liquidação deste título financeiro? O status passará para pago.`,
+      confirmText: isReceita ? 'Confirmar Recebimento' : 'Quitar Parcela',
+      variant: 'success',
+      itemName: titulo.descricao,
+      itemDetails: (
+        <div className="space-y-0.5 mt-0.5">
+          <p>
+            <span className="font-semibold text-[#002B5B] dark:text-white">Valor:</span>{' '}
+            R$ {formatMoney(titulo.valor)}
+          </p>
+          <p>
+            <span className="font-semibold text-[#002B5B] dark:text-white">Tipo:</span>{' '}
+            {isReceita ? 'Receita a receber' : 'Despesa a pagar'}
+          </p>
+        </div>
+      ),
+      onConfirm: async () => {
+        await liquidarMutation.mutateAsync(titulo.id);
+        setConfirmAction(null);
+      },
+    });
   };
 
-  const handleCancelar = (id: number) => {
-    if (confirm('Tem certeza que deseja cancelar este título financeiro?')) {
-      cancelarMutation.mutate(id);
-    }
+  const handleCancelar = (titulo: TituloFinanceiro) => {
+    setConfirmAction({
+      title: 'Cancelar Lançamento Financeiro',
+      description: 'Tem certeza que deseja cancelar este lançamento? O status será alterado para cancelado.',
+      confirmText: 'Cancelar Título',
+      variant: 'warning',
+      itemName: titulo.descricao,
+      itemDetails: (
+        <div className="space-y-0.5 mt-0.5">
+          <p>
+            <span className="font-semibold text-[#002B5B] dark:text-white">Valor:</span>{' '}
+            R$ {formatMoney(titulo.valor)}
+          </p>
+        </div>
+      ),
+      onConfirm: async () => {
+        await cancelarMutation.mutateAsync(titulo.id);
+        setConfirmAction(null);
+      },
+    });
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Tem certeza que deseja excluir permanentemente este lançamento?')) {
-      deleteMutation.mutate(id);
-    }
+  const handleDelete = (titulo: TituloFinanceiro) => {
+    setConfirmAction({
+      title: 'Excluir Lançamento Financeiro',
+      description: 'Tem certeza que deseja excluir permanentemente este lançamento? Esta ação não poderá ser desfeita.',
+      confirmText: 'Excluir Registro',
+      variant: 'danger',
+      itemName: titulo.descricao,
+      itemDetails: (
+        <div className="space-y-0.5 mt-0.5">
+          <p>
+            <span className="font-semibold text-[#002B5B] dark:text-white">Valor:</span>{' '}
+            R$ {formatMoney(titulo.valor)}
+          </p>
+        </div>
+      ),
+      onConfirm: async () => {
+        await deleteMutation.mutateAsync(titulo.id);
+        setConfirmAction(null);
+      },
+    });
   };
 
   return (
@@ -748,7 +812,7 @@ export const FinanceiroPage: React.FC = () => {
                             variant="success"
                             title={isReceita ? 'Quitar Parcela (Recebido)' : 'Quitar Parcela (Pago)'}
                             icon={<CheckCircle2 className="w-4 h-4" />}
-                            onClick={() => handleLiquidar(titulo.id)}
+                            onClick={() => handleLiquidar(titulo)}
                           />
                         )}
 
@@ -766,7 +830,7 @@ export const FinanceiroPage: React.FC = () => {
                             variant="warning"
                             title="Cancelar Lançamento"
                             icon={<MinusCircle className="w-4 h-4" />}
-                            onClick={() => handleCancelar(titulo.id)}
+                            onClick={() => handleCancelar(titulo)}
                           />
                         )}
 
@@ -774,7 +838,7 @@ export const FinanceiroPage: React.FC = () => {
                           variant="delete"
                           title="Excluir Registro"
                           icon={<Trash2 className="w-4 h-4" />}
-                          onClick={() => handleDelete(titulo.id)}
+                          onClick={() => handleDelete(titulo)}
                         />
                       </TableActions>
                     </TableCell>
@@ -811,6 +875,20 @@ export const FinanceiroPage: React.FC = () => {
       <ConfiguracoesFinanceirasModal
         isOpen={isConfigOpen}
         onClose={() => setIsConfigOpen(false)}
+      />
+
+      {/* Modal de Confirmação Financeira Reutilizável */}
+      <ConfirmModal
+        isOpen={!!confirmAction}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={confirmAction?.onConfirm || (() => {})}
+        title={confirmAction?.title}
+        description={confirmAction?.description}
+        itemName={confirmAction?.itemName}
+        itemDetails={confirmAction?.itemDetails}
+        confirmText={confirmAction?.confirmText}
+        variant={confirmAction?.variant}
+        isLoading={liquidarMutation.isPending || cancelarMutation.isPending || deleteMutation.isPending}
       />
     </div>
   );

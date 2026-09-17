@@ -387,14 +387,14 @@ export const TenantsManagementPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Usuário do Banco (Opcional)"
+              label="Usuário do Banco "
               placeholder="Padrão do servidor"
               value={formDbUser}
               onChange={(e) => setFormDbUser(e.target.value)}
             />
 
             <Input
-              label="Senha do Banco (Opcional)"
+              label="Senha do Banco "
               type="password"
               placeholder="Padrão do servidor"
               value={formDbSenha}

@@ -4,8 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Select';
 import { Button } from '../../components/ui/Button';
-import { Produto, ProdutoPayload } from '../../types/produto';
+import { Produto, ProdutoPayload, UNIDADES_MEDIDA } from '../../types/produto';
 import { toNumber } from '../../utils/formatters';
 import { Package, DollarSign, Barcode, Hash } from 'lucide-react';
 
@@ -14,7 +15,7 @@ const produtoSchema = z.object({
   sku: z.string().min(2, 'SKU é obrigatório'),
   codigo_barras: z.string().optional(),
   descricao: z.string().optional(),
-  unidade_medida: z.string().min(1, 'Unidade de medida obrigatória'),
+  unidade_medida: z.string().min(1, 'Selecione uma unidade de medida'),
   preco_custo: z.coerce.number().min(0, 'Preço de custo inválido'),
   preco_venda: z.coerce.number().min(0, 'Preço de venda inválido'),
   estoque_minimo: z.coerce.number().min(0, 'Estoque mínimo inválido'),
@@ -50,7 +51,7 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
       sku: '',
       codigo_barras: '',
       descricao: '',
-      unidade_medida: 'un',
+      unidade_medida: 'UN',
       preco_custo: 0,
       preco_venda: 0,
       estoque_minimo: 5,
@@ -65,7 +66,7 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
         sku: produtoInicial.sku,
         codigo_barras: produtoInicial.codigo_barras || '',
         descricao: produtoInicial.descricao || '',
-        unidade_medida: produtoInicial.unidade_medida || 'un',
+        unidade_medida: (produtoInicial.unidade_medida || 'UN').toUpperCase(),
         preco_custo: toNumber(produtoInicial.preco_custo),
         preco_venda: toNumber(produtoInicial.preco_venda),
         estoque_minimo: toNumber(produtoInicial.estoque_minimo, 5),
@@ -74,10 +75,10 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
     } else {
       reset({
         nome: '',
-        sku: `SKU-${Math.floor(1000 + Math.random() * 9000)}`,
+        sku: '',
         codigo_barras: '',
         descricao: '',
-        unidade_medida: 'un',
+        unidade_medida: 'UN',
         preco_custo: 0,
         preco_venda: 0,
         estoque_minimo: 5,
@@ -104,13 +105,10 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
         {produtoInicial && (
-          <div className="flex items-center justify-between p-3 bg-[#EDF1F6]/70 dark:bg-white/5 rounded-xl border border-[#002B5B]/10 dark:border-white/10 text-xs">
-            <span className="text-[#5E6878] dark:text-[#9BBEC8] font-medium flex items-center gap-1.5">
-              <Hash className="w-3.5 h-3.5 text-[#002B5B] dark:text-white" />
-              Identificador Único do Produto (ID):
-            </span>
-            <span className="font-mono font-bold text-[#002B5B] dark:text-white px-2.5 py-0.5 bg-white dark:bg-[#001C3E] rounded-lg border border-[#002B5B]/15 dark:border-white/15 shadow-sm">
-              #{produtoInicial.id}
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EDF1F6] dark:bg-white/10 text-xs font-semibold text-[#002B5B] dark:text-white border border-[#002B5B]/10 dark:border-white/10">
+              <Hash className="w-3.5 h-3.5 text-[#427D9D] dark:text-sky-400" />
+              ID: <span className="font-mono font-bold">#{produtoInicial.id}</span>
             </span>
           </div>
         )}
@@ -142,9 +140,9 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
             {...register('codigo_barras')}
           />
 
-          <Input
+          <Select
             label="Unidade de Medida *"
-            placeholder="Ex: un, kg, cx"
+            options={[...UNIDADES_MEDIDA]}
             error={errors.unidade_medida?.message}
             {...register('unidade_medida')}
           />

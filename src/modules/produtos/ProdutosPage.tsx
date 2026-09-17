@@ -4,11 +4,13 @@ import { produtoService } from '../../services/produtoService';
 import { Produto, ProdutoPayload } from '../../types/produto';
 import { formatMoney, toNumber } from '../../utils/formatters';
 import { ProdutoFormModal } from './ProdutoFormModal';
+import { HistoricoMovimentacoesModal } from './HistoricoMovimentacoesModal';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Pagination } from '../../components/ui/Pagination';
 import {
   TableContainer,
@@ -32,6 +34,7 @@ import {
   AlertTriangle,
   ArrowDownUp,
   RefreshCw,
+  History,
 } from 'lucide-react';
 
 export const ProdutosPage: React.FC = () => {
@@ -51,6 +54,10 @@ export const ProdutosPage: React.FC = () => {
   const [movQtd, setMovQtd] = useState<number | ''>(1);
   const [movMotivo, setMovMotivo] = useState('');
 
+  // Histórico modal
+  const [isHistoricoOpen, setIsHistoricoOpen] = useState(false);
+  const [historicoProduto, setHistoricoProduto] = useState<Produto | null>(null);
+
   // Queries
   const { data: produtos = [], isLoading, refetch } = useQuery({
     queryKey: ['produtos'],
@@ -69,15 +76,32 @@ export const ProdutosPage: React.FC = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['produtos'] }),
   });
 
+  const [produtoToDelete, setProdutoToDelete] = useState<Produto | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const deleteMutation = useMutation({
     mutationFn: (id: number) => produtoService.deletar(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['produtos'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      setProdutoToDelete(null);
+      setDeleteError(null);
+    },
+    onError: (err: unknown) => {
+      const maybeErr = err as { response?: { data?: { detail?: string } }; message?: string };
+      const detail = maybeErr?.response?.data?.detail || maybeErr?.message;
+      setDeleteError(
+        typeof detail === 'string'
+          ? detail
+          : 'Não foi possível excluir o produto. Verifique se ele possui movimentações ou vendas vinculadas.'
+      );
+    },
   });
 
   const movMutation = useMutation({
     mutationFn: produtoService.registrarMovimentacao,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
       setIsMovModalOpen(false);
       setMovMotivo('');
     },
@@ -119,9 +143,14 @@ export const ProdutosPage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm('Tem certeza que deseja excluir este produto do catálogo?')) {
-      await deleteMutation.mutateAsync(id);
+  const handleOpenDelete = (produto: Produto) => {
+    setDeleteError(null);
+    setProdutoToDelete(produto);
+  };
+
+  const handleConfirmDelete = () => {
+    if (produtoToDelete) {
+      deleteMutation.mutate(produtoToDelete.id);
     }
   };
 
@@ -130,6 +159,11 @@ export const ProdutosPage: React.FC = () => {
     setMovQtd(1);
     setMovTipo('entrada');
     setIsMovModalOpen(true);
+  };
+
+  const handleOpenHistorico = (produto: Produto) => {
+    setHistoricoProduto(produto);
+    setIsHistoricoOpen(true);
   };
 
   const handleSaveMovimentacao = async (e: React.FormEvent) => {
@@ -237,6 +271,12 @@ export const ProdutosPage: React.FC = () => {
                     <TableCell align="right">
                       <TableActions>
                         <TableActionButton
+                          variant="info"
+                          title="Histórico de Movimentações"
+                          icon={<History className="w-4 h-4" />}
+                          onClick={() => handleOpenHistorico(produto)}
+                        />
+                        <TableActionButton
                           variant="custom"
                           title="Movimentar Estoque"
                           icon={<ArrowDownUp className="w-4 h-4" />}
@@ -252,7 +292,7 @@ export const ProdutosPage: React.FC = () => {
                           variant="delete"
                           title="Excluir Produto"
                           icon={<Trash2 className="w-4 h-4" />}
-                          onClick={() => handleDelete(produto.id)}
+                          onClick={() => handleOpenDelete(produto)}
                         />
                       </TableActions>
                     </TableCell>
@@ -350,6 +390,52 @@ export const ProdutosPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Modal de Confirmação de Exclusão de Produto */}
+      <ConfirmModal
+        isOpen={!!produtoToDelete}
+        onClose={() => {
+          if (!deleteMutation.isPending) {
+            setProdutoToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Excluir Produto"
+        description="Tem certeza que deseja excluir este produto do catálogo? O item será removido permanentemente do sistema."
+        itemName={produtoToDelete?.nome}
+        itemDetails={
+          produtoToDelete ? (
+            <div className="space-y-0.5 mt-0.5">
+              <p>
+                <span className="font-semibold text-[#002B5B] dark:text-white">SKU:</span>{' '}
+                {produtoToDelete.sku}
+              </p>
+              <p>
+                <span className="font-semibold text-[#002B5B] dark:text-white">Preço de Venda:</span>{' '}
+                R$ {formatMoney(produtoToDelete.preco_venda)}
+              </p>
+              <p>
+                <span className="font-semibold text-[#002B5B] dark:text-white">Estoque Atual:</span>{' '}
+                {produtoToDelete.saldo_atual ?? produtoToDelete.estoque_atual ?? 0} {produtoToDelete.unidade_medida}
+              </p>
+            </div>
+          ) : undefined
+        }
+        confirmText="Excluir Produto"
+        cancelText="Cancelar"
+        variant="danger"
+        isLoading={deleteMutation.isPending}
+        error={deleteError}
+      />
+
+      {/* Modal de Histórico de Movimentações */}
+      <HistoricoMovimentacoesModal
+        isOpen={isHistoricoOpen}
+        onClose={() => setIsHistoricoOpen(false)}
+        produto={historicoProduto}
+        onNovaMovimentacao={(prod) => handleOpenMov(prod)}
+      />
     </div>
   );
 };

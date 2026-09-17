@@ -286,7 +286,7 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
         {/* Favorecido / Cliente / Fornecedor */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <SearchableSelect
-            label={tipo === 'despesa' ? 'Fornecedor / Favorecido (Opcional)' : 'Cliente / Pagador (Opcional)'}
+            label={tipo === 'despesa' ? 'Fornecedor / Favorecido ' : 'Cliente / Pagador '}
             placeholder="Selecione ou busque o contato..."
             value={pessoaId || ''}
             onChange={(val) => setPessoaId(val ? Number(val) : null)}
@@ -296,7 +296,7 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
           />
 
           <Select
-            label="Forma de Pagamento (Opcional)"
+            label="Forma de Pagamento "
             value={formaPagamentoId}
             onChange={(e) => setFormaPagamentoId(e.target.value === '' ? '' : Number(e.target.value))}
             options={[

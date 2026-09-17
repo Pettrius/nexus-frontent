@@ -45,3 +45,23 @@ export const formatDate = (val?: string | null): string => {
   }
 };
 
+/**
+ * Formats any date string (ISO or timestamp) to Brazilian date & time format "DD/MM/AAAA HH:mm".
+ */
+export const formatDateTime = (val?: string | null): string => {
+  if (!val) return '-';
+  try {
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return val;
+    return d.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return val;
+  }
+};
+
