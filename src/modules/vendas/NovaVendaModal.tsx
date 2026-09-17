@@ -36,6 +36,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
   // Form selection state for new payment
   const [selectedFormaId, setSelectedFormaId] = useState<number | ''>('');
   const [pagamentoValor, setPagamentoValor] = useState<number>(0);
+  const [valorRecebidoDinheiro, setValorRecebidoDinheiro] = useState<number | ''>('');
 
   // Fetch reference data
   const { data: produtos = [] } = useQuery({
@@ -112,8 +113,23 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
       setSelectedProdId('');
       setItemQtd(1);
       setItemPreco(0);
+      setValorRecebidoDinheiro('');
     }
   }, [isOpen]);
+
+  const selectedFormaObj = useMemo(() => {
+    return formasPagamento.find((f) => f.id === selectedFormaId);
+  }, [formasPagamento, selectedFormaId]);
+
+  const isDinheiro = useMemo(() => {
+    return (selectedFormaObj?.nome || '').toLowerCase().includes('dinheiro');
+  }, [selectedFormaObj]);
+
+  const trocoCalculado = useMemo(() => {
+    if (!isDinheiro || valorRecebidoDinheiro === '' || Number(valorRecebidoDinheiro) <= 0) return 0;
+    const diff = Number(valorRecebidoDinheiro) - Number(pagamentoValor);
+    return diff > 0 ? diff : 0;
+  }, [isDinheiro, valorRecebidoDinheiro, pagamentoValor]);
 
   // When a product is selected in item input, update price default
   const handleSelectProduto = (prodIdNum: number | '') => {
@@ -202,6 +218,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
     ]);
     setSelectedFormaId('');
     setPagamentoValor(0);
+    setValorRecebidoDinheiro('');
   };
 
   const handleRemovePagamento = (index: number) => {
@@ -300,7 +317,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
       isOpen={isOpen}
       onClose={onClose}
       title="Nova Venda"
-      description="Monte o pedido com itens e parcelas de pagamento acopladas."
+      description="Adicione os produtos, defina eventuais descontos e registre as formas de pagamento do cliente."
       maxWidth="4xl"
     >
       <div className="space-y-6">
@@ -314,8 +331,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
         {/* Cliente */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <SearchableSelect
-            label="Cliente Cadastrado (Opcional)"
-            placeholder="Consumidor Final (Sem cadastro) ou busque o cliente..."
+            label="Cliente (Opcional)"
+            placeholder="Consumidor Final (ou pesquise o cliente cadastrado)..."
             value={clienteId || ''}
             onChange={(val) => setClienteId(val ? Number(val) : null)}
             options={clienteOptions}
@@ -324,7 +341,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
           />
 
           <Input
-            label="Desconto Global (%)"
+            label="Desconto no Total (%)"
             type="number"
             min="0"
             max="100"
@@ -452,23 +469,61 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 onChange={(e) => {
                   const fId = Number(e.target.value);
                   setSelectedFormaId(fId);
+                  setValorRecebidoDinheiro('');
                   if (saldoRestante > 0) setPagamentoValor(Number(saldoRestante.toFixed(2)));
                 }}
                 options={[
-                  { label: '-- Selecione --', value: '' },
+                  { label: '-- Selecione a Forma --', value: '' },
                   ...formasPagamento.map((f) => ({ label: f.nome, value: f.id })),
                 ]}
               />
 
+              {/* Calculadora de Troco quando seleciona Dinheiro */}
+              {isDinheiro && (
+                <div className="p-3 bg-[#E4F4EC] dark:bg-emerald-950/30 border border-[#2F9E6D]/30 rounded-xl space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#1E6B47] dark:text-emerald-300">
+                      Calculadora de Troco (Opcional):
+                    </span>
+                    {trocoCalculado > 0 && (
+                      <span className="font-extrabold text-sm text-[#1E6B47] dark:text-emerald-300">
+                        Troco: R$ {formatMoney(trocoCalculado)}
+                      </span>
+                    )}
+                  </div>
+                  <Input
+                    placeholder="Valor entregue pelo cliente (Ex: 50.00)"
+                    type="number"
+                    step="0.01"
+                    value={valorRecebidoDinheiro}
+                    onChange={(e) => {
+                      const val = e.target.value === '' ? '' : Number(e.target.value);
+                      setValorRecebidoDinheiro(val);
+                    }}
+                  />
+                  {trocoCalculado > 0 && (
+                    <p className="text-[11px] text-[#1E6B47] dark:text-emerald-400">
+                      O valor do pagamento a ser lançado será <strong>R$ {formatMoney(pagamentoValor)}</strong>.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex items-end gap-2">
                 <Input
-                  label="Valor a Pagar (R$)"
+                  label="Valor a Lançar (R$)"
                   type="number"
                   step="0.01"
                   value={pagamentoValor}
                   onChange={(e) => setPagamentoValor(Number(e.target.value))}
                 />
-                <Button type="button" variant="primary" size="md" onClick={handleAddPagamento}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  onClick={handleAddPagamento}
+                  disabled={!selectedFormaId || pagamentoValor <= 0}
+                >
                   Adicionar
                 </Button>
               </div>

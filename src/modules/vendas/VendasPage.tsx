@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { vendaService } from '../../services/vendaService';
 import { pessoaService } from '../../services/pessoaService';
@@ -11,6 +11,7 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
+import { Pagination } from '../../components/ui/Pagination';
 import {
   ShoppingCart,
   Plus,
@@ -37,9 +38,13 @@ export const VendasPage: React.FC = () => {
   const [selectedVenda, setSelectedVenda] = useState<Venda | null>(null);
   const [isDetalhesOpen, setIsDetalhesOpen] = useState(false);
 
+  // Paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const { data: vendas = [], isLoading, refetch } = useQuery({
     queryKey: ['vendas'],
-    queryFn: () => vendaService.listar(),
+    queryFn: () => vendaService.listar({ limit: 200 }),
   });
 
   const { data: pessoas = [] } = useQuery({
@@ -127,6 +132,17 @@ export const VendasPage: React.FC = () => {
     });
   }, [vendas, searchTerm, dataInicio, dataFim, pessoasMap]);
 
+  // Reseta para a página 1 ao alterar filtros ou busca
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, dataInicio, dataFim, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredVendas.length / itemsPerPage) || 1;
+  const paginatedVendas = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredVendas.slice(start, start + itemsPerPage);
+  }, [filteredVendas, currentPage, itemsPerPage]);
+
   const statusBadges = {
     concluida: <Badge variant="success">Concluída</Badge>,
     prospecto: <Badge variant="warning">Em Aberto</Badge>,
@@ -140,10 +156,10 @@ export const VendasPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
             <ShoppingCart className="w-7 h-7 text-[#002B5B] dark:text-white" />
-            Vendas (PDV)
+            Vendas e Pedidos (Frente de Caixa)
           </h1>
           <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
-            Consulte, filtre e emita novas vendas com controle de clientes e datas.
+            Consulte o histórico de vendas, filtre por datas e emita novos pedidos com controle de estoque e caixa.
           </p>
         </div>
 
@@ -279,7 +295,7 @@ export const VendasPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredVendas.map((venda) => {
+                paginatedVendas.map((venda) => {
                   const clienteNome = getClienteNome(venda);
                   const isConsumidorFinal = clienteNome === 'Consumidor Final';
 
@@ -343,6 +359,23 @@ export const VendasPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Rodapé com Paginação */}
+        {filteredVendas.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredVendas.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={(p) => setCurrentPage(p)}
+            onItemsPerPageChange={(limit) => {
+              setItemsPerPage(limit);
+              setCurrentPage(1);
+            }}
+            itemsPerPageOptions={[10, 25, 50, 100]}
+            itemName="vendas"
+          />
+        )}
       </div>
 
       {/* Modal Nova Venda PDV */}

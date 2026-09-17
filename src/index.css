@@ -122,3 +122,28 @@ input[type="number"] {
   appearance: textfield;
 }
 
+/* Regras de impressão para recibos e relatórios */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-venda-recibo,
+  #printable-venda-recibo * {
+    visibility: visible;
+  }
+  #printable-venda-recibo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 16px;
+    background: white !important;
+    color: black !important;
+  }
+  .no-print,
+  button {
+    display: none !important;
+  }
+}
+
