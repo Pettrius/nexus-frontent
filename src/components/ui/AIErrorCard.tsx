@@ -100,7 +100,7 @@ export const AIErrorCard: React.FC<AIErrorCardProps> = ({
             <span className="text-[10px] text-[#B45309] dark:text-amber-400/80 font-medium">
               Provedor:{' '}
               <strong className="font-bold uppercase">
-                {errorInfo.provider === 'gemini' ? 'Google Gemini (Nuvem)' : 'Ollama (Local)'}
+                {errorInfo.provider === 'gemini' ? 'Google Gemini' : 'Servidor Local'}
               </strong>
             </span>
           </div>
@@ -108,12 +108,12 @@ export const AIErrorCard: React.FC<AIErrorCardProps> = ({
 
         <Badge variant={badgeVariantByErrorType[errorInfo.type]}>
           {errorInfo.type === 'quota_exceeded'
-            ? 'Cota Esgotada'
+            ? 'Limite Temporário'
             : errorInfo.type === 'invalid_key'
-            ? 'Autenticação'
+            ? 'Chave Inválida'
             : errorInfo.type === 'ollama_offline'
-            ? 'Serviço Offline'
-            : 'Falha na Inferência'}
+            ? 'Serviço Indisponível'
+            : 'Falha no Processamento'}
         </Badge>
       </div>
 
@@ -170,8 +170,8 @@ export const AIErrorCard: React.FC<AIErrorCardProps> = ({
             className="bg-white dark:bg-[#00244D] hover:bg-slate-50 dark:hover:bg-white/10 border border-[#002B5B]/15 dark:border-white/15 text-[#002B5B] dark:text-white text-xs font-bold shadow-xs"
           >
             {oppositeProvider === 'ollama'
-              ? 'Usar Ollama (Local) Agora'
-              : 'Usar Gemini (Nuvem) Agora'}
+              ? 'Usar Servidor Local Agora'
+              : 'Usar Google Gemini Agora'}
           </Button>
         )}
 
@@ -203,7 +203,7 @@ export const AIErrorCard: React.FC<AIErrorCardProps> = ({
         <div className="pt-2 border-t border-[#F59E0B]/20 dark:border-amber-500/20 animate-in fade-in duration-150">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10px] font-mono uppercase font-bold text-[#92400E] dark:text-amber-300">
-              Retorno bruto do servidor (Debug):
+              Mensagem técnica do sistema:
             </span>
             <button
               type="button"
@@ -211,7 +211,7 @@ export const AIErrorCard: React.FC<AIErrorCardProps> = ({
               className="text-[11px] text-[#78350F] dark:text-amber-200 hover:text-[#92400E] dark:hover:text-white flex items-center gap-1 font-semibold px-2 py-0.5 rounded bg-white dark:bg-[#00244D] border border-[#F59E0B]/30 dark:border-white/15 hover:bg-[#FEF3C7] dark:hover:bg-white/10 transition-colors"
             >
               {copied ? <Check className="w-3 h-3 text-[#2F9E6D]" /> : <Copy className="w-3 h-3" />}
-              <span>{copied ? 'Copiado!' : 'Copiar Log'}</span>
+              <span>{copied ? 'Copiado!' : 'Copiar Mensagem'}</span>
             </button>
           </div>
           <pre className="p-3 bg-[#1E293B] text-[#E2E8F0] rounded-xl text-[11px] font-mono overflow-x-auto whitespace-pre-wrap max-h-48 border border-slate-700 select-text">

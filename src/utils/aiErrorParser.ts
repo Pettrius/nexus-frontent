@@ -51,12 +51,12 @@ export function parseAIError(
 
     return {
       type: 'quota_exceeded',
-      title: 'Limite de Cota / Tokens Excedido (Google Gemini)',
+      title: 'Limite Temporário de Consultas Excedido',
       description:
-        'A cota gratuita ou limite de tokens por minuto da sua chave Google Gemini foi atingida temporariamente nos servidores do Google Cloud.',
+        'O limite gratuito de consultas por minuto da sua conta Google Gemini foi atingido temporariamente.',
       suggestion: retryFormatted
-        ? `Aguarde cerca de ${retryFormatted} para enviar uma nova mensagem com Gemini ou alterne agora mesmo para o provedor local Ollama.`
-        : 'Você pode alternar temporariamente para o provedor local Ollama ou cadastrar uma nova chave na aba Configurações.',
+        ? `Aguarde cerca de ${retryFormatted} para enviar uma nova pergunta ou alterne para o Servidor Local.`
+        : 'Você pode alternar temporariamente para o Servidor Local ou cadastrar uma nova chave na aba Configurações.',
       retryAfterSeconds: retrySec,
       retryAfterFormatted: retryFormatted,
       rawDetail: detail,
@@ -78,11 +78,11 @@ export function parseAIError(
   ) {
     return {
       type: 'invalid_key',
-      title: 'Chave de API Gemini Inválida ou Ausente',
+      title: 'Chave do Google Gemini Não Configurada ou Inválida',
       description:
-        'Não foi possível autenticar junto à API do Google Gemini. A chave configurada pode estar incorreta, desativada ou ausente.',
+        'Não foi possível conectar ao serviço do Google Gemini. A chave configurada pode estar incorreta ou ainda não foi informada.',
       suggestion:
-        'Acesse a aba "Configurações" para cadastrar e testar uma chave de API válida obtida no Google AI Studio.',
+        'Acesse a aba "Configurações" para cadastrar sua chave de acesso do Google Gemini.',
       rawDetail: detail,
       provider,
       failedPrompt,
@@ -99,11 +99,11 @@ export function parseAIError(
   ) {
     return {
       type: 'ollama_offline',
-      title: 'Servidor Local Ollama Indisponível',
+      title: 'Servidor Local Indisponível',
       description:
-        'O IntelliData ERP não conseguiu se comunicar com a instância local do Ollama na porta 11434.',
+        'O sistema não conseguiu se conectar ao servidor local de inteligência artificial da sua empresa.',
       suggestion:
-        'Inicie o serviço do Ollama no seu computador executando "ollama serve" no terminal, ou alterne para o Google Gemini (Nuvem).',
+        'Verifique se o computador servidor está ligado com o serviço ativo, ou alterne para o Google Gemini.',
       rawDetail: detail,
       provider,
       failedPrompt,
@@ -121,9 +121,9 @@ export function parseAIError(
       type: 'model_not_found',
       title: 'Modelo de IA Não Encontrado',
       description:
-        'O modelo de IA selecionado para inferência não está instalado ou disponível no provedor selecionado.',
+        'O modelo de inteligência artificial selecionado ainda não foi instalado no seu servidor.',
       suggestion:
-        'Selecione outro modelo compatível no menu superior ou faça o download via terminal (ex: "ollama pull gemma4:e4b").',
+        'Selecione outro modelo disponível no menu acima ou configure o download no servidor.',
       rawDetail: detail,
       provider,
       failedPrompt,
@@ -138,11 +138,11 @@ export function parseAIError(
   ) {
     return {
       type: 'network_error',
-      title: 'Tempo Limite de Conexão Excedido',
+      title: 'Tempo de Resposta Esgotado',
       description:
-        'A requisição demorou mais que o esperado para responder. O modelo pode estar sobrecarregado ou processando um volume extenso.',
+        'A consulta demorou mais que o esperado para ser processada. O sistema pode estar com muitas operações em andamento.',
       suggestion:
-        'Tente reenviar a pergunta ou opte por um modelo mais leve como gemini-flash-latest.',
+        'Tente reenviar sua pergunta em alguns instantes.',
       rawDetail: detail,
       provider,
       failedPrompt,
@@ -152,10 +152,10 @@ export function parseAIError(
   // 6. GENÉRICO
   return {
     type: 'generic',
-    title: 'Erro na Execução da IA',
+    title: 'Falha no Processamento da Mensagem',
     description: detail.length > 250 ? `${detail.slice(0, 250)}...` : detail,
     suggestion:
-      'Verifique sua conexão ou tente alternar o provedor de IA entre Google Gemini e Ollama.',
+      'Verifique sua conexão com a internet ou tente alternar entre Google Gemini e Servidor Local.',
     rawDetail: detail,
     provider,
     failedPrompt,

@@ -142,7 +142,7 @@ export const AIAgentLiveStatus: React.FC<AIAgentLiveStatusProps> = ({
       <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#427D9D]">
         <Sparkles className="w-3 h-3 animate-spin text-[#C98A12]" />
         <span>
-          {provider === 'gemini' ? 'IntelliData Copilot (Gemini Cloud)' : 'IntelliData Copilot (Ollama Local)'}
+          {provider === 'gemini' ? 'Assistente Virtual (Google Gemini)' : 'Assistente Virtual (Servidor Local)'}
         </span>
       </div>
 
@@ -203,7 +203,7 @@ export const AIAgentToolHistory: React.FC<AIAgentToolHistoryProps> = ({ toolCall
       >
         <Cpu className="w-3 h-3 text-[#427D9D] dark:text-sky-300 group-hover:scale-110 transition-transform" />
         <span>
-          {count === 1 ? '1 ferramenta utilizada' : `${count} ferramentas utilizadas`}
+          {count === 1 ? '1 consulta ao sistema realizada' : `${count} consultas ao sistema realizadas`}
         </span>
         {isOpen ? (
           <ChevronUp className="w-3 h-3 text-[#5E6878] dark:text-[#9BBEC8]" />
@@ -215,9 +215,9 @@ export const AIAgentToolHistory: React.FC<AIAgentToolHistoryProps> = ({ toolCall
       {isOpen && (
         <div className="mt-2 p-2.5 bg-white/90 dark:bg-[#001C3E] rounded-2xl border border-[#002B5B]/10 dark:border-white/15 shadow-xs space-y-2 animate-in fade-in-50 slide-in-from-top-1 duration-150">
           <div className="text-[10px] font-bold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8] px-1 flex items-center justify-between">
-            <span>Etapas de Raciocínio do Agente</span>
+            <span>Consultas Realizadas no Sistema</span>
             <span className="text-[#2F9E6D] dark:text-emerald-400 flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> Executadas com sucesso
+              <CheckCircle2 className="w-3 h-3" /> Concluídas com sucesso
             </span>
           </div>
 
@@ -253,7 +253,7 @@ export const AIAgentToolHistory: React.FC<AIAgentToolHistoryProps> = ({ toolCall
 
                   {hasArgs && (
                     <div className="mt-0.5 text-[10px] font-mono text-[#2E3644] dark:text-slate-200 bg-white dark:bg-[#001528] p-1.5 rounded-lg border border-[#002B5B]/8 dark:border-white/10 overflow-x-auto">
-                      <span className="font-semibold text-[#5E6878] dark:text-[#9BBEC8]">Argumentos: </span>
+                      <span className="font-semibold text-[#5E6878] dark:text-[#9BBEC8]">Filtros aplicados: </span>
                       <code>{JSON.stringify(tc.arguments)}</code>
                     </div>
                   )}

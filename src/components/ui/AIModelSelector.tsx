@@ -66,7 +66,7 @@ function getModelMetadata(providerId: string, modelId: string): {
 
       return {
         displayName: `Gemini ${versionStr} ${typeLabel}`,
-        badgeText: isNewGen ? 'Nova Geração' : isFlash ? 'Fast' : 'Thinking',
+        badgeText: isNewGen ? 'Nova Geração' : isFlash ? 'Rápido' : 'Avançado',
         badgeVariant: isNewGen ? 'new' : isFlash ? 'fast' : 'pro',
         description: isFlash
           ? 'Ultra rápido e otimizado para operações diárias do ERP'
@@ -77,7 +77,7 @@ function getModelMetadata(providerId: string, modelId: string): {
     if (m.includes('flash-latest') || isFlash) {
       return {
         displayName: 'Gemini Flash Latest',
-        badgeText: 'Fast',
+        badgeText: 'Rápido',
         badgeVariant: 'fast',
         description: 'Ultra rápido e otimizado para operações diárias',
       };
@@ -86,7 +86,7 @@ function getModelMetadata(providerId: string, modelId: string): {
     if (m.includes('pro-latest') || isPro) {
       return {
         displayName: 'Gemini Pro Latest',
-        badgeText: 'Thinking',
+        badgeText: 'Avançado',
         badgeVariant: 'pro',
         description: 'Raciocínio aprofundado para relatórios e análises complexas',
       };
@@ -94,7 +94,7 @@ function getModelMetadata(providerId: string, modelId: string): {
 
     return {
       displayName: modelId,
-      badgeText: 'Cloud',
+      badgeText: 'Nuvem',
       badgeVariant: 'default',
       description: 'Modelo de inteligência na nuvem Google Gemini',
     };

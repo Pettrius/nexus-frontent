@@ -94,7 +94,7 @@ export const AIAssistantPage: React.FC = () => {
     {
       id: 'welcome-msg',
       sender: 'ai',
-      text: 'Olá! Sou o Assistente de Inteligência Artificial do IntelliData ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
+      text: 'Olá! Sou o seu Assistente Virtual. Posso consultar e analisar suas vendas, produtos em estoque, contas a pagar/receber e clientes em tempo real. O que você gostaria de saber hoje?',
       model: 'gemini-flash-latest',
       provider: 'gemini',
       time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
@@ -178,7 +178,7 @@ export const AIAssistantPage: React.FC = () => {
         {
           id: 'welcome-msg',
           sender: 'ai',
-          text: 'Olá! Sou o Assistente de Inteligência Artificial do IntelliData ERP. Posso analisar suas vendas, sugerir compras para o estoque e responder dúvidas operacionais em tempo real. Como posso ajudar hoje?',
+          text: 'Olá! Sou o seu Assistente Virtual. Posso consultar e analisar suas vendas, produtos em estoque, contas a pagar/receber e clientes em tempo real. O que você gostaria de saber hoje?',
           model: selectedModelo || 'gemini-flash-latest',
           provider: selectedProvedor,
           time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
@@ -426,10 +426,17 @@ export const AIAssistantPage: React.FC = () => {
     scrollToBottom('smooth');
   }, [messages, isChatLoading]);
 
-  const handleSendChat = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendChat = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!prompt.trim() || isChatLoading) return;
     executeSendChat(prompt);
+  };
+
+  const handleKeyDownChat = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendChat();
+    }
   };
 
   const handleRetryChat = (failedPrompt?: string) => {
@@ -566,10 +573,10 @@ export const AIAssistantPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
             <Bot className="w-7 h-7 text-[#427D9D] dark:text-sky-300" />
-            Assistente de IA Operations Core
+            Assistente de Inteligência Artificial
           </h1>
           <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
-            Inteligência artificial integrada ao Google Gemini (Nuvem) e servidor local.
+            Consulte vendas, estoque, fluxo de caixa e clientes com suporte inteligente em tempo real.
           </p>
         </div>
 
@@ -841,7 +848,7 @@ export const AIAssistantPage: React.FC = () => {
                       >
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-[10px] font-bold text-[#5E6878] dark:text-[#9BBEC8] uppercase">
-                            {msg.sender === 'user' ? 'Você' : 'IntelliData AI Agent'}
+                            {msg.sender === 'user' ? 'Você' : 'Assistente Virtual'}
                           </span>
                           {msg.provider && (
                             <span
@@ -856,7 +863,7 @@ export const AIAssistantPage: React.FC = () => {
                               ) : (
                                 <Server className="w-2.5 h-2.5" />
                               )}
-                              {msg.provider === 'gemini' ? 'Gemini Cloud' : 'Ollama Local'}
+                              {msg.provider === 'gemini' ? 'Google Gemini' : 'Servidor Local'}
                             </span>
                           )}
                           {msg.model && (
@@ -945,15 +952,16 @@ export const AIAssistantPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Form de Envio com Seletor de Modelo Estilo IDE */}
+              {/* Form de Envio com Textarea auto-expansível */}
               <form onSubmit={handleSendChat} className="p-3 sm:p-4 bg-[#EDF1F6] dark:bg-[#001C3E] border-t border-[#002B5B]/10 dark:border-white/10 space-y-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Pergunte sobre clientes, vendas, saldo de estoque ou finanças..."
-                    className="flex-1 bg-white dark:bg-[#00244D] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50"
+                <div className="flex items-end gap-2">
+                  <textarea
+                    rows={1}
+                    placeholder="Faça uma pergunta sobre vendas, estoque, finanças ou clientes... (Shift + Enter para quebrar linha)"
+                    className="flex-1 bg-white dark:bg-[#00244D] border border-[#002B5B]/14 dark:border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#002B5B]/20 text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50 resize-none max-h-32 min-h-[42px] leading-relaxed transition-all"
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
+                    onKeyDown={handleKeyDownChat}
                   />
                   <Button
                     type="submit"
@@ -962,34 +970,14 @@ export const AIAssistantPage: React.FC = () => {
                     isLoading={isChatLoading}
                     disabled={!prompt.trim() || isChatLoading}
                     rightIcon={<Send className="w-4 h-4" />}
+                    className="h-[42px] px-5 shrink-0"
                   >
                     Enviar
                   </Button>
                 </div>
-
-                {/* Barra Inferior do Chat: Seletor de Modelo + Dica de Teclado */}
-                {/* <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <AIModelSelector
-                      provedores={provedoresList}
-                      selectedProvedor={selectedProvedor}
-                      selectedModelo={selectedModelo}
-                      defaultProvedor={defaultProvedor}
-                      defaultModelo={defaultModelo}
-                      onSelect={(prov, mod) => {
-                        setSelectedProvedor(prov);
-                        setSelectedModelo(mod);
-                      }}
-                      onSetAsDefault={handleSetModelAsDefault}
-                      onOpenConfig={() => setActiveTab('configuracoes')}
-                      isKeyMissing={configuracaoQuery.data?.origem_chave_gemini === 'nenhuma'}
-                      placement="top-start"
-                    />
-                  </div>
-                  <span className="text-[10px] text-[#8B95A3] dark:text-[#9BBEC8] font-medium hidden sm:inline">
-                    Pressione <strong>Enter</strong> para enviar a pergunta
-                  </span>
-                </div> */}
+                <div className="flex items-center justify-between px-1 text-[11px] text-[#8B95A3] dark:text-[#9BBEC8]/60">
+                  <span>Pressione <strong>Enter</strong> para enviar ou <strong>Shift + Enter</strong> para quebrar linha</span>
+                </div>
               </form>
           </div>
         </div>
