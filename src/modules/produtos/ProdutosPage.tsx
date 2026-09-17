@@ -30,7 +30,7 @@ export const ProdutosPage: React.FC = () => {
   const [isMovModalOpen, setIsMovModalOpen] = useState(false);
   const [movProduto, setMovProduto] = useState<Produto | null>(null);
   const [movTipo, setMovTipo] = useState<'entrada' | 'saida'>('entrada');
-  const [movQtd, setMovQtd] = useState(1);
+  const [movQtd, setMovQtd] = useState<number | ''>(1);
   const [movMotivo, setMovMotivo] = useState('');
 
   // Queries
@@ -109,7 +109,7 @@ export const ProdutosPage: React.FC = () => {
     await movMutation.mutateAsync({
       produto_id: movProduto.id,
       tipo_movimentacao: movTipo,
-      quantidade: Number(movQtd),
+      quantidade: Number(movQtd) || 1,
       preco_unitario: movTipo === 'entrada' ? toNumber(movProduto.preco_custo) : toNumber(movProduto.preco_venda),
       motivo: movMotivo || (movTipo === 'entrada' ? 'Ajuste manual de estoque' : 'Saída manual'),
     });
@@ -298,8 +298,9 @@ export const ProdutosPage: React.FC = () => {
             label="Quantidade *"
             type="number"
             min="1"
+            placeholder="1"
             value={movQtd}
-            onChange={(e) => setMovQtd(Number(e.target.value))}
+            onChange={(e) => setMovQtd(e.target.value === '' ? '' : Number(e.target.value))}
             required
           />
 

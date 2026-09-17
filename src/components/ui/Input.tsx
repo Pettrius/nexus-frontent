@@ -35,6 +35,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               className
             )}
             {...props}
+            onFocus={(e) => {
+              if (props.type === 'number') {
+                setTimeout(() => {
+                  try {
+                    e.target.select();
+                  } catch (_) {}
+                }, 0);
+              }
+              props.onFocus?.(e);
+            }}
           />
           {rightIcon && (
             <div className="absolute right-3 text-[#5E6878] dark:text-[#9BBEC8] flex items-center">
