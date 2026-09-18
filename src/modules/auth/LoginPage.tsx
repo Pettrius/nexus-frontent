@@ -20,7 +20,8 @@ import {
   Layers,
   CheckCircle2,
   BarChart3,
-  BrainCircuit
+  BrainCircuit,
+  ArrowLeft
 } from 'lucide-react';
 
 const loginSchema = z.object({
@@ -198,6 +199,13 @@ export const LoginPage: React.FC = () => {
           
           {/* Header text */}
           <div className="space-y-2">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold mb-2 transition-colors group"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+              <span>Voltar para o início</span>
+            </Link>
             <h2 className="text-2xl font-bold text-white tracking-tight">Entrar no Sistema</h2>
             <p className="text-xs text-slate-400">
               Informe as credenciais da sua empresa para continuar.
