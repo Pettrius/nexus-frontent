@@ -56,7 +56,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: Sparkles,
           path: '/ai',
           isAI: true,
-          badge: 'Copilot',
         },
       ],
     },
