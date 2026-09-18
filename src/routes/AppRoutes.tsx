@@ -12,11 +12,13 @@ import { PessoasPage } from '../modules/pessoas/PessoasPage';
 import { FinanceiroPage } from '../modules/financeiro/FinanceiroPage';
 import { EmpresaPage } from '../modules/empresa/EmpresaPage';
 import { TenantsManagementPage } from '../modules/empresa/TenantsManagementPage';
+import { LandingPage } from '../modules/landing/LandingPage';
 
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
       {/* Rotas públicas */}
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
