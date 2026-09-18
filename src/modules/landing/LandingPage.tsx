@@ -20,12 +20,12 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-[#001528] text-[#002B5B] dark:text-white transition-colors duration-300 font-sans antialiased selection:bg-[#00C2FF]/30 selection:text-[#002B5B] dark:selection:text-white">
+    <div className="min-h-screen w-full overflow-x-hidden flex flex-col bg-white dark:bg-[#001528] text-[#002B5B] dark:text-white transition-colors duration-300 font-sans antialiased selection:bg-[#00C2FF]/30 selection:text-[#002B5B] dark:selection:text-white">
       {/* Top Navbar */}
       <LandingNavbar onOpenContact={handleOpenContact} />
 
       {/* Main Sections */}
-      <main className="flex-1">
+      <main className="flex-1 w-full overflow-x-hidden">
         {/* Hero Section */}
         <HeroSection onOpenContact={handleOpenContact} />
 
