@@ -13,6 +13,16 @@ import { FinanceiroPage } from '../modules/financeiro/FinanceiroPage';
 import { EmpresaPage } from '../modules/empresa/EmpresaPage';
 import { TenantsManagementPage } from '../modules/empresa/TenantsManagementPage';
 import { LandingPage } from '../modules/landing/LandingPage';
+import { useAuthStore } from '../store/useAuthStore';
+
+// Componente de proteção de rota exclusiva do Super Tenant ('demo')
+const SuperTenantRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const tenantId = useAuthStore((state) => state.tenantId);
+  if (tenantId?.toLowerCase() !== 'demo') {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <>{children}</>;
+};
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -31,7 +41,14 @@ export const AppRoutes: React.FC = () => {
           <Route path="/pessoas" element={<PessoasPage />} />
           <Route path="/financeiro" element={<FinanceiroPage />} />
           <Route path="/empresa" element={<EmpresaPage />} />
-          <Route path="/tenants" element={<TenantsManagementPage />} />
+          <Route
+            path="/tenants"
+            element={
+              <SuperTenantRoute>
+                <TenantsManagementPage />
+              </SuperTenantRoute>
+            }
+          />
           <Route path="/ai" element={<AIAssistantPage />} />
         </Route>
       </Route>

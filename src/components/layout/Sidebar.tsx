@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAIChatStore } from '../../store/useAIChatStore';
+import { useAuthStore } from '../../store/useAuthStore';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -45,6 +46,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const isAIChatLoading = useAIChatStore((state) => state.isChatLoading);
+  const currentTenantId = useAuthStore((state) => state.tenantId);
+  const isSuperTenant = currentTenantId?.toLowerCase() === 'demo';
 
   const navSections: NavSection[] = [
     {
@@ -72,10 +75,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'system',
-      title: 'Sistema & Admin',
+      title: isSuperTenant ? 'Sistema & Super Admin' : 'Sistema & Configurações',
       items: [
         { label: 'Empresa', icon: Building2, path: '/empresa' },
-        { label: 'Gestão de Tenants', icon: Layers, path: '/tenants' },
+        ...(isSuperTenant
+          ? [
+              {
+                label: 'Gestão de Tenants',
+                icon: Layers,
+                path: '/tenants',
+                badge: 'Super Adm',
+              },
+            ]
+          : []),
       ],
     },
   ];

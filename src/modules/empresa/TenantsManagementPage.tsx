@@ -48,7 +48,7 @@ export const TenantsManagementPage: React.FC = () => {
   const [formDbSenha, setFormDbSenha] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const { data: tenants = [], isLoading, refetch } = useQuery({
+  const { data: tenants = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['tenantsCatalog'],
     queryFn: () => tenantService.listar(),
   });
@@ -150,10 +150,15 @@ export const TenantsManagementPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
-            <Layers className="w-7 h-7 text-[#002B5B] dark:text-white" />
-            Gestão Global de Empresas (Tenants)
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-extrabold text-[#002B5B] dark:text-white tracking-tight flex items-center gap-2">
+              <Layers className="w-7 h-7 text-[#002B5B] dark:text-white" />
+              Gestão Global de Empresas (Tenants)
+            </h1>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              Super Tenant (demo)
+            </span>
+          </div>
           <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">
             Painel de administração mestre do catálogo multi-tenant da plataforma IntelliData.
           </p>
