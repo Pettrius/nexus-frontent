@@ -7,6 +7,8 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { tenantService } from '../../services/tenantService';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { maskPhone } from '../../utils/masks';
+import { validatePhone } from '../../utils/validators';
 import {
   Building2,
   Mail,
@@ -24,18 +26,57 @@ import {
   Layers,
   CheckCircle2,
   Cpu,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
+const RESERVED_SLUGS = ['admin', 'api', 'app', 'root', 'auth', 'system', 'null', 'undefined'];
+
 const registerSchema = z.object({
-  nome_empresa: z.string().min(2, 'Nome da empresa deve ter pelo menos 2 caracteres'),
+  nome_empresa: z
+    .string({ required_error: 'Nome da empresa é obrigatório' })
+    .trim()
+    .min(2, 'Nome da empresa deve ter pelo menos 2 caracteres')
+    .max(100, 'Nome da empresa deve ter no máximo 100 caracteres'),
   identificador: z
+    .string({ required_error: 'Código da empresa é obrigatório' })
+    .trim()
+    .toLowerCase()
+    .min(2, 'O código deve ter pelo menos 2 caracteres')
+    .max(30, 'O código deve ter no máximo 30 caracteres')
+    .regex(/^[a-z0-9_]+$/, 'Use apenas letras minúsculas sem acento, números e underline')
+    .refine((slug) => !RESERVED_SLUGS.includes(slug), {
+      message: 'Este código é reservado pelo sistema. Escolha outro identificador.',
+    }),
+  admin_nome: z
+    .string({ required_error: 'Nome do responsável é obrigatório' })
+    .trim()
+    .min(2, 'Nome do responsável deve ter pelo menos 2 caracteres')
+    .max(80, 'Nome muito longo')
+    .regex(/^[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/, 'O nome deve conter apenas letras'),
+  telefone: z
     .string()
-    .min(2, 'O identificador deve ter pelo menos 2 caracteres')
-    .regex(/^[a-zA-Z0-9_-]+$/, 'Use apenas letras, números e underline'),
-  admin_nome: z.string().min(2, 'Nome do responsável é obrigatório'),
-  admin_email: z.string().email('Digite um e-mail válido'),
-  admin_senha: z.string().min(4, 'A senha deve conter no mínimo 4 caracteres'),
-  telefone: z.string().optional(),
+    .optional()
+    .refine(
+      (val) => {
+        if (!val || !val.trim()) return true;
+        return validatePhone(val);
+      },
+      { message: 'Informe um telefone ou WhatsApp válido com DDD (ex: (11) 99999-9999)' }
+    ),
+  admin_email: z
+    .string({ required_error: 'E-mail é obrigatório' })
+    .trim()
+    .toLowerCase()
+    .min(5, 'E-mail é obrigatório')
+    .email('Digite um e-mail válido (ex: contato@empresa.com)')
+    .refine((val) => /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(val), {
+      message: 'Formato de e-mail inválido',
+    }),
+  admin_senha: z
+    .string({ required_error: 'A senha é obrigatória' })
+    .min(4, 'A senha deve conter no mínimo 4 caracteres')
+    .max(64, 'A senha deve conter no máximo 64 caracteres'),
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -45,6 +86,7 @@ export const RegisterPage: React.FC = () => {
   const setAuth = useAuthStore((state) => state.setAuth);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -53,6 +95,7 @@ export const RegisterPage: React.FC = () => {
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
+    mode: 'onBlur',
     defaultValues: {
       nome_empresa: '',
       identificador: '',
@@ -73,8 +116,26 @@ export const RegisterPage: React.FC = () => {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]/g, '_')
       .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '')
       .slice(0, 30);
     setValue('identificador', slug, { shouldValidate: true });
+  };
+
+  // Garante que o identificador permaneça com apenas letras minúsculas, números e underline
+  const handleIdentificadorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const slug = e.target.value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9_]/g, '')
+      .slice(0, 30);
+    setValue('identificador', slug, { shouldValidate: true });
+  };
+
+  // Aplica máscara dinâmica de telefone/celular com DDD
+  const handleTelefoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const masked = maskPhone(e.target.value);
+    setValue('telefone', masked, { shouldValidate: true });
   };
 
   const onSubmit = async (data: RegisterFormData) => {
@@ -82,12 +143,12 @@ export const RegisterPage: React.FC = () => {
     setIsLoading(true);
     try {
       const response = await tenantService.provisionar({
-        nome_empresa: data.nome_empresa,
+        nome_empresa: data.nome_empresa.trim(),
         identificador: data.identificador.toLowerCase().trim(),
-        admin_nome: data.admin_nome,
-        admin_email: data.admin_email,
+        admin_nome: data.admin_nome.trim(),
+        admin_email: data.admin_email.toLowerCase().trim(),
         admin_senha: data.admin_senha,
-        telefone: data.telefone || undefined,
+        telefone: data.telefone?.trim() || undefined,
       });
 
       // Login automático com os tokens retornados
@@ -96,9 +157,9 @@ export const RegisterPage: React.FC = () => {
         refreshToken: response.refresh_token,
         tenantId: response.tenant.identificador,
         user: {
-          email: data.admin_email,
+          email: data.admin_email.toLowerCase().trim(),
           identificador: response.tenant.identificador,
-          nome: data.admin_nome,
+          nome: data.admin_nome.trim(),
         },
       });
 
@@ -264,6 +325,7 @@ export const RegisterPage: React.FC = () => {
                 <Input
                   label="Nome da Empresa *"
                   placeholder="Ex: Tech Store Informática"
+                  maxLength={100}
                   leftIcon={<Building2 className="w-4 h-4" />}
                   error={errors.nome_empresa?.message}
                   autoComplete="off"
@@ -273,11 +335,12 @@ export const RegisterPage: React.FC = () => {
                 <Input
                   label="Código / Tenant ID *"
                   placeholder="Ex: techstore"
+                  maxLength={30}
                   leftIcon={<Hash className="w-4 h-4" />}
                   error={errors.identificador?.message}
                   helperText="Código usado para login da equipe"
                   autoComplete="off"
-                  {...register('identificador')}
+                  {...register('identificador', { onChange: handleIdentificadorChange })}
                 />
               </div>
             </div>
@@ -291,6 +354,7 @@ export const RegisterPage: React.FC = () => {
                 <Input
                   label="Nome do Responsável *"
                   placeholder="Ex: Carlos Silva"
+                  maxLength={80}
                   leftIcon={<User className="w-4 h-4" />}
                   error={errors.admin_nome?.message}
                   autoComplete="off"
@@ -300,10 +364,11 @@ export const RegisterPage: React.FC = () => {
                 <Input
                   label="Telefone / WhatsApp"
                   placeholder="(11) 99999-9999"
+                  maxLength={15}
                   leftIcon={<Phone className="w-4 h-4" />}
                   error={errors.telefone?.message}
                   autoComplete="off"
-                  {...register('telefone')}
+                  {...register('telefone', { onChange: handleTelefoneChange })}
                 />
               </div>
             </div>
@@ -318,6 +383,7 @@ export const RegisterPage: React.FC = () => {
                   label="E-mail de Acesso *"
                   type="email"
                   placeholder="admin@suaempresa.com"
+                  maxLength={100}
                   leftIcon={<Mail className="w-4 h-4" />}
                   error={errors.admin_email?.message}
                   autoComplete="off"
@@ -326,9 +392,21 @@ export const RegisterPage: React.FC = () => {
 
                 <Input
                   label="Senha de Acesso *"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
+                  maxLength={64}
                   leftIcon={<Lock className="w-4 h-4" />}
+                  rightIcon={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      tabIndex={-1}
+                      title={showPassword ? 'Ocultar senha' : 'Ver senha'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  }
                   error={errors.admin_senha?.message}
                   autoComplete="new-password"
                   {...register('admin_senha')}
