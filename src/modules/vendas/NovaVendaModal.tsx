@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -10,7 +10,7 @@ import { produtoService } from '../../services/produtoService';
 import { pessoaService } from '../../services/pessoaService';
 import { financeiroService } from '../../services/financeiroService';
 import { vendaService } from '../../services/vendaService';
-import { VendaPayload, ItemVendaPayload, PagamentoVendaPayload } from '../../types/venda';
+import { Venda, VendaPayload, ItemVendaPayload, PagamentoVendaPayload } from '../../types/venda';
 import { formatMoney, toNumber } from '../../utils/formatters';
 import { ShoppingCart, Plus, Trash2, DollarSign, UserCheck, AlertCircle } from 'lucide-react';
 
@@ -18,9 +18,16 @@ interface NovaVendaModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  vendaParaEditar?: Venda | null;
 }
 
-export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  vendaParaEditar,
+}) => {
+  const queryClient = useQueryClient();
   const [clienteId, setClienteId] = useState<number | null>(null);
   const [descontoPerc, setDescontoPerc] = useState<number | ''>('');
   const [observacoes, setObservacoes] = useState('');
@@ -37,6 +44,61 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
   const [selectedFormaId, setSelectedFormaId] = useState<number | ''>('');
   const [pagamentoValor, setPagamentoValor] = useState<number | ''>('');
   const [valorRecebidoDinheiro, setValorRecebidoDinheiro] = useState<number | ''>('');
+
+  // Efeito para carregar dados ao editar ou limpar ao criar
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (vendaParaEditar) {
+      setClienteId(vendaParaEditar.cliente_id || null);
+      setDescontoPerc(toNumber(vendaParaEditar.percentual_desconto) || '');
+      setObservacoes(vendaParaEditar.observacoes || '');
+      setErrorMsg(null);
+      setSelectedProdId('');
+      setItemQtd(1);
+      setItemPreco('');
+      setSelectedFormaId('');
+      setPagamentoValor('');
+      setValorRecebidoDinheiro('');
+
+      Promise.all([
+        vendaService.obterItens(vendaParaEditar.id),
+        vendaService.obterPagamentos(vendaParaEditar.id),
+      ])
+        .then(([itensRes, pagamentosRes]) => {
+          setItens(
+            itensRes.map((i) => ({
+              produto_id: i.produto_id,
+              quantidade: toNumber(i.quantidade),
+              preco_unitario: toNumber(i.preco_unitario),
+            }))
+          );
+          setPagamentos(
+            pagamentosRes.map((p) => ({
+              forma_pagamento_id: p.forma_pagamento_id,
+              valor: toNumber(p.valor),
+            }))
+          );
+        })
+        .catch((err) => {
+          console.error('Erro ao carregar dados da venda para edição', err);
+          setErrorMsg('Não foi possível carregar os dados completos desta venda.');
+        });
+    } else {
+      setClienteId(null);
+      setDescontoPerc('');
+      setObservacoes('');
+      setItens([]);
+      setPagamentos([]);
+      setErrorMsg(null);
+      setSelectedProdId('');
+      setItemQtd(1);
+      setItemPreco('');
+      setSelectedFormaId('');
+      setPagamentoValor('');
+      setValorRecebidoDinheiro('');
+    }
+  }, [isOpen, vendaParaEditar]);
 
   // Fetch reference data
   const { data: produtos = [] } = useQuery({
@@ -240,12 +302,33 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
   const createVendaMutation = useMutation({
     mutationFn: (payload: VendaPayload) => vendaService.criar(payload),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendas'] });
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
       onSuccess();
       onClose();
     },
     onError: (err: any) => {
       const detail = err?.response?.data?.detail;
       setErrorMsg(typeof detail === 'string' ? detail : 'Erro ao processar venda.');
+    },
+  });
+
+  const updateVendaMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<VendaPayload> }) =>
+      vendaService.atualizar(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['vendas'] });
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      onSuccess();
+      onClose();
+    },
+    onError: (err: any) => {
+      const detail = err?.response?.data?.detail;
+      setErrorMsg(typeof detail === 'string' ? detail : 'Erro ao atualizar venda.');
     },
   });
 
@@ -285,7 +368,11 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
       pagamentos,
     };
 
-    await createVendaMutation.mutateAsync(payload);
+    if (vendaParaEditar) {
+      await updateVendaMutation.mutateAsync({ id: vendaParaEditar.id, payload });
+    } else {
+      await createVendaMutation.mutateAsync(payload);
+    }
   };
 
   const handleFinalizarVenda = async () => {
@@ -314,15 +401,23 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
       pagamentos,
     };
 
-    await createVendaMutation.mutateAsync(payload);
+    if (vendaParaEditar) {
+      await updateVendaMutation.mutateAsync({ id: vendaParaEditar.id, payload });
+    } else {
+      await createVendaMutation.mutateAsync(payload);
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Nova Venda"
-      description="Adicione os produtos, defina eventuais descontos e registre as formas de pagamento do cliente."
+      title={vendaParaEditar ? `Editar Orçamento / Venda #${vendaParaEditar.numero_venda || vendaParaEditar.id}` : 'Nova Venda'}
+      description={
+        vendaParaEditar
+          ? 'Adicione novos produtos, altere quantidades e configure as formas de pagamento para salvar ou finalizar a venda.'
+          : 'Adicione os produtos, defina eventuais descontos e registre as formas de pagamento do cliente.'
+      }
       maxWidth="4xl"
     >
       <div className="space-y-6">
@@ -604,18 +699,18 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({ isOpen, onClose,
                 type="button"
                 variant="outline"
                 className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                isLoading={createVendaMutation.isPending}
+                isLoading={createVendaMutation.isPending || updateVendaMutation.isPending}
                 onClick={handleSalvarEmAberto}
               >
-                Salvar em Aberto (Orçamento)
+                {vendaParaEditar ? 'Salvar Alterações (Em Aberto)' : 'Salvar em Aberto (Orçamento)'}
               </Button>
               <Button
                 type="button"
                 variant="secondary"
-                isLoading={createVendaMutation.isPending}
+                isLoading={createVendaMutation.isPending || updateVendaMutation.isPending}
                 onClick={handleFinalizarVenda}
               >
-                Concluir & Emitir Venda
+                {vendaParaEditar ? 'Concluir & Finalizar Venda' : 'Concluir & Emitir Venda'}
               </Button>
             </div>
           </div>

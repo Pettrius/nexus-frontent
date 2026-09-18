@@ -46,10 +46,17 @@ export const HistoricoMovimentacoesModal: React.FC<HistoricoMovimentacoesModalPr
     enabled: Boolean(isOpen && produto?.id),
   });
 
+  const { data: produtoAoVivo } = useQuery({
+    queryKey: ['produto', produto?.id],
+    queryFn: () => produtoService.obterPorId(produto!.id),
+    enabled: Boolean(isOpen && produto?.id),
+  });
+
   if (!produto) return null;
 
-  const saldo = toNumber(produto.saldo_atual ?? produto.estoque_atual, 0);
-  const minEstoque = toNumber(produto.estoque_minimo, 0);
+  const prod = produtoAoVivo || produto;
+  const saldo = toNumber(prod.saldo_atual ?? prod.estoque_atual, 0);
+  const minEstoque = toNumber(prod.estoque_minimo, 0);
 
   return (
     <Modal
@@ -65,15 +72,15 @@ export const HistoricoMovimentacoesModal: React.FC<HistoricoMovimentacoesModalPr
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-[#002B5B] dark:text-white text-sm truncate">
-                {produto.nome}
+                {prod.nome}
               </span>
               <span className="font-mono text-xs text-[#5E6878] dark:text-[#9BBEC8] px-2 py-0.5 bg-white dark:bg-[#001C3E] rounded-md border border-[#002B5B]/10 dark:border-white/10">
-                SKU: {produto.sku}
+                SKU: {prod.sku}
               </span>
             </div>
             <div className="text-xs text-[#5E6878] dark:text-[#9BBEC8] flex items-center gap-3">
-              <span>Unidade: <strong className="text-[#002B5B] dark:text-white">{produto.unidade_medida}</strong></span>
-              <span>Estoque Mínimo: <strong className="text-[#002B5B] dark:text-white">{minEstoque} {produto.unidade_medida}</strong></span>
+              <span>Unidade: <strong className="text-[#002B5B] dark:text-white">{prod.unidade_medida}</strong></span>
+              <span>Estoque Mínimo: <strong className="text-[#002B5B] dark:text-white">{minEstoque} {prod.unidade_medida}</strong></span>
             </div>
           </div>
 
@@ -83,7 +90,7 @@ export const HistoricoMovimentacoesModal: React.FC<HistoricoMovimentacoesModalPr
                 Saldo Atual
               </span>
               <span className="text-base font-extrabold text-[#002B5B] dark:text-white font-mono">
-                {saldo} {produto.unidade_medida}
+                {saldo} {prod.unidade_medida}
               </span>
             </div>
             {onNovaMovimentacao && (
@@ -93,7 +100,7 @@ export const HistoricoMovimentacoesModal: React.FC<HistoricoMovimentacoesModalPr
                 leftIcon={<ArrowDownUp className="w-3.5 h-3.5" />}
                 onClick={() => {
                   onClose();
-                  onNovaMovimentacao(produto);
+                  onNovaMovimentacao(prod);
                 }}
               >
                 Movimentar
@@ -150,7 +157,7 @@ export const HistoricoMovimentacoesModal: React.FC<HistoricoMovimentacoesModalPr
                       {/* Quantidade */}
                       <TableCell align="right" className="font-mono font-bold text-xs whitespace-nowrap">
                         <span className={isEntrada ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'}>
-                          {isEntrada ? `+${qtd}` : `-${qtd}`} {produto.unidade_medida}
+                          {isEntrada ? `+${qtd}` : `-${qtd}`} {prod.unidade_medida}
                         </span>
                       </TableCell>
 

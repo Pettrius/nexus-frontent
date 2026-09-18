@@ -17,6 +17,11 @@ export const vendaService = {
     return response.data;
   },
 
+  atualizar: async (id: number, payload: Partial<VendaPayload>): Promise<Venda> => {
+    const response = await api.put<Venda>(`/vendas/${id}`, payload);
+    return response.data;
+  },
+
   atualizarStatus: async (id: number, status: 'prospecto' | 'concluida' | 'cancelada'): Promise<Venda> => {
     const response = await api.put<Venda>(`/vendas/${id}`, { status });
     return response.data;

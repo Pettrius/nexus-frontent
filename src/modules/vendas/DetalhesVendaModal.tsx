@@ -24,18 +24,21 @@ import {
   Phone,
   Mail,
   ShieldCheck,
+  Pencil,
 } from 'lucide-react';
 
 interface DetalhesVendaModalProps {
   isOpen: boolean;
   onClose: () => void;
   venda: Venda | null;
+  onEditarVenda?: (venda: Venda) => void;
 }
 
 export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
   isOpen,
   onClose,
   venda,
+  onEditarVenda,
 }) => {
   const queryClient = useQueryClient();
   const [isConfirmingCancel, setIsConfirmingCancel] = React.useState(false);
@@ -81,6 +84,9 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
       vendaService.atualizarStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vendas'] });
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
       onClose();
     },
   });
@@ -399,6 +405,20 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
         {/* Rodapé e Ações */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#002B5B]/10 dark:border-white/10 no-print">
           <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+            {venda.status === 'prospecto' && onEditarVenda && !isConfirmingCancel && (
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<Pencil className="w-4 h-4" />}
+                onClick={() => {
+                  onClose();
+                  onEditarVenda(venda);
+                }}
+              >
+                Editar Orçamento
+              </Button>
+            )}
+
             {venda.status !== 'concluida' && !isConfirmingCancel && (
               <Button
                 size="sm"

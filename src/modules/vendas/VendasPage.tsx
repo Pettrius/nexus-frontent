@@ -36,6 +36,7 @@ import {
   User,
   Filter,
   X,
+  Pencil,
 } from 'lucide-react';
 import { useFilterStore, formatYMD } from '../../store/useFilterStore';
 
@@ -51,7 +52,18 @@ export const VendasPage: React.FC = () => {
 
   // Modais
   const [isNovaVendaOpen, setIsNovaVendaOpen] = useState(false);
+  const [vendaParaEditar, setVendaParaEditar] = useState<Venda | null>(null);
   const [selectedVendaDetalhes, setSelectedVendaDetalhes] = useState<Venda | null>(null);
+
+  const handleOpenNovaVenda = () => {
+    setVendaParaEditar(null);
+    setIsNovaVendaOpen(true);
+  };
+
+  const handleOpenEditarVenda = (venda: Venda) => {
+    setVendaParaEditar(venda);
+    setIsNovaVendaOpen(true);
+  };
 
   // Mutação para cancelar venda
   const [vendaToCancel, setVendaToCancel] = useState<Venda | null>(null);
@@ -61,6 +73,9 @@ export const VendasPage: React.FC = () => {
     mutationFn: (id: number) => vendaService.atualizarStatus(id, 'cancelada'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vendas'] });
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
       setVendaToCancel(null);
       setCancelError(null);
     },
@@ -220,7 +235,7 @@ export const VendasPage: React.FC = () => {
             variant="primary"
             size="md"
             leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setIsNovaVendaOpen(true)}
+            onClick={handleOpenNovaVenda}
           >
             Iniciar Venda
           </Button>
@@ -390,6 +405,14 @@ export const VendasPage: React.FC = () => {
                           icon={<Eye className="w-4 h-4" />}
                           onClick={() => handleOpenDetalhes(venda)}
                         />
+                        {venda.status === 'prospecto' && (
+                          <TableActionButton
+                            variant="edit"
+                            title="Editar Orçamento / Venda em Aberto"
+                            icon={<Pencil className="w-4 h-4" />}
+                            onClick={() => handleOpenEditarVenda(venda)}
+                          />
+                        )}
                         {venda.status !== 'cancelada' && (
                           <TableActionButton
                             variant="warning"
@@ -425,11 +448,20 @@ export const VendasPage: React.FC = () => {
         )}
       </TableContainer>
 
-      {/* Modal Nova Venda PDV */}
+      {/* Modal Nova Venda / Editar Venda PDV */}
       <NovaVendaModal
         isOpen={isNovaVendaOpen}
-        onClose={() => setIsNovaVendaOpen(false)}
-        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['vendas'] })}
+        onClose={() => {
+          setIsNovaVendaOpen(false);
+          setVendaParaEditar(null);
+        }}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['vendas'] });
+          queryClient.invalidateQueries({ queryKey: ['produtos'] });
+          queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
+          queryClient.invalidateQueries({ queryKey: ['titulos'] });
+        }}
+        vendaParaEditar={vendaParaEditar}
       />
 
       {/* Modal Detalhes da Venda Completo */}
@@ -437,6 +469,7 @@ export const VendasPage: React.FC = () => {
         isOpen={isDetalhesOpen}
         onClose={() => setIsDetalhesOpen(false)}
         venda={selectedVendaDetalhes}
+        onEditarVenda={handleOpenEditarVenda}
       />
 
       {/* Modal de Confirmação de Cancelamento de Venda */}
