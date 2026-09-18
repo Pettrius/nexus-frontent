@@ -86,7 +86,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#030B15] text-white relative overflow-hidden font-sans">
+    <div className="dark min-h-screen w-full flex flex-col lg:flex-row bg-[#030B15] text-white relative overflow-hidden font-sans">
       
       {/* LEFT SIDE - CREATIVE ENTERPRISE HERO & ARTWORK */}
       <div className="lg:w-7/12 xl:w-2/3 relative flex flex-col justify-between p-8 sm:p-12 lg:p-16 overflow-hidden bg-gradient-to-br from-[#031326] via-[#06203D] to-[#020B18]">

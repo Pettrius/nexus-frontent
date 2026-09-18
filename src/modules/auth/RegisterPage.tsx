@@ -19,6 +19,10 @@ import {
   AlertCircle,
   ArrowRight,
   BrainCircuit,
+  Zap,
+  Layers,
+  CheckCircle2,
+  Cpu,
 } from 'lucide-react';
 
 const registerSchema = z.object({
@@ -45,7 +49,6 @@ export const RegisterPage: React.FC = () => {
     register,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -62,7 +65,7 @@ export const RegisterPage: React.FC = () => {
   // Sugere o identificador automaticamente ao digitar o nome da empresa
   const handleNomeEmpresaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const nome = e.target.value;
-    setValue('nome_empresa', nome);
+    setValue('nome_empresa', nome, { shouldValidate: true });
     const slug = nome
       .toLowerCase()
       .normalize('NFD')
@@ -70,7 +73,7 @@ export const RegisterPage: React.FC = () => {
       .replace(/[^a-z0-9]/g, '_')
       .replace(/_+/g, '_')
       .slice(0, 30);
-    setValue('identificador', slug);
+    setValue('identificador', slug, { shouldValidate: true });
   };
 
   const onSubmit = async (data: RegisterFormData) => {
@@ -113,122 +116,252 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#002B5B] flex flex-col justify-center items-center p-4 sm:p-6 relative overflow-hidden">
-      {/* Glow circles */}
-      <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-[#427D9D]/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-[#9BBEC8]/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="dark min-h-screen w-full flex flex-col lg:flex-row bg-[#030B15] text-white relative overflow-hidden font-sans">
+      
+      {/* LEFT SIDE - ENTERPRISE HERO & ARTWORK */}
+      <div className="lg:w-6/12 xl:w-7/12 relative flex flex-col justify-between p-8 sm:p-12 lg:p-16 overflow-hidden bg-gradient-to-br from-[#031326] via-[#06203D] to-[#020B18]">
+        
+        {/* Ambient glow lights */}
+        <div className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] bg-[#38BDF8]/15 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-[#0284C7]/20 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute top-[40%] left-[30%] w-[350px] h-[350px] bg-[#6366F1]/10 rounded-full blur-[120px] pointer-events-none" />
 
-      {/* Main Register Container */}
-      <div className="w-full max-w-xl bg-white rounded-3xl shadow-[0_28px_60px_rgba(0,43,91,0.3)] border border-white/20 p-8 sm:p-10 relative z-10">
-        {/* Brand */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#002B5B] to-[#427D9D] flex items-center justify-center shadow-md mb-2.5 text-white">
-            <BrainCircuit className="w-6 h-6" />
+        {/* Abstract Grid Backdrop Pattern */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b12_1px,transparent_1px),linear-gradient(to_bottom,#1e293b12_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none" />
+
+        {/* Top Header Logo */}
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#06203D]/90 backdrop-blur-md border border-sky-400/30 flex items-center justify-center shadow-lg shadow-sky-950/50 group hover:border-sky-400/60 transition-all">
+            <BrainCircuit className="w-6 h-6 text-sky-400" />
           </div>
-          <h1 className="text-2xl font-extrabold text-[#002B5B] tracking-tight">
-            Cadastre sua Empresa no IntelliData ERP
-          </h1>
-          <p className="text-xs text-[#5E6878] mt-1 font-medium max-w-sm">
-            Crie sua conta em 1 minuto e obtenha um ambiente completo com PDV, Estoque e IA.
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-extrabold text-white tracking-tight">IntelliData ERP</span>
+              <span className="text-[10px] font-semibold tracking-wide uppercase bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-sky-400" /> Multi-Tenant IA
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 font-medium">Gestão Comercial & Inteligência de Dados</p>
+          </div>
         </div>
 
-        {errorMessage && (
-          <div className="mb-5 p-3.5 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl flex items-start gap-2.5 text-xs text-[#C63B3B] font-medium">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {/* Dados da Empresa */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Input
-              label="Nome da Empresa *"
-              placeholder="Ex: Tech Store Informática"
-              leftIcon={<Building2 className="w-4 h-4" />}
-              error={errors.nome_empresa?.message}
-              {...register('nome_empresa', { onChange: handleNomeEmpresaChange })}
-            />
-
-            <Input
-              label="Código / Tenant ID *"
-              placeholder="Ex: techstore"
-              leftIcon={<Hash className="w-4 h-4" />}
-              error={errors.identificador?.message}
-              helperText="Código usado para entrar na sua loja"
-              {...register('identificador')}
-            />
+        {/* Center Artwork & Visual Highlights */}
+        <div className="relative z-10 my-10 lg:my-0 space-y-8 max-w-2xl">
+          
+          <div className="space-y-4">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-[1.15] text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-200">
+              Acelerando a Gestão <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-300">
+                da sua Empresa com IA.
+              </span>
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed max-w-xl">
+              Crie seu tenant corporativo em 1 minuto. Obtenha um ambiente completo e segregado com controle de estoque, PDV ágil, financeiro integrado e assistente inteligente.
+            </p>
           </div>
 
-          {/* Dados do Administrador */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Input
-              label="Nome do Responsável *"
-              placeholder="Ex: Carlos Silva"
-              leftIcon={<User className="w-4 h-4" />}
-              error={errors.admin_nome?.message}
-              {...register('admin_nome')}
-            />
+          {/* Cards Showcase */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            
+            {/* Card 1 */}
+            <div className="p-5 rounded-2xl bg-slate-900/60 border border-sky-500/20 backdrop-blur-md hover:border-sky-400/40 transition-all duration-300 group shadow-xl">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/20 flex items-center justify-center text-sky-400 group-hover:scale-110 transition-transform">
+                  <Zap className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-semibold text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded-md flex items-center gap-1">
+                  Ativação Automática
+                </span>
+              </div>
+              <h3 className="text-sm font-bold text-white mb-1">Provisionamento Imediato</h3>
+              <p className="text-xs text-slate-400">Banco de dados dedicado e esquemas configurados instantaneamente para a sua operação.</p>
+            </div>
 
-            <Input
-              label="Telefone / WhatsApp"
-              placeholder="(11) 99999-9999"
-              leftIcon={<Phone className="w-4 h-4" />}
-              error={errors.telefone?.message}
-              {...register('telefone')}
-            />
+            {/* Card 2 */}
+            <div className="p-5 rounded-2xl bg-slate-900/60 border border-indigo-500/20 backdrop-blur-md hover:border-indigo-400/40 transition-all duration-300 group shadow-xl">
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-400/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-semibold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md">
+                  Isolamento Total
+                </span>
+              </div>
+              <h3 className="text-sm font-bold text-white mb-1">Privacidade Multi-Tenant</h3>
+              <p className="text-xs text-slate-400">Seus dados comerciais segregados por tenant, garantindo privacidade e compliance.</p>
+            </div>
+
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <Input
-              label="E-mail de Acesso *"
-              type="email"
-              placeholder="admin@suaempresa.com"
-              leftIcon={<Mail className="w-4 h-4" />}
-              error={errors.admin_email?.message}
-              {...register('admin_email')}
-            />
-
-            <Input
-              label="Senha de Acesso *"
-              type="password"
-              placeholder="••••••••"
-              leftIcon={<Lock className="w-4 h-4" />}
-              error={errors.admin_senha?.message}
-              {...register('admin_senha')}
-            />
+          {/* Micro badges list */}
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300 pt-1 font-medium">
+            <div className="flex items-center gap-1.5 bg-slate-800/40 px-3 py-1.5 rounded-lg border border-slate-700/50">
+              <CheckCircle2 className="w-4 h-4 text-sky-400" />
+              <span>Sem Taxa de Implantação</span>
+            </div>
+            <div className="flex items-center gap-1.5 bg-slate-800/40 px-3 py-1.5 rounded-lg border border-slate-700/50">
+              <CheckCircle2 className="w-4 h-4 text-sky-400" />
+              <span>PDV & Estoque em Tempo Real</span>
+            </div>
+            <div className="flex items-center gap-1.5 bg-slate-800/40 px-3 py-1.5 rounded-lg border border-slate-700/50">
+              <Cpu className="w-4 h-4 text-indigo-400" />
+              <span>Assistente IntelliData AI</span>
+            </div>
           </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full mt-3 shadow-md"
-            isLoading={isLoading}
-            rightIcon={<Sparkles className="w-4 h-4" />}
-          >
-            Criar Minha Empresa & Acessar
-          </Button>
-        </form>
-
-        {/* Link para Login */}
-        <div className="mt-6 pt-4 border-t border-[#002B5B]/8 text-center text-xs text-[#5E6878]">
-          <span>Já possui uma empresa cadastrada? </span>
-          <Link
-            to="/login"
-            className="font-bold text-[#002B5B] hover:text-[#427D9D] transition-colors inline-flex items-center gap-1 ml-1"
-          >
-            Acessar sua conta <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
         </div>
 
-        {/* Footer info */}
-        <div className="mt-4 flex items-center justify-center gap-1 text-[11px] text-[#5E6878]">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#2F9E6D]" />
-          <span>Isolamento Total de Dados Multi-Tenant</span>
+        {/* Footer info in Hero panel */}
+        <div className="relative z-10 pt-6 text-xs text-slate-400 flex items-center justify-between border-t border-slate-800/60">
+          <span>&copy; {new Date().getFullYear()} IntelliData ERP Inc. Todos os direitos reservados.</span>
+          <span className="flex items-center gap-1.5 text-slate-400">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Criptografia de Ponta a Ponta
+          </span>
         </div>
+
       </div>
+
+      {/* RIGHT SIDE - FORM CONTAINER */}
+      <div className="lg:w-6/12 xl:w-5/12 flex flex-col justify-center p-6 sm:p-10 lg:p-12 bg-[#051528] lg:border-l border-slate-800/80 relative z-20 shadow-2xl overflow-y-auto max-h-screen">
+        
+        <div className="w-full max-w-lg mx-auto space-y-6 my-auto">
+          
+          {/* Header text */}
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-400/20 px-2.5 py-1 rounded-full mb-1">
+              <Sparkles className="w-3.5 h-3.5" /> Cadastro Corporativo
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Cadastre sua Empresa</h2>
+            <p className="text-xs sm:text-sm text-slate-400">
+              Preencha os dados abaixo para provisionar seu ambiente exclusivo.
+            </p>
+          </div>
+
+          {errorMessage && (
+            <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-start gap-2.5 text-xs text-rose-300 font-medium">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {/* Register Form */}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" autoComplete="off">
+            
+            {/* Bloco 1: Dados da Empresa */}
+            <div className="space-y-3 pt-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400/90 flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5" /> Dados da Empresa
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Input
+                  label="Nome da Empresa *"
+                  placeholder="Ex: Tech Store Informática"
+                  leftIcon={<Building2 className="w-4 h-4" />}
+                  error={errors.nome_empresa?.message}
+                  autoComplete="off"
+                  {...register('nome_empresa', { onChange: handleNomeEmpresaChange })}
+                />
+
+                <Input
+                  label="Código / Tenant ID *"
+                  placeholder="Ex: techstore"
+                  leftIcon={<Hash className="w-4 h-4" />}
+                  error={errors.identificador?.message}
+                  helperText="Código usado para login da equipe"
+                  autoComplete="off"
+                  {...register('identificador')}
+                />
+              </div>
+            </div>
+
+            {/* Bloco 2: Administrador da Conta */}
+            <div className="space-y-3 pt-2 border-t border-slate-800/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400/90 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" /> Administrador da Conta
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Input
+                  label="Nome do Responsável *"
+                  placeholder="Ex: Carlos Silva"
+                  leftIcon={<User className="w-4 h-4" />}
+                  error={errors.admin_nome?.message}
+                  autoComplete="off"
+                  {...register('admin_nome')}
+                />
+
+                <Input
+                  label="Telefone / WhatsApp"
+                  placeholder="(11) 99999-9999"
+                  leftIcon={<Phone className="w-4 h-4" />}
+                  error={errors.telefone?.message}
+                  autoComplete="off"
+                  {...register('telefone')}
+                />
+              </div>
+            </div>
+
+            {/* Bloco 3: Credenciais de Acesso */}
+            <div className="space-y-3 pt-2 border-t border-slate-800/80">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400/90 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" /> Acesso ao Sistema
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Input
+                  label="E-mail de Acesso *"
+                  type="email"
+                  placeholder="admin@suaempresa.com"
+                  leftIcon={<Mail className="w-4 h-4" />}
+                  error={errors.admin_email?.message}
+                  autoComplete="off"
+                  {...register('admin_email')}
+                />
+
+                <Input
+                  label="Senha de Acesso *"
+                  type="password"
+                  placeholder="••••••••"
+                  leftIcon={<Lock className="w-4 h-4" />}
+                  error={errors.admin_senha?.message}
+                  autoComplete="new-password"
+                  {...register('admin_senha')}
+                />
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full mt-4 bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white border-0 shadow-lg shadow-sky-600/25 transition-all font-semibold"
+              isLoading={isLoading}
+              rightIcon={<Sparkles className="w-4 h-4" />}
+            >
+              Criar Minha Empresa & Acessar
+            </Button>
+
+            {/* Link para Login */}
+            <div className="pt-2 text-center text-xs text-slate-400">
+              <span>Já possui uma empresa cadastrada? </span>
+              <Link
+                to="/login"
+                className="font-bold text-sky-400 hover:text-sky-300 transition-colors inline-flex items-center gap-1"
+              >
+                Acessar sua conta <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </form>
+
+          {/* Footer info */}
+          <div className="pt-4 border-t border-slate-800/80 flex items-center justify-center text-[11px] text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Isolamento Total de Dados Multi-Tenant
+            </span>
+          </div>
+
+        </div>
+
+      </div>
+
     </div>
   );
 };

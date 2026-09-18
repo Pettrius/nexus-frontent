@@ -122,6 +122,16 @@ input[type="number"] {
   appearance: textfield;
 }
 
+/* Dark theme input autofill override to prevent ugly browser defaults */
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover, 
+.dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active {
+  -webkit-text-fill-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0px 1000px #001C3E inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 /* Regras de impressão para recibos e relatórios */
 @media print {
   body * {
