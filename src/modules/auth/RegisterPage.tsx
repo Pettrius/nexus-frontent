@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   AlertCircle,
   ArrowRight,
+  ArrowLeft,
   BrainCircuit,
   Zap,
   Layers,
@@ -228,6 +229,13 @@ export const RegisterPage: React.FC = () => {
           
           {/* Header text */}
           <div className="space-y-1.5">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold mb-2 transition-colors group"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+              <span>Voltar para o início</span>
+            </Link>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-400/20 px-2.5 py-1 rounded-full mb-1">
               <Sparkles className="w-3.5 h-3.5" /> Cadastro Corporativo
             </div>

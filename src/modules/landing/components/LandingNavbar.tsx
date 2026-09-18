@@ -113,23 +113,33 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
               )}
             </button>
 
-            {/* BOTÃO ENTRE EM CONTATO */}
+            {/* BOTÃO CONTATO */}
             <button
               type="button"
               onClick={onOpenContact}
-              className="hidden sm:inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#00C2FF] hover:bg-[#00ADEF] active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-[#00C2FF]/30 transition-all cursor-pointer"
+              className="hidden xl:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-[#002B5B] dark:text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
             >
-              <PhoneCall className="w-4 h-4" />
-              <span>Entre em contato</span>
+              <PhoneCall className="w-3.5 h-3.5 text-[#00C2FF]" />
+              <span>Contato</span>
+            </button>
+
+            {/* BOTÃO CADASTRAR EMPRESA */}
+            <button
+              type="button"
+              onClick={() => navigate('/register')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00C2FF] hover:bg-[#00ADEF] active:scale-95 text-[#001528] font-black text-xs uppercase tracking-wider shadow-md shadow-[#00C2FF]/30 transition-all cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Criar Empresa</span>
             </button>
 
             {/* BOTÃO SOU CLIENTE */}
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full border-2 border-[#002B5B] dark:border-white/40 text-[#002B5B] dark:text-white hover:bg-[#002B5B] hover:text-white dark:hover:bg-white dark:hover:text-[#001528] active:scale-95 font-bold text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border-2 border-[#002B5B] dark:border-white/40 text-[#002B5B] dark:text-white hover:bg-[#002B5B] hover:text-white dark:hover:bg-white dark:hover:text-[#001528] active:scale-95 font-bold text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer"
             >
-              <LogIn className="w-4 h-4" />
+              <LogIn className="w-3.5 h-3.5" />
               <span>Sou cliente</span>
             </button>
 
@@ -199,12 +209,12 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
-                onOpenContact();
+                navigate('/register');
               }}
-              className="w-full py-3.5 rounded-full bg-[#00C2FF] text-white font-bold text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 rounded-full bg-[#00C2FF] text-[#001528] font-black text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
             >
-              <PhoneCall className="w-4 h-4" />
-              <span>Entre em contato</span>
+              <Sparkles className="w-4 h-4" />
+              <span>Criar Empresa</span>
             </button>
 
             <button
@@ -217,6 +227,18 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
             >
               <LogIn className="w-4 h-4" />
               <span>Sou cliente</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenContact();
+              }}
+              className="w-full py-3 rounded-full bg-slate-100 dark:bg-white/10 text-[#002B5B] dark:text-white font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <PhoneCall className="w-4 h-4 text-[#00C2FF]" />
+              <span>Entre em contato</span>
             </button>
           </div>
         </div>
