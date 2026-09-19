@@ -35,7 +35,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
           <Building className="w-4 h-4 text-[#002B5B] dark:text-[#9BBEC8] shrink-0" />
           <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] hidden xs:inline">Tenant:</span>
           <span className="text-xs font-bold text-[#002B5B] dark:text-white uppercase tracking-wider bg-[#002B5B]/10 dark:bg-white/15 px-2 py-0.5 rounded-md">
-            {tenantId || 'demo'}
+            {tenantId || '—'}
           </span>
         </div>
       </div>
@@ -64,9 +64,11 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
           </div>
           <div className="hidden sm:flex flex-col text-left">
             <span className="text-sm font-bold text-[#002B5B] dark:text-white leading-none">
-              {user?.nome || 'Operador IntelliData'}
+              {user?.nome || user?.email}
             </span>
-            <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">{user?.email || 'admin@demo.com'}</span>
+            {user?.role && (
+              <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-0.5">{user.role}</span>
+            )}
           </div>
         </div>
 

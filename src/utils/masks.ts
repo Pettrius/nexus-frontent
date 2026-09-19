@@ -29,6 +29,18 @@ export const maskCpfCnpj = (value?: string | null): string => {
 };
 
 /**
+ * Aplica máscara de CNPJ (00.000.000/0000-00) desde o primeiro dígito.
+ */
+export const maskCnpj = (value?: string | null): string => {
+  return unmask(value)
+    .slice(0, 14)
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
+};
+
+/**
  * Aplica máscara de Telefone fixo (00) 0000-0000 ou Celular (00) 00000-0000.
  */
 export const maskPhone = (value?: string | null): string => {

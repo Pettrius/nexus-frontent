@@ -90,11 +90,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
     ...initial,
 
     setAuth: ({ accessToken, refreshToken, tenantId, user }) => {
-      const authUser: AuthUser = user || {
-        email: 'usuario@tenant.com',
-        identificador: tenantId,
-        nome: 'Operador IntelliData',
-      };
+      // Valor provisório até o /auth/me responder (setPerfil preenche o nome real).
+      const authUser: AuthUser = user || { email: '', identificador: tenantId };
 
       const newState = {
         accessToken,
