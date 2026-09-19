@@ -12,7 +12,6 @@ import {
   Building2, 
   Mail, 
   Lock, 
-  ShieldCheck, 
   Sparkles, 
   AlertCircle,
   TrendingUp,
@@ -106,12 +105,7 @@ export const LoginPage: React.FC = () => {
             <BrainCircuit className="w-6 h-6 text-sky-400" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-extrabold text-white tracking-tight">IntelliData ERP</span>
-              <span className="text-[10px] font-semibold tracking-wide uppercase bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-sky-400" /> Multi-Tenant IA
-              </span>
-            </div>
+            <span className="text-xl font-extrabold text-white tracking-tight">IntelliData ERP</span>
             <p className="text-xs text-slate-400 font-medium">Gestão Comercial & Inteligência de Dados</p>
           </div>
         </div>
@@ -185,9 +179,6 @@ export const LoginPage: React.FC = () => {
         {/* Footer info in Hero panel */}
         <div className="relative z-10 pt-6 text-xs text-slate-400 flex items-center justify-between border-t border-slate-800/60">
           <span>&copy; {new Date().getFullYear()} IntelliData ERP Inc. Todos os direitos reservados.</span>
-          <span className="flex items-center gap-1.5 text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Criptografia de Ponta a Ponta
-          </span>
         </div>
 
       </div>
@@ -269,13 +260,6 @@ export const LoginPage: React.FC = () => {
               </Link>
             </div>
           </form>
-
-          {/* Footer info */}
-          <div className="pt-6 border-t border-slate-800/80 flex items-center justify-center text-[11px] text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Autenticação JWT
-            </span>
-          </div>
 
         </div>
 

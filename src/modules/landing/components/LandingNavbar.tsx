@@ -7,8 +7,8 @@ import {
   Moon, 
   Menu, 
   X, 
-  LogIn, 
-  PhoneCall
+  LogIn,
+  MessageSquare
 } from 'lucide-react';
 import { useThemeStore } from '../../../store/useThemeStore';
 
@@ -37,16 +37,16 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
         CABEÇALHO FIXO PERMANENTE (NÃO SOME AO ROLAR E NÃO MUDA DE COR):
         - Fixo no topo (fixed top-0 left-0 right-0 w-full z-50)
         - Altura ampla e elegante (h-20 sm:h-22)
-        - No modo claro: SEMPRE fundo branco, textos em azul marinho (#002B5B), borda sutil, sem alternância.
-        - No modo escuro: SEMPRE fundo escuro (#001528 / #001C3E), textos em branco, borda sutil, sem alternância.
+        - No modo claro: SEMPRE fundo branco, textos em azul marinho (#002B5B), borda sutil.
+        - No modo escuro: SEMPRE fundo escuro (#001528 / #001C3E), textos em branco, borda sutil.
       */}
       <header className="fixed top-0 left-0 right-0 w-full z-50 bg-white/95 dark:bg-[#001528]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-white/10 shadow-sm transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 sm:h-22 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 sm:h-22 flex items-center justify-between gap-4">
           
           {/* LOGO INTELLIDATA (Espaçoso e nobre) */}
           <div 
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-3.5 cursor-pointer group select-none py-1"
+            className="flex items-center gap-3.5 cursor-pointer group select-none py-1 shrink-0"
           >
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#002B5B] via-[#427D9D] to-[#38BDF8] flex items-center justify-center text-white shadow-md shadow-sky-500/20 group-hover:scale-105 transition-transform shrink-0">
               <BrainCircuit className="w-6 h-6 text-sky-200" />
@@ -66,8 +66,8 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
             </div>
           </div>
 
-          {/* DESKTOP NAVIGATION LINKS */}
-          <nav className="hidden lg:flex items-center gap-8">
+          {/* DESKTOP NAVIGATION LINKS (Espaçados com equilíbrio) */}
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
             <button
               onClick={() => scrollToSection('hero')}
               className="text-sm font-bold text-[#2E3644] dark:text-slate-100 hover:text-[#00C2FF] dark:hover:text-[#38BDF8] transition-colors cursor-pointer py-2"
@@ -95,44 +95,8 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
             </button>
           </nav>
 
-          {/* RIGHT ACTION BUTTONS */}
-          <div className="flex items-center gap-3 sm:gap-4">
-            
-            {/* Theme Toggle Button (Sol/Lua) */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === 'light' ? 'Mudar para Modo Escuro' : 'Mudar para Modo Claro'}
-              aria-label="Alternar tema"
-              className="p-2.5 rounded-full text-[#002B5B] dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95 transition-all border border-slate-200 dark:border-white/15 cursor-pointer shadow-xs"
-            >
-              {theme === 'light' ? (
-                <Moon className="w-4 h-4" />
-              ) : (
-                <Sun className="w-4 h-4" />
-              )}
-            </button>
-
-            {/* BOTÃO CONTATO */}
-            <button
-              type="button"
-              onClick={onOpenContact}
-              className="hidden xl:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 active:scale-95 text-[#002B5B] dark:text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
-            >
-              <PhoneCall className="w-3.5 h-3.5 text-[#00C2FF]" />
-              <span>Contato</span>
-            </button>
-
-            {/* BOTÃO CADASTRAR EMPRESA */}
-            <button
-              type="button"
-              onClick={() => navigate('/register')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00C2FF] hover:bg-[#00ADEF] active:scale-95 text-[#001528] font-black text-xs uppercase tracking-wider shadow-md shadow-[#00C2FF]/30 transition-all cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Criar Empresa</span>
-            </button>
-
+          {/* RIGHT ACTION BUTTONS: SOU CLIENTE -> TEMA CLARO/ESCURO */}
+          <div className="flex items-center gap-3 shrink-0">
             {/* BOTÃO SOU CLIENTE */}
             <button
               type="button"
@@ -141,6 +105,21 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Sou cliente</span>
+            </button>
+
+            {/* BOTÃO DE TEMA CLARO/ESCURO À DIREITA DO BOTÃO SOU CLIENTE */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === 'light' ? 'Mudar para Modo Escuro' : 'Mudar para Modo Claro'}
+              aria-label="Alternar tema"
+              className="p-2.5 rounded-full text-[#002B5B] dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95 transition-all border border-slate-200 dark:border-white/15 cursor-pointer shadow-xs shrink-0"
+            >
+              {theme === 'light' ? (
+                <Moon className="w-4 h-4" />
+              ) : (
+                <Sun className="w-4 h-4" />
+              )}
             </button>
 
             {/* MOBILE BURGER MENU BUTTON */}
@@ -209,12 +188,12 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
-                navigate('/register');
+                onOpenContact();
               }}
               className="w-full py-3.5 rounded-full bg-[#00C2FF] text-[#001528] font-black text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>Criar Empresa</span>
+              <MessageSquare className="w-4 h-4" />
+              <span>Falar com Especialista</span>
             </button>
 
             <button
@@ -227,18 +206,6 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ onOpenContact }) =
             >
               <LogIn className="w-4 h-4" />
               <span>Sou cliente</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenContact();
-              }}
-              className="w-full py-3 rounded-full bg-slate-100 dark:bg-white/10 text-[#002B5B] dark:text-white font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <PhoneCall className="w-4 h-4 text-[#00C2FF]" />
-              <span>Entre em contato</span>
             </button>
           </div>
         </div>

@@ -123,13 +123,6 @@ export const DifferentialsSection: React.FC<DifferentialsSectionProps> = ({ onOp
                 <span>Falar com um Especialista</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-
-              <a
-                href="tel:08007098100"
-                className="px-6 py-4 rounded-full bg-white/10 hover:bg-white/15 text-white font-bold text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 border border-white/20"
-              >
-                <span>0800 70 98 100</span>
-              </a>
             </div>
           </div>
         </div>

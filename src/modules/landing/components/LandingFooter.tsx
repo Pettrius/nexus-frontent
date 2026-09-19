@@ -4,7 +4,6 @@ import {
   Linkedin, 
   Instagram, 
   Youtube, 
-  Phone, 
   Mail, 
   ShieldCheck, 
   Sparkles 
@@ -96,17 +95,11 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onOpenContact }) =
             </ul>
           </div>
 
-          {/* COLUNA 4: ATENDIMENTO, REDES & DADOS FISCAIS (Image 3 Right) */}
+          {/* COLUNA 4: REDES SOCIAIS & DADOS FISCAIS */}
           <div className="lg:col-span-2 space-y-4">
-            <div>
-              <span className="text-xs text-slate-400 block mb-1">Central de Vendas:</span>
-              <a 
-                href="tel:08007098100" 
-                className="text-lg font-black text-white hover:text-[#00C2FF] transition-colors"
-              >
-                0800 70 98 100
-              </a>
-            </div>
+            <h4 className="text-xs font-bold text-white uppercase tracking-widest">
+              Redes Sociais
+            </h4>
 
             {/* Social Icons (LinkedIn, Instagram, YouTube, X) */}
             <div className="flex items-center gap-2 pt-1">
@@ -155,7 +148,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onOpenContact }) =
             {/* Corporate Info */}
             <div className="pt-2 text-[11px] text-slate-400 space-y-0.5">
               <p className="font-bold text-slate-300">IntelliData Tecnologia S.A.</p>
-              <p className="font-mono text-slate-400">CNPJ: 53.113.791/0001-22</p>
+              <p className="font-mono text-slate-400">CNPJ: 00.000.000/0000-00</p>
             </div>
           </div>
 

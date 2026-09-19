@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { 
   Sparkles, 
   ArrowRight, 
@@ -24,7 +23,6 @@ interface HeroSectionProps {
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenContact }) => {
-  const navigate = useNavigate();
   const { theme } = useThemeStore();
 
   const scrollToNextSection = () => {
@@ -128,27 +126,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenContact }) => {
               </div>
             </div>
 
-            {/* CTA Buttons */}
+            {/* CTA Button */}
             <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
               <button
                 type="button"
-                onClick={() => navigate('/register')}
+                onClick={onOpenContact}
                 className="px-8 py-4 rounded-full bg-[#00C2FF] hover:bg-[#00ADEF] active:scale-98 text-[#001528] font-black text-sm uppercase tracking-wider shadow-xl shadow-[#00C2FF]/30 transition-all flex items-center justify-center gap-3 cursor-pointer group"
               >
-                <span>CADASTRAR EMPRESA</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenContact}
-                className={`px-7 py-4 rounded-full border-2 font-bold text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2.5 cursor-pointer ${
-                  isDarkHero 
-                    ? 'border-sky-400/40 text-white hover:bg-white/10' 
-                    : 'border-[#002B5B]/30 text-[#002B5B] hover:bg-[#002B5B]/5'
-                }`}
-              >
                 <span>Falar com Consultor</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
             </div>
 
