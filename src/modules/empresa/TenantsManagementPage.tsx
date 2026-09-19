@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Pagination } from '../../components/ui/Pagination';
 import {
   TableContainer,
@@ -37,6 +38,7 @@ export const TenantsManagementPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [tenantToToggle, setTenantToToggle] = useState<{ id: number; nome: string; ativo: boolean } | null>(null);
 
   // Form states para criação manual de tenant
   const [formIdentificador, setFormIdentificador] = useState('');
@@ -292,12 +294,8 @@ export const TenantsManagementPage: React.FC = () => {
                         variant="danger"
                         className="text-xs"
                         leftIcon={<Ban className="w-3.5 h-3.5" />}
-                        isLoading={toggleStatusMutation.isPending}
-                        onClick={() => {
-                          if (confirm(`Deseja suspender o acesso da empresa "${tenant.nome}"?`)) {
-                            toggleStatusMutation.mutate({ id: tenant.id, ativo: false });
-                          }
-                        }}
+                        isLoading={toggleStatusMutation.isPending && tenantToToggle?.id === tenant.id}
+                        onClick={() => setTenantToToggle({ id: tenant.id, nome: tenant.nome, ativo: false })}
                       >
                         Suspender
                       </Button>
@@ -307,8 +305,8 @@ export const TenantsManagementPage: React.FC = () => {
                         variant="primary"
                         className="text-xs"
                         leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                        isLoading={toggleStatusMutation.isPending}
-                        onClick={() => toggleStatusMutation.mutate({ id: tenant.id, ativo: true })}
+                        isLoading={toggleStatusMutation.isPending && tenantToToggle?.id === tenant.id}
+                        onClick={() => setTenantToToggle({ id: tenant.id, nome: tenant.nome, ativo: true })}
                       >
                         Ativar Acesso
                       </Button>
@@ -417,6 +415,31 @@ export const TenantsManagementPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Modal de Confirmação de Alteração de Status (Ativação / Suspensão) */}
+      <ConfirmModal
+        isOpen={!!tenantToToggle}
+        onClose={() => setTenantToToggle(null)}
+        onConfirm={async () => {
+          if (!tenantToToggle) return;
+          await toggleStatusMutation.mutateAsync({
+            id: tenantToToggle.id,
+            ativo: tenantToToggle.ativo,
+          });
+          setTenantToToggle(null);
+        }}
+        variant={tenantToToggle?.ativo ? 'success' : 'danger'}
+        title={tenantToToggle?.ativo ? 'Reativar Acesso da Empresa' : 'Suspender Acesso da Empresa'}
+        description={
+          tenantToToggle?.ativo
+            ? 'Ao reativar, todos os colaboradores desta empresa poderão realizar login imediatamente.'
+            : 'Ao suspender, os usuários desta empresa não conseguirão mais realizar login no sistema até que o acesso seja restabelecido.'
+        }
+        itemName={tenantToToggle?.nome}
+        confirmText={tenantToToggle?.ativo ? 'Sim, Reativar Acesso' : 'Sim, Suspender Empresa'}
+        confirmIcon={tenantToToggle?.ativo ? <CheckCircle2 className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+        isLoading={toggleStatusMutation.isPending}
+      />
     </div>
   );
 };
