@@ -13,6 +13,8 @@ import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Pagination } from '../../components/ui/Pagination';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { toast } from '../../store/useToastStore';
+import { parseApiError } from '../../utils/apiError';
 import {
   TableContainer,
   Table,
@@ -76,17 +78,16 @@ export const VendasPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
       queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Venda cancelada com sucesso!');
       setVendaToCancel(null);
       setCancelError(null);
     },
     onError: (err: unknown) => {
-      const maybeErr = err as { response?: { data?: { detail?: string } }; message?: string };
-      const detail = maybeErr?.response?.data?.detail || maybeErr?.message;
-      setCancelError(
-        typeof detail === 'string'
-          ? detail
-          : 'Não foi possível cancelar esta venda. Tente novamente mais tarde.'
+      const parsed = parseApiError(
+        err,
+        'Não foi possível cancelar esta venda. Tente novamente mais tarde.'
       );
+      setCancelError(parsed.message);
     },
   });
 

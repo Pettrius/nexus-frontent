@@ -12,6 +12,9 @@ import { financeiroService } from '../../services/financeiroService';
 import { vendaService } from '../../services/vendaService';
 import { Venda, VendaPayload, ItemVendaPayload, PagamentoVendaPayload } from '../../types/venda';
 import { formatMoney, toNumber } from '../../utils/formatters';
+import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
+import { toast } from '../../store/useToastStore';
+import { parseApiError } from '../../utils/apiError';
 import { ShoppingCart, Plus, Trash2, DollarSign, UserCheck, AlertCircle } from 'lucide-react';
 
 interface NovaVendaModalProps {
@@ -306,12 +309,13 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
       queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Venda registrada com sucesso!');
       onSuccess();
       onClose();
     },
-    onError: (err: any) => {
-      const detail = err?.response?.data?.detail;
-      setErrorMsg(typeof detail === 'string' ? detail : 'Erro ao processar venda.');
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao processar venda.');
+      setErrorMsg(parsed.message);
     },
   });
 
@@ -323,12 +327,13 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
       queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Venda atualizada com sucesso!');
       onSuccess();
       onClose();
     },
-    onError: (err: any) => {
-      const detail = err?.response?.data?.detail;
-      setErrorMsg(typeof detail === 'string' ? detail : 'Erro ao atualizar venda.');
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao atualizar venda.');
+      setErrorMsg(parsed.message);
     },
   });
 
@@ -368,10 +373,15 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       pagamentos,
     };
 
-    if (vendaParaEditar) {
-      await updateVendaMutation.mutateAsync({ id: vendaParaEditar.id, payload });
-    } else {
-      await createVendaMutation.mutateAsync(payload);
+    try {
+      if (vendaParaEditar) {
+        await updateVendaMutation.mutateAsync({ id: vendaParaEditar.id, payload });
+      } else {
+        await createVendaMutation.mutateAsync(payload);
+      }
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, 'Erro ao salvar venda em aberto.');
+      setErrorMsg(parsed.message);
     }
   };
 
@@ -401,10 +411,15 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       pagamentos,
     };
 
-    if (vendaParaEditar) {
-      await updateVendaMutation.mutateAsync({ id: vendaParaEditar.id, payload });
-    } else {
-      await createVendaMutation.mutateAsync(payload);
+    try {
+      if (vendaParaEditar) {
+        await updateVendaMutation.mutateAsync({ id: vendaParaEditar.id, payload });
+      } else {
+        await createVendaMutation.mutateAsync(payload);
+      }
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, 'Erro ao concluir venda.');
+      setErrorMsg(parsed.message);
     }
   };
 
@@ -421,12 +436,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       maxWidth="4xl"
     >
       <div className="space-y-6">
-        {errorMsg && (
-          <div className="p-3 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B] font-medium flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
         {/* Cliente */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -690,6 +700,13 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
                 <span className="num-tabular">R$ {formatMoney(totalPago)}</span>
               </div>
             </div>
+
+            {/* Alerta de erro contextual acima dos botões de ação */}
+            <FormErrorAlert
+              error={errorMsg}
+              onDismiss={() => setErrorMsg(null)}
+              className="mt-2 bg-rose-500/20 border-rose-400/40 text-white dark:text-white"
+            />
 
             <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3">
               <Button type="button" variant="ghost" className="text-white hover:bg-white/10" onClick={onClose}>

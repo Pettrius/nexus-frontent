@@ -12,6 +12,7 @@ import { AIErrorCard } from '../../components/ui/AIErrorCard';
 import { AIModelSelector } from '../../components/ui/AIModelSelector';
 import { AIAgentLiveStatus, AIAgentToolHistory } from '../../components/ui/AIAgentActivity';
 import { parseAIError, AIErrorInfo } from '../../utils/aiErrorParser';
+import { toast } from '../../store/useToastStore';
 import {
   Bot,
   Sparkles,
@@ -169,6 +170,7 @@ export const AIAssistantPage: React.FC = () => {
       if (selectedConversaId) {
         queryClient.invalidateQueries({ queryKey: ['ai-conversa', selectedConversaId] });
       }
+      toast.success('Conversa renomeada com sucesso!');
       setConversaToRename(null);
       setRenameTitleInput('');
     },
@@ -181,6 +183,7 @@ export const AIAssistantPage: React.FC = () => {
         handleStartNewChat();
       }
       queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
+      toast.success('Conversa excluída com sucesso!');
       setConversaToDelete(null);
     },
   });
@@ -209,6 +212,7 @@ export const AIAssistantPage: React.FC = () => {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['ai-configuracao'] });
       queryClient.invalidateQueries({ queryKey: ['ai-provedores'] });
+      toast.success('Configurações de IA salvas com sucesso!');
       setConfigSuccessMsg('Configurações de IA salvas com sucesso!');
       setGeminiApiKeyInput('');
       setTesteResultado(null);

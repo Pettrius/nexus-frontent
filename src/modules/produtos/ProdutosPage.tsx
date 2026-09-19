@@ -12,6 +12,9 @@ import { Card } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Pagination } from '../../components/ui/Pagination';
+import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
+import { toast } from '../../store/useToastStore';
+import { parseApiError } from '../../utils/apiError';
 import {
   TableContainer,
   Table,
@@ -67,13 +70,19 @@ export const ProdutosPage: React.FC = () => {
   // Mutations
   const createMutation = useMutation({
     mutationFn: (payload: ProdutoPayload) => produtoService.criar(payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['produtos'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      toast.success('Produto cadastrado com sucesso!');
+    },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: ProdutoPayload }) =>
       produtoService.atualizar(id, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['produtos'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      toast.success('Produto atualizado com sucesso!');
+    },
   });
 
   const [produtoToDelete, setProdutoToDelete] = useState<Produto | null>(null);
@@ -83,27 +92,34 @@ export const ProdutosPage: React.FC = () => {
     mutationFn: (id: number) => produtoService.deletar(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
+      toast.success('Produto excluído com sucesso!');
       setProdutoToDelete(null);
       setDeleteError(null);
     },
     onError: (err: unknown) => {
-      const maybeErr = err as { response?: { data?: { detail?: string } }; message?: string };
-      const detail = maybeErr?.response?.data?.detail || maybeErr?.message;
-      setDeleteError(
-        typeof detail === 'string'
-          ? detail
-          : 'Não foi possível excluir o produto. Verifique se ele possui movimentações ou vendas vinculadas.'
+      const parsed = parseApiError(
+        err,
+        'Não foi possível excluir o produto. Verifique se ele possui movimentações ou vendas vinculadas.'
       );
+      setDeleteError(parsed.message);
     },
   });
+
+  const [movError, setMovError] = useState<string | null>(null);
 
   const movMutation = useMutation({
     mutationFn: produtoService.registrarMovimentacao,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
       queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
+      toast.success('Movimentação de estoque registrada com sucesso!');
       setIsMovModalOpen(false);
       setMovMotivo('');
+      setMovError(null);
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao registrar movimentação de estoque.');
+      setMovError(parsed.message);
     },
   });
 
@@ -158,6 +174,7 @@ export const ProdutosPage: React.FC = () => {
     setMovProduto(produto);
     setMovQtd(1);
     setMovTipo('entrada');
+    setMovError(null);
     setIsMovModalOpen(true);
   };
 
@@ -169,13 +186,19 @@ export const ProdutosPage: React.FC = () => {
   const handleSaveMovimentacao = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!movProduto) return;
-    await movMutation.mutateAsync({
-      produto_id: movProduto.id,
-      tipo_movimentacao: movTipo,
-      quantidade: Number(movQtd) || 1,
-      preco_unitario: movTipo === 'entrada' ? toNumber(movProduto.preco_custo) : toNumber(movProduto.preco_venda),
-      motivo: movMotivo || (movTipo === 'entrada' ? 'Ajuste manual de estoque' : 'Saída manual'),
-    });
+    setMovError(null);
+    try {
+      await movMutation.mutateAsync({
+        produto_id: movProduto.id,
+        tipo_movimentacao: movTipo,
+        quantidade: Number(movQtd) || 1,
+        preco_unitario: movTipo === 'entrada' ? toNumber(movProduto.preco_custo) : toNumber(movProduto.preco_venda),
+        motivo: movMotivo || (movTipo === 'entrada' ? 'Ajuste manual de estoque' : 'Saída manual'),
+      });
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, 'Erro ao registrar movimentação de estoque.');
+      setMovError(parsed.message);
+    }
   };
 
   return (
@@ -379,6 +402,8 @@ export const ProdutosPage: React.FC = () => {
             value={movMotivo}
             onChange={(e) => setMovMotivo(e.target.value)}
           />
+
+          <FormErrorAlert error={movError} onDismiss={() => setMovError(null)} />
 
           <div className="flex justify-end gap-2 pt-4">
             <Button type="button" variant="ghost" onClick={() => setIsMovModalOpen(false)}>

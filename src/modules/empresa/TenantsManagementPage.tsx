@@ -9,6 +9,9 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Pagination } from '../../components/ui/Pagination';
+import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
+import { toast } from '../../store/useToastStore';
+import { parseApiError } from '../../utils/apiError';
 import {
   TableContainer,
   Table,
@@ -61,6 +64,7 @@ export const TenantsManagementPage: React.FC = () => {
       tenantService.atualizarStatus(id, ativo),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tenantsCatalog'] });
+      toast.success('Status da empresa atualizado com sucesso!');
     },
   });
 
@@ -69,11 +73,13 @@ export const TenantsManagementPage: React.FC = () => {
     mutationFn: (payload: TenantCreatePayload) => tenantService.criar(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tenantsCatalog'] });
+      toast.success('Empresa cadastrada e provisionada com sucesso!');
       setIsCreateModalOpen(false);
       resetForm();
     },
-    onError: (err: any) => {
-      setErrorMsg(err?.response?.data?.detail || 'Erro ao cadastrar tenant.');
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao cadastrar tenant.');
+      setErrorMsg(parsed.message);
     },
   });
 
@@ -338,11 +344,7 @@ export const TenantsManagementPage: React.FC = () => {
         maxWidth="xl"
       >
         <form onSubmit={handleSaveTenant} className="space-y-4">
-          {errorMsg && (
-            <div className="p-3 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B] font-medium">
-              {errorMsg}
-            </div>
-          )}
+          <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
@@ -404,6 +406,9 @@ export const TenantsManagementPage: React.FC = () => {
               onChange={(e) => setFormDbSenha(e.target.value)}
             />
           </div>
+
+          {/* Alerta de erro acima dos botões de ação */}
+          <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
           <div className="flex justify-end gap-3 pt-4 border-t border-[#002B5B]/8 dark:border-white/10">
             <Button type="button" variant="ghost" onClick={() => setIsCreateModalOpen(false)}>

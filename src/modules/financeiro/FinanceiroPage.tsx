@@ -12,6 +12,7 @@ import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Pagination } from '../../components/ui/Pagination';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import { toast } from '../../store/useToastStore';
 import {
   TableContainer,
   Table,
@@ -130,17 +131,26 @@ export const FinanceiroPage: React.FC = () => {
   // Mutations
   const liquidarMutation = useMutation({
     mutationFn: (id: number) => financeiroService.liquidarTitulo(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['titulos'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Título liquidado / baixado com sucesso!');
+    },
   });
 
   const cancelarMutation = useMutation({
     mutationFn: (id: number) => financeiroService.cancelarTitulo(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['titulos'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Título cancelado com sucesso!');
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => financeiroService.deletarTitulo(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['titulos'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Título financeiro excluído com sucesso!');
+    },
   });
 
   // KPIs Consolidados

@@ -8,6 +8,9 @@ import { Badge } from '../../components/ui/Badge';
 import { financeiroService } from '../../services/financeiroService';
 import { FormaPagamentoPayload, CategoriaFinanceiraPayload } from '../../types/financeiro';
 import { toNumber, formatMoney } from '../../utils/formatters';
+import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
+import { toast } from '../../store/useToastStore';
+import { parseApiError } from '../../utils/apiError';
 import {
   CreditCard,
   Layers,
@@ -69,9 +72,11 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
       setIsAddingForma(false);
       setFormaData({ nome: '', taxa_percentual: 0, taxa_fixa: 0, dias_recebimento: 0 });
       setErrorMsg(null);
+      toast.success('Forma de pagamento cadastrada com sucesso!');
     },
-    onError: (err: any) => {
-      setErrorMsg(err?.response?.data?.detail || 'Erro ao cadastrar forma de pagamento.');
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao cadastrar forma de pagamento.');
+      setErrorMsg(parsed.message);
     },
   });
 
@@ -82,9 +87,11 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
       setIsAddingCategoria(false);
       setCategoriaData({ nome: '', tipo: 'despesa', descricao: '' });
       setErrorMsg(null);
+      toast.success('Categoria financeira cadastrada com sucesso!');
     },
-    onError: (err: any) => {
-      setErrorMsg(err?.response?.data?.detail || 'Erro ao cadastrar categoria.');
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao cadastrar categoria.');
+      setErrorMsg(parsed.message);
     },
   });
 
@@ -114,12 +121,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
       maxWidth="2xl"
     >
       <div className="space-y-5">
-        {errorMsg && (
-          <div className="p-3 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B] font-medium flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
         {/* Abas de Navegação */}
         <div className="flex border-b border-[#002B5B]/10 dark:border-white/10 gap-2">
@@ -224,6 +226,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                     leftIcon={<Calendar className="w-3.5 h-3.5" />}
                   />
                 </div>
+
+                <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
                 <div className="flex justify-end gap-2 pt-2">
                   <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingForma(false)}>
@@ -330,6 +334,8 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                   value={categoriaData.descricao || ''}
                   onChange={(e) => setCategoriaData({ ...categoriaData, descricao: e.target.value })}
                 />
+
+                <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
                 <div className="flex justify-end gap-2 pt-2">
                   <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingCategoria(false)}>

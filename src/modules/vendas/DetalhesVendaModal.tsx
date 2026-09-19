@@ -9,6 +9,7 @@ import { produtoService } from '../../services/produtoService';
 import { pessoaService } from '../../services/pessoaService';
 import { financeiroService } from '../../services/financeiroService';
 import { formatMoney, toNumber } from '../../utils/formatters';
+import { toast } from '../../store/useToastStore';
 import {
   User,
   Package,
@@ -87,6 +88,7 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
       queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Status da venda atualizado com sucesso!');
       onClose();
     },
   });

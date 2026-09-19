@@ -8,6 +8,9 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Pagination } from '../../components/ui/Pagination';
+import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
+import { toast } from '../../store/useToastStore';
+import { parseApiError } from '../../utils/apiError';
 import {
   TableContainer,
   Table,
@@ -161,13 +164,15 @@ export const PessoasPage: React.FC = () => {
     mutationFn: (payload: PessoaPayload) => pessoaService.criar(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pessoas'] });
+      toast.success('Pessoa cadastrada com sucesso!');
       handleCloseModal();
     },
-    onError: (err: any) => {
-      const detail = err.response?.data?.detail;
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao cadastrar pessoa. Verifique os dados.');
       setFormErrors((prev) => ({
         ...prev,
-        submit: typeof detail === 'string' ? detail : 'Erro ao cadastrar pessoa. Verifique os dados.',
+        submit: parsed.message,
+        cpf_cnpj: parsed.field === 'cpf_cnpj' ? parsed.message : prev.cpf_cnpj,
       }));
     },
   });
@@ -177,13 +182,15 @@ export const PessoasPage: React.FC = () => {
       pessoaService.atualizar(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pessoas'] });
+      toast.success('Dados da pessoa atualizados com sucesso!');
       handleCloseModal();
     },
-    onError: (err: any) => {
-      const detail = err.response?.data?.detail;
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao atualizar dados da pessoa.');
       setFormErrors((prev) => ({
         ...prev,
-        submit: typeof detail === 'string' ? detail : 'Erro ao atualizar dados da pessoa.',
+        submit: parsed.message,
+        cpf_cnpj: parsed.field === 'cpf_cnpj' ? parsed.message : prev.cpf_cnpj,
       }));
     },
   });
@@ -195,17 +202,16 @@ export const PessoasPage: React.FC = () => {
     mutationFn: (id: number) => pessoaService.deletar(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pessoas'] });
+      toast.success('Cadastro excluído com sucesso!');
       setPessoaToDelete(null);
       setDeleteError(null);
     },
     onError: (err: unknown) => {
-      const maybeErr = err as { response?: { data?: { detail?: string } }; message?: string };
-      const detail = maybeErr?.response?.data?.detail || maybeErr?.message;
-      setDeleteError(
-        typeof detail === 'string'
-          ? detail
-          : 'Não foi possível excluir este cadastro. Verifique se ele possui movimentações ativas no sistema.'
+      const parsed = parseApiError(
+        err,
+        'Não foi possível excluir este cadastro. Verifique se ele possui movimentações ativas no sistema.'
       );
+      setDeleteError(parsed.message);
     },
   });
 
@@ -496,12 +502,10 @@ export const PessoasPage: React.FC = () => {
         }
       >
         <form onSubmit={handleSubmit} className="space-y-5">
-          {formErrors.submit && (
-            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-700 dark:text-rose-300 font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{formErrors.submit}</span>
-            </div>
-          )}
+          <FormErrorAlert
+            error={formErrors.submit}
+            onDismiss={() => setFormErrors((prev) => ({ ...prev, submit: undefined }))}
+          />
 
           {/* Seção 1: Dados Principais */}
           <div className="space-y-3.5">
@@ -720,6 +724,12 @@ export const PessoasPage: React.FC = () => {
               </label>
             </div>
           </div>
+
+          {/* Alerta de Erro junto às ações do rodapé */}
+          <FormErrorAlert
+            error={formErrors.submit}
+            onDismiss={() => setFormErrors((prev) => ({ ...prev, submit: undefined }))}
+          />
 
           {/* Rodapé com botões de ação */}
           <div className="flex justify-end gap-2 pt-3 border-t border-[#002B5B]/8 dark:border-white/10">

@@ -9,6 +9,9 @@ import { DatePicker } from '../../components/ui/DatePicker';
 import { financeiroService } from '../../services/financeiroService';
 import { pessoaService } from '../../services/pessoaService';
 import { TituloFinanceiro, TituloFinanceiroPayload } from '../../types/financeiro';
+import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
+import { toast } from '../../store/useToastStore';
+import { parseApiError } from '../../utils/apiError';
 import { DollarSign, AlertCircle, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 
 interface NovoTituloModalProps {
@@ -114,10 +117,12 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
     mutationFn: (payload: TituloFinanceiroPayload) => financeiroService.criarTitulo(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Lançamento financeiro registrado com sucesso!');
       onClose();
     },
-    onError: (err: any) => {
-      setErrorMsg(err?.response?.data?.detail || 'Erro ao registrar título financeiro.');
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao registrar título financeiro.');
+      setErrorMsg(parsed.message);
     },
   });
 
@@ -127,10 +132,12 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
       financeiroService.atualizarTitulo(tituloParaEditar!.id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      toast.success('Lançamento financeiro atualizado com sucesso!');
       onClose();
     },
-    onError: (err: any) => {
-      setErrorMsg(err?.response?.data?.detail || 'Erro ao atualizar título financeiro.');
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, 'Erro ao atualizar título financeiro.');
+      setErrorMsg(parsed.message);
     },
   });
 
@@ -194,12 +201,7 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
       maxWidth="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {errorMsg && (
-          <div className="p-3 bg-[#FBE6E6] border border-[#C63B3B]/20 rounded-xl text-xs text-[#C63B3B] font-medium flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
         {/* Tipo de Lançamento (Despesa / Receita) */}
         <div className="grid grid-cols-2 gap-3">
@@ -350,6 +352,9 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}
         />
+
+        {/* Alerta contextual acima dos botões de ação */}
+        <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
         {/* Ações */}
         <div className="flex justify-end gap-2 pt-3 border-t border-[#002B5B]/10 dark:border-white/10">

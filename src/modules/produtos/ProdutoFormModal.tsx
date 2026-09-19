@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -6,8 +6,10 @@ import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Button } from '../../components/ui/Button';
+import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
 import { Produto, ProdutoPayload, UNIDADES_MEDIDA } from '../../types/produto';
 import { toNumber } from '../../utils/formatters';
+import { parseApiError } from '../../utils/apiError';
 import { Package, DollarSign, Barcode, Hash } from 'lucide-react';
 
 const produtoSchema = z.object({
@@ -87,12 +89,26 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
     }
   }, [produtoInicial, reset, isOpen]);
 
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSubmitError(null);
+    }
+  }, [isOpen]);
+
   const handleFormSubmit = async (data: ProdutoFormData) => {
-    await onSubmit({
-      ...data,
-      fornecedor_id: data.fornecedor_id ? Number(data.fornecedor_id) : null,
-    });
-    onClose();
+    setSubmitError(null);
+    try {
+      await onSubmit({
+        ...data,
+        fornecedor_id: data.fornecedor_id ? Number(data.fornecedor_id) : null,
+      });
+      onClose();
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, 'Erro ao salvar produto. Verifique os dados informados.');
+      setSubmitError(parsed.message);
+    }
   };
 
   return (
@@ -104,6 +120,8 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
       maxWidth="xl"
     >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+        <FormErrorAlert error={submitError} onDismiss={() => setSubmitError(null)} />
+
         {produtoInicial && (
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EDF1F6] dark:bg-white/10 text-xs font-semibold text-[#002B5B] dark:text-white border border-[#002B5B]/10 dark:border-white/10">
@@ -182,6 +200,9 @@ export const ProdutoFormModal: React.FC<ProdutoFormModalProps> = ({
           error={errors.descricao?.message}
           {...register('descricao')}
         />
+
+        {/* Alerta de erro junto ao rodapé */}
+        <FormErrorAlert error={submitError} onDismiss={() => setSubmitError(null)} />
 
         <div className="flex justify-end gap-3 pt-4 border-t border-[#002B5B]/8 dark:border-white/10">
           <Button type="button" variant="ghost" onClick={onClose}>
