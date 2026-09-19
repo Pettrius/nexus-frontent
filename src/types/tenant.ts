@@ -6,6 +6,8 @@ export interface Tenant {
   db_port: number;
   db_name: string;
   ativo: boolean;
+  /** Tenant administrador da plataforma (gerencia todas as empresas). */
+  is_platform_admin: boolean;
   data_criacao: string;
 }
 

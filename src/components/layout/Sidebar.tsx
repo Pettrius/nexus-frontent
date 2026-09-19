@@ -13,10 +13,12 @@ import {
   ChevronRight,
   X,
   BrainCircuit,
+  ShieldCheck,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAIChatStore } from '../../store/useAIChatStore';
-import { useAuthStore } from '../../store/useAuthStore';
+import { usePermissao } from '../../hooks/usePermissao';
+import { P, Permissao } from '../../types/permissao';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -31,6 +33,10 @@ interface NavItem {
   path: string;
   isAI?: boolean;
   badge?: string;
+  /** Item só aparece se o papel do usuário tiver esta permissão. */
+  permissao?: Permissao;
+  /** Item exclusivo do tenant administrador da plataforma. */
+  somentePlataforma?: boolean;
 }
 
 interface NavSection {
@@ -46,10 +52,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const isAIChatLoading = useAIChatStore((state) => state.isChatLoading);
-  const currentTenantId = useAuthStore((state) => state.tenantId);
-  const isSuperTenant = currentTenantId?.toLowerCase() === 'demo';
+  const { pode, isPlatformAdmin } = usePermissao();
 
-  const navSections: NavSection[] = [
+  const todasSecoes: NavSection[] = [
     {
       id: 'ai-core',
       title: 'Inteligência Artificial',
@@ -59,6 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: Sparkles,
           path: '/ai',
           isAI: true,
+          permissao: P.IA_USAR,
         },
       ],
     },
@@ -66,31 +72,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'operations',
       title: 'Operações & Gestão',
       items: [
-        { label: 'Visão Geral', icon: LayoutDashboard, path: '/dashboard' },
-        { label: 'Vendas (PDV)', icon: ShoppingCart, path: '/vendas' },
-        { label: 'Produtos & Estoque', icon: Package, path: '/produtos' },
-        { label: 'Pessoas', icon: Users, path: '/pessoas' },
-        { label: 'Financeiro', icon: DollarSign, path: '/financeiro' },
+        { label: 'Visão Geral', icon: LayoutDashboard, path: '/dashboard', permissao: P.VENDAS_LER },
+        { label: 'Vendas (PDV)', icon: ShoppingCart, path: '/vendas', permissao: P.VENDAS_LER },
+        { label: 'Produtos & Estoque', icon: Package, path: '/produtos', permissao: P.PRODUTOS_LER },
+        { label: 'Pessoas', icon: Users, path: '/pessoas', permissao: P.PESSOAS_LER },
+        { label: 'Financeiro', icon: DollarSign, path: '/financeiro', permissao: P.FINANCEIRO_LER },
       ],
     },
     {
       id: 'system',
-      title: isSuperTenant ? 'Sistema & Super Admin' : 'Sistema & Configurações',
+      title: isPlatformAdmin ? 'Sistema & Super Admin' : 'Sistema & Configurações',
       items: [
-        { label: 'Empresa', icon: Building2, path: '/empresa' },
-        ...(isSuperTenant
-          ? [
-              {
-                label: 'Gestão de Tenants',
-                icon: Layers,
-                path: '/tenants',
-                badge: 'Super Adm',
-              },
-            ]
-          : []),
+        { label: 'Empresa', icon: Building2, path: '/empresa', permissao: P.EMPRESA_LER },
+        {
+          label: 'Papéis & Acessos',
+          icon: ShieldCheck,
+          path: '/acessos',
+          permissao: P.PAPEIS_GERENCIAR,
+        },
+        {
+          label: 'Gestão de Tenants',
+          icon: Layers,
+          path: '/tenants',
+          badge: 'Super Adm',
+          somentePlataforma: true,
+        },
       ],
     },
   ];
+
+  // A interface só mostra o que o papel permite; o bloqueio real é do backend.
+  const navSections = todasSecoes
+    .map((secao) => ({
+      ...secao,
+      items: secao.items.filter((item) => {
+        if (item.somentePlataforma) return isPlatformAdmin;
+        return !item.permissao || pode(item.permissao);
+      }),
+    }))
+    .filter((secao) => secao.items.length > 0);
 
   const handleMobileNavClick = () => {
     if (onCloseMobile) {

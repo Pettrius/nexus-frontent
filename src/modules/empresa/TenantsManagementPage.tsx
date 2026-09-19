@@ -164,7 +164,7 @@ export const TenantsManagementPage: React.FC = () => {
               Gestão Global de Empresas (Tenants)
             </h1>
             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-              Super Tenant (demo)
+              Administrador da plataforma
             </span>
           </div>
           <p className="text-sm text-[#5E6878] dark:text-[#9BBEC8] mt-1">

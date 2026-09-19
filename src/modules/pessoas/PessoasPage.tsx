@@ -4,6 +4,7 @@ import { pessoaService } from '../../services/pessoaService';
 import { Pessoa, PessoaPayload } from '../../types/pessoa';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Select';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -36,7 +37,12 @@ import {
   Loader2,
   AlertCircle,
   Building2,
+  KeyRound,
 } from 'lucide-react';
+import { usePermissao } from '../../hooks/usePermissao';
+import { P } from '../../types/permissao';
+import { roleService } from '../../services/roleService';
+import { AcessoFuncionarioModal } from '../acessos/AcessoFuncionarioModal';
 import { maskCpfCnpj, maskPhone, maskCep, unmask } from '../../utils/masks';
 import {
   validateCpfCnpj,
@@ -75,6 +81,7 @@ const initialFormState: PessoaPayload = {
   is_cliente: true,
   is_fornecedor: false,
   is_funcionario: false,
+  role_id: null,
 };
 
 export const PessoasPage: React.FC = () => {
@@ -86,6 +93,17 @@ export const PessoasPage: React.FC = () => {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [isSearchingCep, setIsSearchingCep] = useState(false);
 
+  // Acesso ao sistema (login) do funcionário selecionado
+  const [pessoaAcesso, setPessoaAcesso] = useState<Pessoa | null>(null);
+
+  const { pode } = usePermissao();
+  const podeCriar = pode(P.PESSOAS_CRIAR);
+  const podeEditar = pode(P.PESSOAS_EDITAR);
+  const podeExcluir = pode(P.PESSOAS_EXCLUIR);
+  const podeGerenciarAcessos = pode(P.USUARIOS_GERENCIAR);
+  // Definir papel altera o nível de acesso: exclusivo de quem gerencia papéis.
+  const podeDefinirPapel = pode(P.PAPEIS_GERENCIAR);
+
   // Paginação
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -93,6 +111,12 @@ export const PessoasPage: React.FC = () => {
   const { data: pessoas = [], isLoading } = useQuery({
     queryKey: ['pessoas'],
     queryFn: () => pessoaService.listar({ limit: 200 }),
+  });
+
+  // Papéis disponíveis para o select de colaborador
+  const { data: papeis = [] } = useQuery({
+    queryKey: ['roles'],
+    queryFn: roleService.listar,
   });
 
   const handleCloseModal = () => {
@@ -329,14 +353,16 @@ export const PessoasPage: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus className="w-4 h-4" />}
-          onClick={handleOpenCreate}
-        >
-          Cadastrar Pessoa
-        </Button>
+        {podeCriar && (
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={handleOpenCreate}
+          >
+            Cadastrar Pessoa
+          </Button>
+        )}
       </div>
 
       {/* Container Unificado de Pessoas */}
@@ -444,25 +470,44 @@ export const PessoasPage: React.FC = () => {
                     <div className="flex flex-wrap gap-1">
                       {p.is_cliente && <Badge variant="info">Cliente</Badge>}
                       {p.is_fornecedor && <Badge variant="warning">Fornecedor</Badge>}
-                      {p.is_funcionario && <Badge variant="success">Colaborador</Badge>}
+                      {p.is_funcionario && (
+                        <Badge variant="success">
+                          {papeis.find((r) => r.id === p.role_id)?.nome || 'Colaborador'}
+                        </Badge>
+                      )}
+                      {p.is_funcionario && !p.role_id && (
+                        <Badge variant="warning">Sem papel</Badge>
+                      )}
                     </div>
                   </TableCell>
 
                   {/* Coluna 5: Ações */}
                   <TableCell align="right">
                     <TableActions>
-                      <TableActionButton
-                        variant="edit"
-                        title="Editar Pessoa"
-                        icon={<Pencil className="w-4 h-4" />}
-                        onClick={() => handleOpenEdit(p)}
-                      />
-                      <TableActionButton
-                        variant="delete"
-                        title="Excluir Pessoa"
-                        icon={<Trash2 className="w-4 h-4" />}
-                        onClick={() => handleOpenDelete(p)}
-                      />
+                      {p.is_funcionario && podeGerenciarAcessos && (
+                        <TableActionButton
+                          variant="info"
+                          title="Acesso ao sistema (login)"
+                          icon={<KeyRound className="w-4 h-4" />}
+                          onClick={() => setPessoaAcesso(p)}
+                        />
+                      )}
+                      {podeEditar && (
+                        <TableActionButton
+                          variant="edit"
+                          title="Editar Pessoa"
+                          icon={<Pencil className="w-4 h-4" />}
+                          onClick={() => handleOpenEdit(p)}
+                        />
+                      )}
+                      {podeExcluir && (
+                        <TableActionButton
+                          variant="delete"
+                          title="Excluir Pessoa"
+                          icon={<Trash2 className="w-4 h-4" />}
+                          onClick={() => handleOpenDelete(p)}
+                        />
+                      )}
                     </TableActions>
                   </TableCell>
                 </TableRow>
@@ -718,11 +763,60 @@ export const PessoasPage: React.FC = () => {
                   type="checkbox"
                   className="rounded border-[#002B5B]/20 text-[#002B5B] focus:ring-[#002B5B]"
                   checked={formData.is_funcionario}
-                  onChange={(e) => setFormData({ ...formData, is_funcionario: e.target.checked })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      is_funcionario: e.target.checked,
+                      // Deixar de ser colaborador remove o papel de acesso junto —
+                      // mas só para quem pode alterar papéis (senão o backend recusa).
+                      role_id: e.target.checked || !podeDefinirPapel ? formData.role_id : null,
+                    })
+                  }
                 />
                 <span>Colaborador</span>
               </label>
             </div>
+
+            {/* Papel de acesso: define o que o colaborador pode fazer no sistema */}
+            {formData.is_funcionario && !podeDefinirPapel && (
+              <div className="pt-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8]">
+                  Papel de acesso
+                </span>
+                <p className="text-sm text-[#2E3644] dark:text-white mt-1">
+                  {papeis.find((r) => r.id === formData.role_id)?.nome || 'Sem papel definido'}
+                </p>
+                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-1">
+                  Somente o administrador pode definir ou alterar o papel de acesso.
+                </p>
+              </div>
+            )}
+
+            {formData.is_funcionario && podeDefinirPapel && (
+              <div className="pt-3">
+                <Select
+                  label="Papel de acesso"
+                  value={formData.role_id ?? ''}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      role_id: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                  options={[
+                    { label: 'Sem papel (sem acesso ao sistema)', value: '' },
+                    ...papeis.map((papel) => ({
+                      label: papel.is_admin ? `${papel.nome} (acesso total)` : papel.nome,
+                      value: papel.id,
+                    })),
+                  ]}
+                />
+                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] mt-1.5">
+                  Define o que a pessoa pode fazer no sistema. É obrigatório para criar o login
+                  dela — configure os papéis em <strong>Papéis &amp; Acessos</strong>.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Alerta de Erro junto às ações do rodapé */}
@@ -791,6 +885,9 @@ export const PessoasPage: React.FC = () => {
         isLoading={deleteMutation.isPending}
         error={deleteError}
       />
+
+      {/* Acesso ao sistema (login) do funcionário */}
+      <AcessoFuncionarioModal pessoa={pessoaAcesso} onClose={() => setPessoaAcesso(null)} />
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../store/useAuthStore';
+import { useToastStore } from '../store/useToastStore';
 
 // Instância base do Axios
 export const api = axios.create({
@@ -43,6 +44,21 @@ api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+    // 403 = autenticado, mas o papel não permite a ação. Avisa em vez de deixar
+    // a tela falhar em silêncio (a interface já esconde o que não é permitido,
+    // mas o papel pode ter mudado desde o último /auth/me).
+    if (error.response?.status === 403) {
+      const detail = (error.response.data as { detail?: string } | undefined)?.detail;
+      useToastStore.getState().addToast({
+        type: 'warning',
+        title: 'Acesso negado',
+        message:
+          typeof detail === 'string'
+            ? detail
+            : 'Seu perfil de acesso não permite esta ação. Procure o administrador da empresa.',
+      });
+    }
 
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       // Ignorar tentativas de login ou refresh que deram 401
