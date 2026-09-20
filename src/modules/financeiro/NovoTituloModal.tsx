@@ -12,7 +12,7 @@ import { TituloFinanceiro, TituloFinanceiroPayload } from '../../types/financeir
 import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
 import { toast } from '../../store/useToastStore';
 import { parseApiError } from '../../utils/apiError';
-import { DollarSign, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { DollarSign, ArrowDownLeft, ArrowUpRight, ShoppingCart } from 'lucide-react';
 
 interface NovoTituloModalProps {
   isOpen: boolean;
@@ -111,6 +111,9 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
   }, [isOpen, tipoInicial, tituloParaEditar]);
 
   const isEditing = Boolean(tituloParaEditar);
+  // Título nascido de uma venda: valor, vencimento e forma vêm de lá e são
+  // recalculados a cada edição da venda. O backend recusa alterá-los aqui.
+  const origemVenda = Boolean(tituloParaEditar?.venda_id);
 
   // Mutation para criar título
   const createMutation = useMutation({
@@ -203,10 +206,24 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
+        {origemVenda && (
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-[#ECF3F6] dark:bg-sky-500/15 border border-[#427D9D]/30 text-[#002B5B] dark:text-sky-200">
+            <ShoppingCart className="w-4 h-4 mt-0.5 shrink-0" />
+            <div className="text-[11px] leading-relaxed">
+              <span className="font-bold block">
+                Título gerado pela venda #{tituloParaEditar?.venda_id}.
+              </span>
+              Valor, vencimento e forma de pagamento são definidos na venda. Aqui você pode dar
+              baixa, classificar em outra categoria e anotar observações.
+            </div>
+          </div>
+        )}
+
         {/* Tipo de Lançamento (Despesa / Receita) */}
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
+            disabled={origemVenda}
             onClick={() => {
               setTipo('despesa');
               setCategoriaId('');
@@ -223,6 +240,7 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
 
           <button
             type="button"
+            disabled={origemVenda}
             onClick={() => {
               setTipo('receita');
               setCategoriaId('');
@@ -260,6 +278,8 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
               required
               value={valor}
               onChange={(e) => setValor(e.target.value === '' ? '' : Number(e.target.value))}
+              disabled={origemVenda}
+              title={origemVenda ? 'Definido pela venda de origem.' : undefined}
               leftIcon={<DollarSign className="w-4 h-4 text-[#427D9D] dark:text-sky-300" />}
             />
           </div>
@@ -282,6 +302,7 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
             value={dataVencimento}
             onChange={(val) => setDataVencimento(val)}
             placeholder="DD/MM/AAAA"
+            disabled={origemVenda}
           />
         </div>
 
@@ -295,11 +316,14 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
             options={pessoaOptions}
             clearable={true}
             emptyMessage="Nenhum contato encontrado."
+            disabled={origemVenda}
           />
 
           <Select
             label="Forma de Pagamento "
             value={formaPagamentoId}
+            disabled={origemVenda}
+            title={origemVenda ? 'Definida pela venda de origem.' : undefined}
             onChange={(e) => setFormaPagamentoId(e.target.value === '' ? '' : Number(e.target.value))}
             options={[
               { label: '-- Não especificado --', value: '' },

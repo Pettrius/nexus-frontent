@@ -711,6 +711,8 @@ export const FinanceiroPage: React.FC = () => {
                 const categoriaNome = categoria?.nome || titulo.categoria_nome || 'Geral';
                 const vencido = isVencido(titulo);
                 const isReceita = titulo.tipo === 'receita';
+                // Título de venda: valor e vencimento pertencem à venda, não ao financeiro.
+                const origemVenda = Boolean(titulo.venda_id);
 
                 return (
                   <TableRow key={titulo.id}>
@@ -736,6 +738,11 @@ export const FinanceiroPage: React.FC = () => {
                       <span className="font-bold text-[#002B5B] dark:text-white block">
                         {titulo.descricao}
                       </span>
+                      {origemVenda && (
+                        <Badge variant="info" className="text-[10px] px-1.5 py-0 mt-0.5">
+                          Gerado pela venda
+                        </Badge>
+                      )}
                       {titulo.observacoes && (
                         <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] line-clamp-1">
                           {titulo.observacoes}
@@ -833,7 +840,13 @@ export const FinanceiroPage: React.FC = () => {
                           variant="delete"
                           icon={<Trash2 className="w-4 h-4" />}
                           onClick={() => handleDelete(titulo)}
-                          {...propsAcao(P.FINANCEIRO_EXCLUIR, 'Excluir Registro')}
+                          {...(origemVenda
+                            ? {
+                                disabled: true,
+                                title:
+                                  'Gerado por uma venda: cancele ou edite a venda para remover este título.',
+                              }
+                            : propsAcao(P.FINANCEIRO_EXCLUIR, 'Excluir Registro'))}
                         />
                       </TableActions>
                     </TableCell>

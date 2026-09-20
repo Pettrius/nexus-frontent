@@ -31,6 +31,7 @@ import {
   Ban,
   Database,
   Layers,
+  AlertCircle,
 } from 'lucide-react';
 
 export const TenantsManagementPage: React.FC = () => {
@@ -49,7 +50,7 @@ export const TenantsManagementPage: React.FC = () => {
   const [formDbSenha, setFormDbSenha] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const { data: tenants = [], isLoading, refetch } = useQuery({
+  const { data: tenants = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['tenantsCatalog'],
     queryFn: () => tenantService.listar(),
   });
@@ -61,6 +62,9 @@ export const TenantsManagementPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tenantsCatalog'] });
       toast.success('Status da empresa atualizado com sucesso!');
+    },
+    onError: (err: unknown) => {
+      toast.error(parseApiError(err, 'Não foi possível alterar o status da empresa.').message);
     },
   });
 
@@ -254,6 +258,17 @@ export const TenantsManagementPage: React.FC = () => {
           <TableBody>
             {isLoading ? (
               <TableLoading colSpan={7} message="Carregando catálogo de empresas..." />
+            ) : isError ? (
+              <TableEmpty
+                colSpan={7}
+                message={parseApiError(error, 'Não foi possível carregar o catálogo de empresas.').message}
+                action={
+                  <Button variant="outline" size="sm" onClick={() => refetch()}>
+                    <AlertCircle className="w-4 h-4 mr-1.5" />
+                    Tentar novamente
+                  </Button>
+                }
+              />
             ) : filteredTenants.length === 0 ? (
               <TableEmpty
                 colSpan={7}
