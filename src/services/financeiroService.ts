@@ -56,6 +56,7 @@ export const financeiroService = {
     limit?: number;
     tipo?: 'receita' | 'despesa';
     status?: 'pendente' | 'pago' | 'cancelado';
+    pessoa_id?: number;
   }): Promise<TituloFinanceiro[]> => {
     const response = await api.get<TituloFinanceiro[]>('/titulos', { params });
     return response.data;

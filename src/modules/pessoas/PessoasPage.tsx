@@ -38,11 +38,13 @@ import {
   AlertCircle,
   Building2,
   KeyRound,
+  BarChart3,
 } from 'lucide-react';
 import { usePermissao, SEM_PERMISSAO } from '../../hooks/usePermissao';
 import { P } from '../../types/permissao';
 import { roleService } from '../../services/roleService';
 import { AcessoFuncionarioModal } from '../acessos/AcessoFuncionarioModal';
+import { VisaoPessoaModal } from './VisaoPessoaModal';
 import { maskCpfCnpj, maskPhone, maskCep, unmask } from '../../utils/masks';
 import {
   validateCpfCnpj,
@@ -96,11 +98,18 @@ export const PessoasPage: React.FC = () => {
   // Acesso ao sistema (login) do funcionário selecionado
   const [pessoaAcesso, setPessoaAcesso] = useState<Pessoa | null>(null);
 
+  // Visão consolidada (compras + financeiro) da pessoa selecionada
+  const [pessoaVisao, setPessoaVisao] = useState<Pessoa | null>(null);
+
   const { pode, propsAcao } = usePermissao();
   const podeCriar = pode(P.PESSOAS_CRIAR);
   const podeEditar = pode(P.PESSOAS_EDITAR);
   const podeExcluir = pode(P.PESSOAS_EXCLUIR);
   const podeGerenciarAcessos = pode(P.USUARIOS_GERENCIAR);
+  // A visão do cliente só aparece para quem enxerga ao menos uma das duas áreas
+  const podeVerCompras = pode(P.VENDAS_LER);
+  const podeVerFinanceiro = pode(P.FINANCEIRO_LER);
+  const podeVerVisao = podeVerCompras || podeVerFinanceiro;
   // Definir papel altera o nível de acesso: exclusivo de quem gerencia papéis.
   const podeDefinirPapel = pode(P.PAPEIS_GERENCIAR);
 
@@ -485,6 +494,14 @@ export const PessoasPage: React.FC = () => {
                   {/* Coluna 5: Ações */}
                   <TableCell align="right">
                     <TableActions>
+                      {podeVerVisao && (
+                        <TableActionButton
+                          variant="info"
+                          title="Compras e financeiro desta pessoa"
+                          icon={<BarChart3 className="w-4 h-4" />}
+                          onClick={() => setPessoaVisao(p)}
+                        />
+                      )}
                       {p.is_funcionario && (
                         <TableActionButton
                           variant="info"
@@ -885,6 +902,13 @@ export const PessoasPage: React.FC = () => {
 
       {/* Acesso ao sistema (login) do funcionário */}
       <AcessoFuncionarioModal pessoa={pessoaAcesso} onClose={() => setPessoaAcesso(null)} />
+
+      {/* Compras e financeiro consolidados da pessoa */}
+      <VisaoPessoaModal
+        pessoa={pessoaVisao}
+        onClose={() => setPessoaVisao(null)}
+        abaInicial={podeVerCompras ? 'compras' : 'financeiro'}
+      />
     </div>
   );
 };

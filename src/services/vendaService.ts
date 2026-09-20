@@ -2,7 +2,12 @@ import api from './api';
 import { Venda, VendaPayload, ItemVendaResponse, PagamentoVendaResponse } from '../types/venda';
 
 export const vendaService = {
-  listar: async (params?: { skip?: number; limit?: number }): Promise<Venda[]> => {
+  listar: async (params?: {
+    skip?: number;
+    limit?: number;
+    cliente_id?: number;
+    status?: 'prospecto' | 'concluida' | 'cancelada' | 'todos';
+  }): Promise<Venda[]> => {
     const response = await api.get<Venda[]>('/vendas/', { params });
     return response.data;
   },
