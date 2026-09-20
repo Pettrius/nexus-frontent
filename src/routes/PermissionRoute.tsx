@@ -41,7 +41,7 @@ export const SuperTenantRoute: React.FC<{ children: React.ReactNode }> = ({ chil
   const { isPlatformAdmin } = usePermissao();
   if (!isPlatformAdmin) {
     return (
-      <SemAcesso mensagem="Esta área é exclusiva do administrador da plataforma Nexus." />
+      <SemAcesso mensagem="Esta área é exclusiva do administrador da plataforma IntelliData." />
     );
   }
   return <>{children}</>;

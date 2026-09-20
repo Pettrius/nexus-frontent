@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 import { useAuthStore } from '../store/useAuthStore';
 import { Permissao } from '../types/permissao';
 
+export const SEM_PERMISSAO = 'Seu perfil de acesso não permite esta ação. Fale com o administrador da empresa.';
+
 /**
  * Consulta as permissões do usuário logado para esconder menus, botões e rotas.
  *
@@ -31,5 +33,21 @@ export const usePermissao = () => {
     [isAdmin, permissoes]
   );
 
-  return { pode, podeAlguma, podeTodas, isAdmin, isPlatformAdmin, perfilCarregado, role };
+  /**
+   * Props para um botão de ação: desabilita e explica o motivo quando o papel
+   * não permite. Mantém o botão visível, para o usuário saber que a função
+   * existe e poder pedir acesso ao administrador.
+   */
+  const propsAcao = useCallback(
+    (permissao: Permissao | string, titulo: string) => {
+      const permitido = pode(permissao);
+      return {
+        disabled: !permitido,
+        title: permitido ? titulo : SEM_PERMISSAO,
+      };
+    },
+    [pode]
+  );
+
+  return { pode, podeAlguma, podeTodas, propsAcao, isAdmin, isPlatformAdmin, perfilCarregado, role };
 };

@@ -39,9 +39,12 @@ import {
   RefreshCw,
   History,
 } from 'lucide-react';
+import { usePermissao, SEM_PERMISSAO } from '../../hooks/usePermissao';
+import { P } from '../../types/permissao';
 
 export const ProdutosPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { pode, propsAcao } = usePermissao();
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduto, setSelectedProduto] = useState<Produto | null>(null);
@@ -219,9 +222,17 @@ export const ProdutosPage: React.FC = () => {
           <Button variant="outline" size="md" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4" />
           </Button>
-          <Button variant="primary" size="md" leftIcon={<Plus className="w-4 h-4" />} onClick={handleOpenCreate}>
-            Novo Produto
-          </Button>
+          <span title={pode(P.PRODUTOS_CRIAR) ? undefined : SEM_PERMISSAO}>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={handleOpenCreate}
+              disabled={!pode(P.PRODUTOS_CRIAR)}
+            >
+              Novo Produto
+            </Button>
+          </span>
         </div>
       </div>
 
@@ -301,21 +312,21 @@ export const ProdutosPage: React.FC = () => {
                         />
                         <TableActionButton
                           variant="custom"
-                          title="Movimentar Estoque"
                           icon={<ArrowDownUp className="w-4 h-4" />}
                           onClick={() => handleOpenMov(produto)}
+                          {...propsAcao(P.ESTOQUE_MOVIMENTAR, 'Movimentar Estoque')}
                         />
                         <TableActionButton
                           variant="edit"
-                          title="Editar Produto"
                           icon={<Pencil className="w-4 h-4" />}
                           onClick={() => handleOpenEdit(produto)}
+                          {...propsAcao(P.PRODUTOS_EDITAR, 'Editar Produto')}
                         />
                         <TableActionButton
                           variant="delete"
-                          title="Excluir Produto"
                           icon={<Trash2 className="w-4 h-4" />}
                           onClick={() => handleOpenDelete(produto)}
+                          {...propsAcao(P.PRODUTOS_EXCLUIR, 'Excluir Produto')}
                         />
                       </TableActions>
                     </TableCell>

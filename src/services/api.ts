@@ -45,10 +45,10 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    // 403 = autenticado, mas o papel não permite a ação. Avisa em vez de deixar
-    // a tela falhar em silêncio (a interface já esconde o que não é permitido,
-    // mas o papel pode ter mudado desde o último /auth/me).
-    if (error.response?.status === 403) {
+    // 403 = autenticado, mas o papel não permite a ação. Só avisamos aqui em
+    // leituras: nas ações (POST/PUT/DELETE) a própria tela já mostra o erro no
+    // formulário e no toast, e um aviso global viraria mensagem repetida.
+    if (error.response?.status === 403 && originalRequest?.method?.toLowerCase() === 'get') {
       const detail = (error.response.data as { detail?: string } | undefined)?.detail;
       useToastStore.getState().addToast({
         type: 'warning',

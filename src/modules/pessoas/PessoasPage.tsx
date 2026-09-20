@@ -39,7 +39,7 @@ import {
   Building2,
   KeyRound,
 } from 'lucide-react';
-import { usePermissao } from '../../hooks/usePermissao';
+import { usePermissao, SEM_PERMISSAO } from '../../hooks/usePermissao';
 import { P } from '../../types/permissao';
 import { roleService } from '../../services/roleService';
 import { AcessoFuncionarioModal } from '../acessos/AcessoFuncionarioModal';
@@ -96,7 +96,7 @@ export const PessoasPage: React.FC = () => {
   // Acesso ao sistema (login) do funcionário selecionado
   const [pessoaAcesso, setPessoaAcesso] = useState<Pessoa | null>(null);
 
-  const { pode } = usePermissao();
+  const { pode, propsAcao } = usePermissao();
   const podeCriar = pode(P.PESSOAS_CRIAR);
   const podeEditar = pode(P.PESSOAS_EDITAR);
   const podeExcluir = pode(P.PESSOAS_EXCLUIR);
@@ -353,16 +353,17 @@ export const PessoasPage: React.FC = () => {
           </p>
         </div>
 
-        {podeCriar && (
+        <span title={podeCriar ? undefined : SEM_PERMISSAO}>
           <Button
             variant="primary"
             size="md"
             leftIcon={<Plus className="w-4 h-4" />}
             onClick={handleOpenCreate}
+            disabled={!podeCriar}
           >
             Cadastrar Pessoa
           </Button>
-        )}
+        </span>
       </div>
 
       {/* Container Unificado de Pessoas */}
@@ -484,30 +485,26 @@ export const PessoasPage: React.FC = () => {
                   {/* Coluna 5: Ações */}
                   <TableCell align="right">
                     <TableActions>
-                      {p.is_funcionario && podeGerenciarAcessos && (
+                      {p.is_funcionario && (
                         <TableActionButton
                           variant="info"
-                          title="Acesso ao sistema (login)"
                           icon={<KeyRound className="w-4 h-4" />}
                           onClick={() => setPessoaAcesso(p)}
+                          {...propsAcao(P.USUARIOS_GERENCIAR, 'Acesso ao sistema (login)')}
                         />
                       )}
-                      {podeEditar && (
-                        <TableActionButton
-                          variant="edit"
-                          title="Editar Pessoa"
-                          icon={<Pencil className="w-4 h-4" />}
-                          onClick={() => handleOpenEdit(p)}
-                        />
-                      )}
-                      {podeExcluir && (
-                        <TableActionButton
-                          variant="delete"
-                          title="Excluir Pessoa"
-                          icon={<Trash2 className="w-4 h-4" />}
-                          onClick={() => handleOpenDelete(p)}
-                        />
-                      )}
+                      <TableActionButton
+                        variant="edit"
+                        icon={<Pencil className="w-4 h-4" />}
+                        onClick={() => handleOpenEdit(p)}
+                        {...propsAcao(P.PESSOAS_EDITAR, 'Editar Pessoa')}
+                      />
+                      <TableActionButton
+                        variant="delete"
+                        icon={<Trash2 className="w-4 h-4" />}
+                        onClick={() => handleOpenDelete(p)}
+                        {...propsAcao(P.PESSOAS_EXCLUIR, 'Excluir Pessoa')}
+                      />
                     </TableActions>
                   </TableCell>
                 </TableRow>

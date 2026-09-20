@@ -13,7 +13,7 @@ import {
 import { empresaService } from '../../services/empresaService';
 import { Empresa, EmpresaPayload } from '../../types/empresa';
 import { useAuthStore } from '../../store/useAuthStore';
-import { usePermissao } from '../../hooks/usePermissao';
+import { usePermissao, SEM_PERMISSAO } from '../../hooks/usePermissao';
 import { P } from '../../types/permissao';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -170,10 +170,16 @@ export const EmpresaPage: React.FC = () => {
             Dados cadastrais da sua empresa, usados em documentos e na identificação do sistema.
           </p>
         </div>
-        {empresa && podeEditar && !editando && (
-          <Button leftIcon={<Pencil className="w-4 h-4" />} onClick={abrirEdicao}>
-            Editar dados
-          </Button>
+        {empresa && !editando && (
+          <span title={podeEditar ? undefined : SEM_PERMISSAO}>
+            <Button
+              leftIcon={<Pencil className="w-4 h-4" />}
+              onClick={abrirEdicao}
+              disabled={!podeEditar}
+            >
+              Editar dados
+            </Button>
+          </span>
         )}
       </div>
 

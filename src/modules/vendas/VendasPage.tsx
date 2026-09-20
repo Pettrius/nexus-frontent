@@ -41,9 +41,12 @@ import {
   Pencil,
 } from 'lucide-react';
 import { useFilterStore, formatYMD } from '../../store/useFilterStore';
+import { usePermissao, SEM_PERMISSAO } from '../../hooks/usePermissao';
+import { P } from '../../types/permissao';
 
 export const VendasPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { pode, propsAcao } = usePermissao();
   
   // Filtros Globais Persistidos
   const {
@@ -232,14 +235,17 @@ export const VendasPage: React.FC = () => {
           <Button variant="outline" size="md" onClick={() => refetch()} title="Atualizar listagem">
             <RefreshCw className="w-4 h-4" />
           </Button>
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={handleOpenNovaVenda}
-          >
-            Iniciar Venda
-          </Button>
+          <span title={pode(P.VENDAS_CRIAR) ? undefined : SEM_PERMISSAO}>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={handleOpenNovaVenda}
+              disabled={!pode(P.VENDAS_CRIAR)}
+            >
+              Iniciar Venda
+            </Button>
+          </span>
         </div>
       </div>
 
@@ -409,17 +415,17 @@ export const VendasPage: React.FC = () => {
                         {venda.status === 'prospecto' && (
                           <TableActionButton
                             variant="edit"
-                            title="Editar Orçamento / Venda em Aberto"
                             icon={<Pencil className="w-4 h-4" />}
                             onClick={() => handleOpenEditarVenda(venda)}
+                            {...propsAcao(P.VENDAS_EDITAR, 'Editar Orçamento / Venda em Aberto')}
                           />
                         )}
                         {venda.status !== 'cancelada' && (
                           <TableActionButton
                             variant="warning"
-                            title="Cancelar Venda"
                             icon={<Ban className="w-4 h-4" />}
                             onClick={() => handleOpenCancelar(venda)}
+                            {...propsAcao(P.VENDAS_CANCELAR, 'Cancelar Venda')}
                           />
                         )}
                       </TableActions>
