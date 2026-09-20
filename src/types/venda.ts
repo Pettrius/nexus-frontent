@@ -36,6 +36,10 @@ export interface VendaPayload {
   vendedor_id?: number | null;
   percentual_desconto?: number;
   desconto_percentual?: number;
+  /** Como o desconto foi informado: em % ou em reais. */
+  desconto_tipo?: 'percentual' | 'valor';
+  /** Valor em reais quando desconto_tipo = 'valor'. */
+  desconto_valor?: number;
   status?: 'prospecto' | 'concluida' | 'cancelada';
   observacoes?: string;
   itens: ItemVendaPayload[];
@@ -50,6 +54,8 @@ export interface Venda {
   vendedor_id?: number | null;
   vendedor_nome?: string;
   valor_sem_desconto: number | string;
+  desconto_tipo?: 'percentual' | 'valor';
+  desconto_valor?: number | string;
   percentual_desconto: number | string;
   valor_com_desconto: number | string;
   valor_taxa_pagamento: number | string;

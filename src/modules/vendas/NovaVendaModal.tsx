@@ -33,6 +33,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
   const queryClient = useQueryClient();
   const [clienteId, setClienteId] = useState<number | null>(null);
   const [descontoPerc, setDescontoPerc] = useState<number | ''>('');
+  const [descontoTipo, setDescontoTipo] = useState<'percentual' | 'valor'>('percentual');
+  const [descontoValor, setDescontoValor] = useState<number | ''>('');
   const [observacoes, setObservacoes] = useState('');
   const [itens, setItens] = useState<ItemVendaPayload[]>([]);
   const [pagamentos, setPagamentos] = useState<PagamentoVendaPayload[]>([]);
@@ -46,6 +48,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
   // Form selection state for new payment
   const [selectedFormaId, setSelectedFormaId] = useState<number | ''>('');
   const [pagamentoValor, setPagamentoValor] = useState<number | ''>('');
+  // Enquanto o operador não digitar um valor próprio, o campo acompanha o que
+  // falta receber (inclusive quando itens ou desconto mudam).
+  const [pagamentoEditado, setPagamentoEditado] = useState(false);
   const [valorRecebidoDinheiro, setValorRecebidoDinheiro] = useState<number | ''>('');
 
   // Efeito para carregar dados ao editar ou limpar ao criar
@@ -54,7 +59,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
 
     if (vendaParaEditar) {
       setClienteId(vendaParaEditar.cliente_id || null);
+      setDescontoTipo(vendaParaEditar.desconto_tipo === 'valor' ? 'valor' : 'percentual');
       setDescontoPerc(toNumber(vendaParaEditar.percentual_desconto) || '');
+      setDescontoValor(toNumber(vendaParaEditar.desconto_valor) || '');
       setObservacoes(vendaParaEditar.observacoes || '');
       setErrorMsg(null);
       setSelectedProdId('');
@@ -63,6 +70,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       setSelectedFormaId('');
       setPagamentoValor('');
       setValorRecebidoDinheiro('');
+      setPagamentoEditado(false);
 
       Promise.all([
         vendaService.obterItens(vendaParaEditar.id),
@@ -89,7 +97,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
         });
     } else {
       setClienteId(null);
+      setDescontoTipo('percentual');
       setDescontoPerc('');
+      setDescontoValor('');
       setObservacoes('');
       setItens([]);
       setPagamentos([]);
@@ -100,6 +110,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       setSelectedFormaId('');
       setPagamentoValor('');
       setValorRecebidoDinheiro('');
+      setPagamentoEditado(false);
     }
   }, [isOpen, vendaParaEditar]);
 
@@ -166,22 +177,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
     return toNumber(selectedProdutoObj.saldo_atual ?? selectedProdutoObj.estoque_atual ?? 0);
   }, [selectedProdutoObj]);
 
-  // Reset form when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setClienteId(null);
-      setDescontoPerc('');
-      setObservacoes('');
-      setItens([]);
-      setPagamentos([]);
-      setErrorMsg(null);
-      setSelectedProdId('');
-      setItemQtd(1);
-      setItemPreco('');
-      setValorRecebidoDinheiro('');
-      setPagamentoValor('');
-    }
-  }, [isOpen]);
+  // (o reset ao abrir é feito no efeito acima, que também trata a edição —
+  // um segundo efeito duplicado limpava o cliente e o desconto da venda editada)
 
   const selectedFormaObj = useMemo(() => {
     return formasPagamento.find((f) => f.id === selectedFormaId);
@@ -241,6 +238,11 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       return;
     }
 
+    if (Number(itemPreco) <= 0) {
+      setErrorMsg('Informe um preço unitário maior que zero.');
+      return;
+    }
+
     const existingIndex = itens.findIndex((i) => i.produto_id === selectedProdId);
     const currentQtdInCart = existingIndex >= 0 ? itens[existingIndex].quantidade : 0;
     const totalDesiredQtd = currentQtdInCart + qtdNum;
@@ -253,8 +255,12 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
     }
 
     if (existingIndex >= 0) {
-      const updated = [...itens];
-      updated[existingIndex].quantidade = totalDesiredQtd;
+      // Mantém uma linha só por produto, adotando o preço informado agora.
+      const updated = itens.map((item, i) =>
+        i === existingIndex
+          ? { ...item, quantidade: totalDesiredQtd, preco_unitario: Number(itemPreco) || item.preco_unitario }
+          : item
+      );
       setItens(updated);
     } else {
       setItens([
@@ -279,6 +285,23 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
   const handleAddPagamento = () => {
     const val = Number(pagamentoValor) || 0;
     if (!selectedFormaId || val <= 0) return;
+    setErrorMsg(null);
+
+    if (itens.length === 0) {
+      setErrorMsg('Adicione os produtos antes de lançar o pagamento.');
+      return;
+    }
+
+    // O valor lançado é o que o cliente deve, não o que ele entregou em mãos —
+    // dinheiro a mais aparece como troco, sem virar pagamento.
+    if (val - saldoRestante > 0.01) {
+      setErrorMsg(
+        `O valor lançado (R$ ${formatMoney(val)}) passa do que falta receber (R$ ${formatMoney(saldoRestante)}). ` +
+          'Ajuste o valor ou o desconto da venda.'
+      );
+      return;
+    }
+
     setPagamentos([
       ...pagamentos,
       {
@@ -287,8 +310,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       },
     ]);
     setSelectedFormaId('');
-    setPagamentoValor('');
     setValorRecebidoDinheiro('');
+    setPagamentoEditado(false); // o efeito preenche com o que ainda falta
   };
 
   const handleRemovePagamento = (index: number) => {
@@ -297,10 +320,19 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
 
   // Calculations
   const subtotalItens = itens.reduce((acc, curr) => acc + curr.quantidade * curr.preco_unitario, 0);
-  const valorDesconto = (subtotalItens * (Number(descontoPerc) || 0)) / 100;
+  const valorDesconto =
+    descontoTipo === 'valor'
+      ? Math.min(Number(descontoValor) || 0, subtotalItens)
+      : (subtotalItens * (Number(descontoPerc) || 0)) / 100;
   const valorLiquido = Math.max(0, subtotalItens - valorDesconto);
   const totalPago = pagamentos.reduce((acc, curr) => acc + curr.valor, 0);
   const saldoRestante = Math.max(0, valorLiquido - totalPago);
+
+  // Sugere automaticamente o valor que falta lançar
+  useEffect(() => {
+    if (pagamentoEditado) return;
+    setPagamentoValor(saldoRestante > 0 ? Number(saldoRestante.toFixed(2)) : '');
+  }, [saldoRestante, pagamentoEditado]);
 
   const createVendaMutation = useMutation({
     mutationFn: (payload: VendaPayload) => vendaService.criar(payload),
@@ -366,7 +398,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
 
     const payload: VendaPayload = {
       cliente_id: clienteId ? Number(clienteId) : null,
-      percentual_desconto: Number(descontoPerc) || 0,
+      desconto_tipo: descontoTipo,
+      desconto_valor: descontoTipo === 'valor' ? Number(descontoValor) || 0 : 0,
+      percentual_desconto: descontoTipo === 'percentual' ? Number(descontoPerc) || 0 : 0,
       status: 'prospecto',
       observacoes,
       itens,
@@ -404,7 +438,9 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
 
     const payload: VendaPayload = {
       cliente_id: clienteId ? Number(clienteId) : null,
-      percentual_desconto: Number(descontoPerc) || 0,
+      desconto_tipo: descontoTipo,
+      desconto_valor: descontoTipo === 'valor' ? Number(descontoValor) || 0 : 0,
+      percentual_desconto: descontoTipo === 'percentual' ? Number(descontoPerc) || 0 : 0,
       status: 'concluida',
       observacoes,
       itens,
@@ -436,30 +472,20 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       maxWidth="4xl"
     >
       <div className="space-y-6">
+        {/* Erros do topo (produto/pagamento) — o resumo repete o aviso junto dos
+            botões, para o usuário enxergar de onde estiver na tela. */}
         <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
         {/* Cliente */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SearchableSelect
-            label="Cliente "
-            placeholder="Consumidor Final (ou pesquise o cliente cadastrado)..."
-            value={clienteId || ''}
-            onChange={(val) => setClienteId(val ? Number(val) : null)}
-            options={clienteOptions}
-            clearable={true}
-            emptyMessage="Nenhum cliente localizado."
-          />
-
-          <Input
-            label="Desconto no Total (%)"
-            type="number"
-            min="0"
-            max="100"
-            placeholder="0"
-            value={descontoPerc}
-            onChange={(e) => setDescontoPerc(e.target.value === '' ? '' : Number(e.target.value))}
-          />
-        </div>
+        <SearchableSelect
+          label="Cliente "
+          placeholder="Consumidor Final (ou pesquise o cliente cadastrado)..."
+          value={clienteId || ''}
+          onChange={(val) => setClienteId(val ? Number(val) : null)}
+          options={clienteOptions}
+          clearable={true}
+          emptyMessage="Nenhum cliente localizado."
+        />
 
         {/* Adicionar Produto Area */}
         <div className="bg-[#F4F7FA] dark:bg-[#001C3E] p-4 rounded-xl border border-[#002B5B]/10 dark:border-white/15 space-y-3 transition-colors">
@@ -567,6 +593,20 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
           </table>
         </div>
 
+        {/* Observações da venda */}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-[#5E6878] dark:text-[#9BBEC8]">
+            Observações da venda (opcional)
+          </label>
+          <textarea
+            rows={2}
+            placeholder="Ex: entrega agendada para sexta, pedido do cliente por telefone..."
+            value={observacoes}
+            onChange={(e) => setObservacoes(e.target.value)}
+            className="w-full bg-white dark:bg-[#001C3E] text-[#2E3644] dark:text-white placeholder:text-[#8B95A3] dark:placeholder:text-[#9BBEC8]/50 text-sm rounded-xl border border-[#002B5B]/14 dark:border-white/15 px-3.5 py-2.5 outline-none transition-all focus:border-[#002B5B] dark:focus:border-[#427D9D] focus:ring-2 focus:ring-[#002B5B]/10 dark:focus:ring-[#427D9D]/20 resize-y"
+          />
+        </div>
+
         {/* Area Pagamentos */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {/* Adicionar Pagamento */}
@@ -580,11 +620,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
                 label="Selecione a Forma"
                 value={selectedFormaId}
                 onChange={(e) => {
-                  const fId = Number(e.target.value);
-                  setSelectedFormaId(fId);
+                  setSelectedFormaId(Number(e.target.value));
                   setValorRecebidoDinheiro('');
-                  if (saldoRestante > 0) setPagamentoValor(Number(saldoRestante.toFixed(2)));
-                  else setPagamentoValor('');
                 }}
                 options={[
                   { label: '-- Selecione a Forma --', value: '' },
@@ -628,9 +665,12 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
                   label="Valor a Lançar (R$)"
                   type="number"
                   step="0.01"
-                  placeholder="0.00"
+                  placeholder={saldoRestante > 0 ? formatMoney(saldoRestante) : '0.00'}
                   value={pagamentoValor}
-                  onChange={(e) => setPagamentoValor(e.target.value === '' ? '' : Number(e.target.value))}
+                  onChange={(e) => {
+                    setPagamentoEditado(true);
+                    setPagamentoValor(e.target.value === '' ? '' : Number(e.target.value));
+                  }}
                 />
                 <Button
                   type="button"
@@ -685,12 +725,71 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
                 <span>Subtotal Itens:</span>
                 <span className="font-semibold num-tabular">R$ {formatMoney(subtotalItens)}</span>
               </div>
-              <div className="flex justify-between text-white/80">
-                <span>Desconto ({descontoPerc}%):</span>
-                <span className="font-semibold text-[#9BBEC8] num-tabular">
-                  - R$ {formatMoney(valorDesconto)}
-                </span>
+              {/* Desconto no fechamento: só faz sentido depois que há itens */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-white/80">Desconto:</span>
+                <div className="flex items-center gap-2">
+                  {/* Alternador % / R$ */}
+                  <div className="flex rounded-lg overflow-hidden border border-white/25">
+                    {(['percentual', 'valor'] as const).map((tipo) => (
+                      <button
+                        key={tipo}
+                        type="button"
+                        disabled={itens.length === 0}
+                        onClick={() => setDescontoTipo(tipo)}
+                        className={`px-2.5 py-1 text-xs font-bold transition-colors disabled:opacity-40 ${
+                          descontoTipo === tipo ? 'bg-white text-[#002B5B]' : 'text-white/80 hover:bg-white/10'
+                        }`}
+                      >
+                        {tipo === 'percentual' ? '%' : 'R$'}
+                      </button>
+                    ))}
+                  </div>
+
+                  {descontoTipo === 'percentual' ? (
+                    <input
+                      aria-label="Desconto em percentual"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      placeholder="0"
+                      value={descontoPerc}
+                      disabled={itens.length === 0}
+                      onChange={(e) => {
+                        if (e.target.value === '') return setDescontoPerc('');
+                        // Acima de 100% o desconto zeraria a venda; trava em 0–100.
+                        setDescontoPerc(Math.min(100, Math.max(0, Number(e.target.value))));
+                      }}
+                      className="w-20 text-right bg-white/10 border border-white/25 rounded-lg px-2 py-1 text-white num-tabular outline-none focus:border-white/60 disabled:opacity-40 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  ) : (
+                    <input
+                      aria-label="Desconto em reais"
+                      type="number"
+                      min="0"
+                      max={subtotalItens}
+                      step="0.01"
+                      placeholder="0,00"
+                      value={descontoValor}
+                      disabled={itens.length === 0}
+                      onChange={(e) => {
+                        if (e.target.value === '') return setDescontoValor('');
+                        // O desconto não pode passar do total dos itens.
+                        setDescontoValor(Math.min(subtotalItens, Math.max(0, Number(e.target.value))));
+                      }}
+                      className="w-24 text-right bg-white/10 border border-white/25 rounded-lg px-2 py-1 text-white num-tabular outline-none focus:border-white/60 disabled:opacity-40 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  )}
+
+                  <span className="font-semibold text-[#9BBEC8] num-tabular w-24 text-right">
+                    {descontoTipo === 'percentual'
+                      ? `- R$ ${formatMoney(valorDesconto)}`
+                      : `${subtotalItens > 0 ? ((valorDesconto / subtotalItens) * 100).toFixed(2) : '0.00'}%`}
+                  </span>
+                </div>
               </div>
+
               <div className="flex justify-between text-base font-extrabold text-white pt-1">
                 <span>Valor Líquido:</span>
                 <span className="num-tabular">R$ {formatMoney(valorLiquido)}</span>
@@ -699,6 +798,14 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
                 <span>Total Lançado:</span>
                 <span className="num-tabular">R$ {formatMoney(totalPago)}</span>
               </div>
+              {itens.length > 0 && (
+                <div className="flex justify-between text-xs font-bold text-[#FCD34D]">
+                  <span>{totalPago > valorLiquido ? 'Lançado a mais:' : 'Falta lançar:'}</span>
+                  <span className="num-tabular">
+                    R$ {formatMoney(Math.abs(valorLiquido - totalPago))}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Alerta de erro contextual acima dos botões de ação */}
