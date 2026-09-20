@@ -6,7 +6,13 @@ import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Badge } from '../../components/ui/Badge';
 import { financeiroService } from '../../services/financeiroService';
-import { FormaPagamentoPayload, CategoriaFinanceiraPayload } from '../../types/financeiro';
+import {
+  CategoriaFinanceira,
+  CategoriaFinanceiraPayload,
+  FormaPagamento,
+  FormaPagamentoPayload,
+} from '../../types/financeiro';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { toNumber, formatMoney } from '../../utils/formatters';
 import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
 import { toast } from '../../store/useToastStore';
@@ -15,6 +21,7 @@ import {
   CreditCard,
   Layers,
   Plus,
+  Pencil,
   Trash2,
   Percent,
   Calendar,
@@ -34,16 +41,26 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
   const [activeTab, setActiveTab] = useState<'formas' | 'categorias'>('formas');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Form states - Forma de Pagamento
+  // Item em exclusão (confirmação) — a API recusa remover o que já está em uso
+  const [itemParaExcluir, setItemParaExcluir] = useState<
+    { tipo: 'forma' | 'categoria'; id: number; nome: string } | null
+  >(null);
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null);
+
+  // Form states - Forma de Pagamento (null = cadastrando, id = editando)
+  const [formaEditandoId, setFormaEditandoId] = useState<number | null>(null);
   const [isAddingForma, setIsAddingForma] = useState(false);
   const [formaData, setFormaData] = useState<FormaPagamentoPayload>({
     nome: '',
     taxa_percentual: 0,
     taxa_fixa: 0,
     dias_recebimento: 0,
+    numero_parcelas: 1,
+    intervalo_dias: 30,
   });
 
-  // Form states - Categoria Financeira
+  // Form states - Categoria Financeira (null = cadastrando, id = editando)
+  const [categoriaEditandoId, setCategoriaEditandoId] = useState<number | null>(null);
   const [isAddingCategoria, setIsAddingCategoria] = useState(false);
   const [categoriaData, setCategoriaData] = useState<CategoriaFinanceiraPayload>({
     nome: '',
@@ -69,9 +86,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
     mutationFn: (payload: FormaPagamentoPayload) => financeiroService.criarFormaPagamento(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['formasPagamento'] });
-      setIsAddingForma(false);
-      setFormaData({ nome: '', taxa_percentual: 0, taxa_fixa: 0, dias_recebimento: 0 });
-      setErrorMsg(null);
+      fecharFormaForm();
       toast.success('Forma de pagamento cadastrada com sucesso!');
     },
     onError: (err: unknown) => {
@@ -84,9 +99,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
     mutationFn: (payload: CategoriaFinanceiraPayload) => financeiroService.criarCategoria(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categoriasFinanceiras'] });
-      setIsAddingCategoria(false);
-      setCategoriaData({ nome: '', tipo: 'despesa', descricao: '' });
-      setErrorMsg(null);
+      fecharCategoriaForm();
       toast.success('Categoria financeira cadastrada com sucesso!');
     },
     onError: (err: unknown) => {
@@ -95,21 +108,112 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
     },
   });
 
+  const updateFormaMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<FormaPagamentoPayload> }) =>
+      financeiroService.atualizarFormaPagamento(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['formasPagamento'] });
+      fecharFormaForm();
+      toast.success('Forma de pagamento atualizada!');
+    },
+    onError: (err: unknown) => setErrorMsg(parseApiError(err, 'Erro ao atualizar forma de pagamento.').message),
+  });
+
+  const updateCategoriaMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<CategoriaFinanceiraPayload> }) =>
+      financeiroService.atualizarCategoria(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categoriasFinanceiras'] });
+      fecharCategoriaForm();
+      toast.success('Categoria atualizada!');
+    },
+    onError: (err: unknown) => setErrorMsg(parseApiError(err, 'Erro ao atualizar categoria.').message),
+  });
+
+  const excluirMutation = useMutation({
+    mutationFn: ({ tipo, id }: { tipo: 'forma' | 'categoria'; id: number }) =>
+      tipo === 'forma'
+        ? financeiroService.deletarFormaPagamento(id)
+        : financeiroService.deletarCategoria(id),
+    onSuccess: (_data, variaveis) => {
+      queryClient.invalidateQueries({
+        queryKey: [variaveis.tipo === 'forma' ? 'formasPagamento' : 'categoriasFinanceiras'],
+      });
+      setItemParaExcluir(null);
+      setErroExclusao(null);
+      toast.success(variaveis.tipo === 'forma' ? 'Forma de pagamento excluída.' : 'Categoria excluída.');
+    },
+    onError: (err: unknown) => {
+      setErroExclusao(
+        parseApiError(
+          err,
+          'Não foi possível excluir. Verifique se o item já está sendo usado em lançamentos ou vendas.'
+        ).message
+      );
+    },
+  });
+
+  function fecharFormaForm() {
+    setIsAddingForma(false);
+    setFormaEditandoId(null);
+    setFormaData({ nome: '', taxa_percentual: 0, taxa_fixa: 0, dias_recebimento: 0, numero_parcelas: 1, intervalo_dias: 30 });
+    setErrorMsg(null);
+  }
+
+  function fecharCategoriaForm() {
+    setIsAddingCategoria(false);
+    setCategoriaEditandoId(null);
+    setCategoriaData({ nome: '', tipo: 'despesa', descricao: '' });
+    setErrorMsg(null);
+  }
+
+  const abrirEdicaoForma = (f: FormaPagamento) => {
+    setFormaData({
+      nome: f.nome,
+      taxa_percentual: toNumber(f.taxa_percentual),
+      taxa_fixa: toNumber(f.taxa_fixa),
+      dias_recebimento: toNumber(f.dias_recebimento),
+      numero_parcelas: toNumber(f.numero_parcelas) || 1,
+      intervalo_dias: toNumber(f.intervalo_dias) || 30,
+    });
+    setFormaEditandoId(f.id);
+    setIsAddingForma(true);
+    setErrorMsg(null);
+  };
+
+  const abrirEdicaoCategoria = (c: CategoriaFinanceira) => {
+    setCategoriaData({ nome: c.nome, tipo: c.tipo, descricao: c.descricao || '' });
+    setCategoriaEditandoId(c.id);
+    setIsAddingCategoria(true);
+    setErrorMsg(null);
+  };
+
   const handleSaveForma = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formaData.nome.trim()) return;
-    createFormaMutation.mutate({
+    const payload = {
       ...formaData,
       taxa_percentual: Number(formaData.taxa_percentual),
       taxa_fixa: Number(formaData.taxa_fixa),
       dias_recebimento: Number(formaData.dias_recebimento),
-    });
+      numero_parcelas: Number(formaData.numero_parcelas) || 1,
+      intervalo_dias: Number(formaData.intervalo_dias) || 30,
+    };
+    if (formaEditandoId !== null) {
+      updateFormaMutation.mutate({ id: formaEditandoId, payload });
+    } else {
+      createFormaMutation.mutate(payload);
+    }
   };
 
   const handleSaveCategoria = (e: React.FormEvent) => {
     e.preventDefault();
     if (!categoriaData.nome.trim()) return;
-    createCategoriaMutation.mutate(categoriaData);
+    if (categoriaEditandoId !== null) {
+      updateCategoriaMutation.mutate({ id: categoriaEditandoId, payload: categoriaData });
+    } else {
+      createCategoriaMutation.mutate(categoriaData);
+    }
   };
 
   return (
@@ -181,7 +285,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
             {isAddingForma && (
               <form onSubmit={handleSaveForma} className="p-4 bg-[#F4F7FA] dark:bg-[#001C3E] rounded-2xl border border-[#002B5B]/10 dark:border-white/15 space-y-3 animate-in fade-in duration-150 transition-colors">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white block">
-                  Cadastrar Forma de Pagamento
+                  {formaEditandoId !== null ? 'Editar Forma de Pagamento' : 'Cadastrar Forma de Pagamento'}
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -224,17 +328,60 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                     value={formaData.dias_recebimento === 0 ? '' : formaData.dias_recebimento}
                     onChange={(e) => setFormaData({ ...formaData, dias_recebimento: e.target.value === '' ? 0 : Number(e.target.value) })}
                     leftIcon={<Calendar className="w-3.5 h-3.5" />}
+                    helperText="Prazo até a 1ª parcela"
                   />
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    label="Número de Parcelas"
+                    type="number"
+                    min="1"
+                    max="36"
+                    placeholder="1"
+                    value={formaData.numero_parcelas}
+                    onChange={(e) =>
+                      setFormaData({ ...formaData, numero_parcelas: e.target.value === '' ? 1 : Number(e.target.value) })
+                    }
+                    helperText="Em quantas vezes a operadora repassa"
+                  />
+
+                  <Input
+                    label="Intervalo entre Parcelas (Dias)"
+                    type="number"
+                    min="1"
+                    max="365"
+                    placeholder="30"
+                    value={formaData.intervalo_dias}
+                    onChange={(e) =>
+                      setFormaData({ ...formaData, intervalo_dias: e.target.value === '' ? 30 : Number(e.target.value) })
+                    }
+                    disabled={Number(formaData.numero_parcelas) <= 1}
+                    helperText={Number(formaData.numero_parcelas) <= 1 ? 'Só se aplica a parcelamentos' : 'Ex: 30 para mensal'}
+                  />
+                </div>
+
+                {Number(formaData.numero_parcelas) > 1 && (
+                  <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8] bg-[#EDF1F6] dark:bg-white/5 rounded-lg px-3 py-2">
+                    Uma venda de R$ 100,00 nesta forma gera {Number(formaData.numero_parcelas)} títulos de{' '}
+                    R$ {(100 / Number(formaData.numero_parcelas)).toFixed(2).replace('.', ',')}, vencendo a cada{' '}
+                    {Number(formaData.intervalo_dias)} dias a partir de D+{Number(formaData.dias_recebimento)}.
+                  </p>
+                )}
 
                 <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingForma(false)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={fecharFormaForm}>
                     Cancelar
                   </Button>
-                  <Button type="submit" variant="primary" size="sm" isLoading={createFormaMutation.isPending}>
-                    Salvar Forma
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    isLoading={createFormaMutation.isPending || updateFormaMutation.isPending}
+                  >
+                    {formaEditandoId !== null ? 'Salvar Alterações' : 'Salvar Forma'}
                   </Button>
                 </div>
               </form>
@@ -266,13 +413,46 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                             <span>Taxa Fixa: <strong className="text-[#002B5B] dark:text-white">R$ {formatMoney(f.taxa_fixa)}</strong></span>
                           )}
                           <span>Compensação: <strong className="text-[#002B5B] dark:text-white">{f.dias_recebimento} dias</strong></span>
+                          {toNumber(f.numero_parcelas) > 1 && (
+                            <span>
+                              Parcelas:{' '}
+                              <strong className="text-[#002B5B] dark:text-white">
+                                {toNumber(f.numero_parcelas)}x a cada {toNumber(f.intervalo_dias)} dias
+                              </strong>
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    <Badge variant="info">
-                      {f.dias_recebimento === 0 ? 'Imediato (D+0)' : `D+${f.dias_recebimento}`}
-                    </Badge>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {<Badge variant="info">
+                        {toNumber(f.numero_parcelas) > 1
+                          ? `${toNumber(f.numero_parcelas)}x · D+${f.dias_recebimento}`
+                          : f.dias_recebimento === 0
+                          ? 'Imediato (D+0)'
+                          : `D+${f.dias_recebimento}`}
+                      </Badge>}
+                      <button
+                        type="button"
+                        title="Editar"
+                        onClick={() => abrirEdicaoForma(f)}
+                        className="p-1.5 rounded-lg text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Excluir"
+                        onClick={() => {
+                          setErroExclusao(null);
+                          setItemParaExcluir({ tipo: 'forma', id: f.id, nome: f.nome });
+                        }}
+                        className="p-1.5 rounded-lg text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -303,7 +483,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
             {isAddingCategoria && (
               <form onSubmit={handleSaveCategoria} className="p-4 bg-[#F4F7FA] dark:bg-[#001C3E] rounded-2xl border border-[#002B5B]/10 dark:border-white/15 space-y-3 animate-in fade-in duration-150 transition-colors">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#002B5B] dark:text-white block">
-                  Cadastrar Categoria / Centro de Custo
+                  {categoriaEditandoId !== null ? 'Editar Categoria / Centro de Custo' : 'Cadastrar Categoria / Centro de Custo'}
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -338,11 +518,16 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                 <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingCategoria(false)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={fecharCategoriaForm}>
                     Cancelar
                   </Button>
-                  <Button type="submit" variant="primary" size="sm" isLoading={createCategoriaMutation.isPending}>
-                    Salvar Categoria
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    isLoading={createCategoriaMutation.isPending || updateCategoriaMutation.isPending}
+                  >
+                    {categoriaEditandoId !== null ? 'Salvar Alterações' : 'Salvar Categoria'}
                   </Button>
                 </div>
               </form>
@@ -372,9 +557,30 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                       </div>
                     </div>
 
-                    <Badge variant={c.tipo === 'receita' ? 'success' : 'danger'}>
-                      {c.tipo === 'receita' ? 'Receita (Entrada)' : 'Despesa (Saída)'}
-                    </Badge>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {<Badge variant={c.tipo === 'receita' ? 'success' : 'danger'}>
+                        {c.tipo === 'receita' ? 'Receita (Entrada)' : 'Despesa (Saída)'}
+                      </Badge>}
+                      <button
+                        type="button"
+                        title="Editar"
+                        onClick={() => abrirEdicaoCategoria(c)}
+                        className="p-1.5 rounded-lg text-[#002B5B] dark:text-white hover:bg-[#002B5B]/5 dark:hover:bg-white/10 transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Excluir"
+                        onClick={() => {
+                          setErroExclusao(null);
+                          setItemParaExcluir({ tipo: 'categoria', id: c.id, nome: c.nome });
+                        }}
+                        className="p-1.5 rounded-lg text-[#C63B3B] dark:text-rose-400 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -388,6 +594,32 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
           </Button>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={!!itemParaExcluir}
+        onClose={() => {
+          if (!excluirMutation.isPending) {
+            setItemParaExcluir(null);
+            setErroExclusao(null);
+          }
+        }}
+        onConfirm={() => {
+          if (itemParaExcluir) {
+            excluirMutation.mutate({ tipo: itemParaExcluir.tipo, id: itemParaExcluir.id });
+          }
+        }}
+        variant="danger"
+        title={itemParaExcluir?.tipo === 'forma' ? 'Excluir forma de pagamento' : 'Excluir categoria'}
+        description={
+          itemParaExcluir?.tipo === 'forma'
+            ? 'Formas já usadas em vendas ou lançamentos não podem ser excluídas. Nesse caso, crie uma nova forma em vez de remover esta.'
+            : 'Categorias já usadas em lançamentos não podem ser excluídas.'
+        }
+        itemName={itemParaExcluir?.nome}
+        confirmText="Excluir"
+        isLoading={excluirMutation.isPending}
+        error={erroExclusao}
+      />
     </Modal>
   );
 };

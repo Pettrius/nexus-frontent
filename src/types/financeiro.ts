@@ -3,7 +3,12 @@ export interface FormaPagamento {
   nome: string;
   taxa_percentual: number | string;
   taxa_fixa: number | string;
+  /** Dias até o recebimento da 1ª parcela. */
   dias_recebimento: number | string;
+  /** Em quantas vezes a operadora repassa o valor. */
+  numero_parcelas: number | string;
+  /** Dias entre uma parcela e a seguinte. */
+  intervalo_dias: number | string;
 }
 
 export type FormaPagamentoPayload = Omit<FormaPagamento, 'id'>;
@@ -49,3 +54,20 @@ export interface TituloFinanceiroPayload {
   observacoes?: string;
 }
 
+
+/** Totais calculados pelo backend sobre todos os títulos (GET /titulos/resumo). */
+export interface ResumoFinanceiro {
+  total_a_receber: number | string;
+  quantidade_a_receber: number;
+  total_a_pagar: number | string;
+  quantidade_a_pagar: number;
+  saldo_previsto: number | string;
+
+  total_recebido: number | string;
+  total_pago: number | string;
+  saldo_realizado: number | string;
+
+  total_vencido_a_receber: number | string;
+  total_vencido_a_pagar: number | string;
+  quantidade_vencidos: number;
+}

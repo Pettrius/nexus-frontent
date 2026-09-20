@@ -55,9 +55,12 @@ import {
   DataTipoTituloFilter,
   formatYMD,
 } from '../../store/useFilterStore';
+import { usePermissao, SEM_PERMISSAO } from '../../hooks/usePermissao';
+import { P } from '../../types/permissao';
 
 export const FinanceiroPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { pode, propsAcao } = usePermissao();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -104,6 +107,13 @@ export const FinanceiroPage: React.FC = () => {
     queryFn: () => financeiroService.listarTitulos({ limit: 200 }),
   });
 
+  // KPIs calculados no banco, sobre todos os títulos (a lista abaixo é paginada
+  // e somar só o que está carregado daria totais errados).
+  const { data: resumo } = useQuery({
+    queryKey: ['titulos-resumo'],
+    queryFn: financeiroService.obterResumo,
+  });
+
   const { data: pessoas = [] } = useQuery({
     queryKey: ['pessoas'],
     queryFn: () => pessoaService.listar(),
@@ -133,6 +143,7 @@ export const FinanceiroPage: React.FC = () => {
     mutationFn: (id: number) => financeiroService.liquidarTitulo(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos-resumo'] });
       toast.success('Título liquidado / baixado com sucesso!');
     },
   });
@@ -141,6 +152,7 @@ export const FinanceiroPage: React.FC = () => {
     mutationFn: (id: number) => financeiroService.cancelarTitulo(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos-resumo'] });
       toast.success('Título cancelado com sucesso!');
     },
   });
@@ -149,52 +161,23 @@ export const FinanceiroPage: React.FC = () => {
     mutationFn: (id: number) => financeiroService.deletarTitulo(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['titulos'] });
+      queryClient.invalidateQueries({ queryKey: ['titulos-resumo'] });
       toast.success('Título financeiro excluído com sucesso!');
     },
   });
 
   // KPIs Consolidados
-  const kpis = useMemo(() => {
-    let totalAReceber = 0;
-    let countReceber = 0;
-    let totalAPagar = 0;
-    let countPagar = 0;
-    let totalLiquidadoReceitas = 0;
-    let totalLiquidadoDespesas = 0;
-
-    titulos.forEach((t) => {
-      const val = toNumber(t.valor);
-      if (t.tipo === 'receita') {
-        if (t.status === 'pendente') {
-          totalAReceber += val;
-          countReceber += 1;
-        } else if (t.status === 'pago') {
-          totalLiquidadoReceitas += val;
-        }
-      } else if (t.tipo === 'despesa') {
-        if (t.status === 'pendente') {
-          totalAPagar += val;
-          countPagar += 1;
-        } else if (t.status === 'pago') {
-          totalLiquidadoDespesas += val;
-        }
-      }
-    });
-
-    const saldoPrevisto = totalAReceber - totalAPagar;
-    const totalLiquidadoLiquido = totalLiquidadoReceitas - totalLiquidadoDespesas;
-
-    return {
-      totalAReceber,
-      countReceber,
-      totalAPagar,
-      countPagar,
-      saldoPrevisto,
-      totalLiquidadoReceitas,
-      totalLiquidadoDespesas,
-      totalLiquidadoLiquido,
-    };
-  }, [titulos]);
+  const kpis = {
+    totalAReceber: toNumber(resumo?.total_a_receber ?? 0),
+    countReceber: resumo?.quantidade_a_receber ?? 0,
+    totalAPagar: toNumber(resumo?.total_a_pagar ?? 0),
+    countPagar: resumo?.quantidade_a_pagar ?? 0,
+    saldoPrevisto: toNumber(resumo?.saldo_previsto ?? 0),
+    totalLiquidadoReceitas: toNumber(resumo?.total_recebido ?? 0),
+    totalLiquidadoDespesas: toNumber(resumo?.total_pago ?? 0),
+    totalLiquidadoLiquido: toNumber(resumo?.saldo_realizado ?? 0),
+    quantidadeVencidos: resumo?.quantidade_vencidos ?? 0,
+  };
 
   // Filtragem de Títulos com Suporte Unificado de Datas
   const filteredTitulos = useMemo(() => {
@@ -420,27 +403,37 @@ export const FinanceiroPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Button variant="outline" size="md" onClick={() => refetch()} title="Atualizar listagem">
+          <Button variant="outline" size="md" onClick={() => {
+              refetch();
+              queryClient.invalidateQueries({ queryKey: ['titulos-resumo'] });
+            }}
+            title="Atualizar listagem">
             <RefreshCw className="w-4 h-4" />
           </Button>
 
-          <Button
-            variant="outline"
-            size="md"
-            leftIcon={<Settings className="w-4 h-4 text-[#427D9D] dark:text-sky-300" />}
-            onClick={() => setIsConfigOpen(true)}
-          >
-            Configurações
-          </Button>
+          <span title={pode(P.FINANCEIRO_CONFIGURAR) ? undefined : SEM_PERMISSAO}>
+            <Button
+              variant="outline"
+              size="md"
+              leftIcon={<Settings className="w-4 h-4 text-[#427D9D] dark:text-sky-300" />}
+              onClick={() => setIsConfigOpen(true)}
+              disabled={!pode(P.FINANCEIRO_CONFIGURAR)}
+            >
+              Configurações
+            </Button>
+          </span>
 
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => handleOpenNovoTitulo('despesa')}
-          >
-            Novo Lançamento
-          </Button>
+          <span title={pode(P.FINANCEIRO_CRIAR) ? undefined : SEM_PERMISSAO}>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => handleOpenNovoTitulo('despesa')}
+              disabled={!pode(P.FINANCEIRO_CRIAR)}
+            >
+              Novo Lançamento
+            </Button>
+          </span>
         </div>
       </div>
 
@@ -820,35 +813,38 @@ export const FinanceiroPage: React.FC = () => {
                         {titulo.status === 'pendente' && (
                           <TableActionButton
                             variant="success"
-                            title={isReceita ? 'Quitar Parcela (Recebido)' : 'Quitar Parcela (Pago)'}
                             icon={<CheckCircle2 className="w-4 h-4" />}
                             onClick={() => handleLiquidar(titulo)}
+                            {...propsAcao(
+                              P.FINANCEIRO_EDITAR,
+                              isReceita ? 'Quitar Parcela (Recebido)' : 'Quitar Parcela (Pago)'
+                            )}
                           />
                         )}
 
                         {titulo.status === 'pendente' && (
                           <TableActionButton
                             variant="edit"
-                            title="Editar Lançamento"
                             icon={<Pencil className="w-4 h-4" />}
                             onClick={() => handleOpenEdit(titulo)}
+                            {...propsAcao(P.FINANCEIRO_EDITAR, 'Editar Lançamento')}
                           />
                         )}
 
                         {titulo.status !== 'cancelado' && titulo.status !== 'pago' && (
                           <TableActionButton
                             variant="warning"
-                            title="Cancelar Lançamento"
                             icon={<MinusCircle className="w-4 h-4" />}
                             onClick={() => handleCancelar(titulo)}
+                            {...propsAcao(P.FINANCEIRO_EDITAR, 'Cancelar Lançamento')}
                           />
                         )}
 
                         <TableActionButton
                           variant="delete"
-                          title="Excluir Registro"
                           icon={<Trash2 className="w-4 h-4" />}
                           onClick={() => handleDelete(titulo)}
+                          {...propsAcao(P.FINANCEIRO_EXCLUIR, 'Excluir Registro')}
                         />
                       </TableActions>
                     </TableCell>

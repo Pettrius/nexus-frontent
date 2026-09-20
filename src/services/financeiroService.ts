@@ -6,6 +6,7 @@ import {
   CategoriaFinanceiraPayload,
   TituloFinanceiro,
   TituloFinanceiroPayload,
+  ResumoFinanceiro,
 } from '../types/financeiro';
 
 export const financeiroService = {
@@ -72,6 +73,11 @@ export const financeiroService = {
 
   atualizarTitulo: async (id: number, payload: Partial<TituloFinanceiroPayload>): Promise<TituloFinanceiro> => {
     const response = await api.put<TituloFinanceiro>(`/titulos/${id}`, payload);
+    return response.data;
+  },
+
+  obterResumo: async (): Promise<ResumoFinanceiro> => {
+    const response = await api.get<ResumoFinanceiro>('/titulos/resumo');
     return response.data;
   },
 
