@@ -1,6 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { pessoaService } from '../../services/pessoaService';
+import { recorte } from '../../services/paginacao';
+import { useDebounce } from '../../hooks/useDebounce';
 import { Pessoa, PessoaPayload } from '../../types/pessoa';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -112,10 +114,22 @@ export const PessoasPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const { data: pessoas = [], isLoading } = useQuery({
-    queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar({ limit: 200 }),
+  // A busca vai ao servidor: sem o atraso, cada tecla viraria uma requisição.
+  const buscaServidor = useDebounce(searchTerm);
+
+  // A página e o filtro são resolvidos no banco, não no navegador.
+  const { data: pagina, isLoading } = useQuery({
+    queryKey: ['pessoas', { currentPage, itemsPerPage, busca: buscaServidor }],
+    queryFn: () =>
+      pessoaService.listarPagina({
+        ...recorte(currentPage, itemsPerPage),
+        busca: buscaServidor.trim() || undefined,
+      }),
+    placeholderData: keepPreviousData,  // a tabela não pisca ao trocar de página
   });
+
+  const pessoas = pagina?.itens ?? [];
+  const totalPessoas = pagina?.total ?? 0;
 
   // Papéis disponíveis para o select de colaborador
   const { data: papeis = [] } = useQuery({
@@ -254,39 +268,12 @@ export const PessoasPage: React.FC = () => {
     }
   };
 
-  const filteredPessoas = useMemo(() => {
-    const term = searchTerm.toLowerCase().trim();
-    const termDigits = unmask(term);
-
-    return pessoas.filter((p) => {
-      const matchNome = p.nome.toLowerCase().includes(term);
-      const matchEmail = Boolean(p.email && p.email.toLowerCase().includes(term));
-      const matchCidade = Boolean(p.cidade && p.cidade.toLowerCase().includes(term));
-      const matchBairro = Boolean(p.bairro && p.bairro.toLowerCase().includes(term));
-      const matchCpf = Boolean(
-        p.cpf_cnpj &&
-          (p.cpf_cnpj.toLowerCase().includes(term) ||
-            (termDigits && unmask(p.cpf_cnpj).includes(termDigits)))
-      );
-      const matchTel = Boolean(
-        p.telefone &&
-          (p.telefone.includes(term) || (termDigits && unmask(p.telefone).includes(termDigits)))
-      );
-
-      return matchNome || matchEmail || matchCidade || matchBairro || matchCpf || matchTel;
-    });
-  }, [pessoas, searchTerm]);
-
-  // Reseta página ao buscar ou alterar tamanho da página
+  // Buscar volta para a primeira página: a página 5 do filtro antigo não existe.
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, itemsPerPage]);
+  }, [buscaServidor, itemsPerPage]);
 
-  const totalPages = Math.ceil(filteredPessoas.length / itemsPerPage) || 1;
-  const paginatedPessoas = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredPessoas.slice(start, start + itemsPerPage);
-  }, [filteredPessoas, currentPage, itemsPerPage]);
+  const totalPages = Math.ceil(totalPessoas / itemsPerPage) || 1;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -394,7 +381,7 @@ export const PessoasPage: React.FC = () => {
           <TableBody>
             {isLoading ? (
               <TableLoading colSpan={5} message="Carregando pessoas..." />
-            ) : filteredPessoas.length === 0 ? (
+            ) : pessoas.length === 0 ? (
               <TableEmpty
                 colSpan={5}
                 message={
@@ -404,7 +391,7 @@ export const PessoasPage: React.FC = () => {
                 }
               />
             ) : (
-              paginatedPessoas.map((p) => (
+              pessoas.map((p) => (
                 <TableRow key={p.id}>
                   {/* Coluna 1: Nome e Documento */}
                   <TableCell>
@@ -526,11 +513,11 @@ export const PessoasPage: React.FC = () => {
         </Table>
 
         {/* Rodapé com Paginação */}
-        {filteredPessoas.length > 0 && (
+        {totalPessoas > 0 && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
-            totalItems={filteredPessoas.length}
+            totalItems={totalPessoas}
             itemsPerPage={itemsPerPage}
             onPageChange={(page) => setCurrentPage(page)}
             onItemsPerPageChange={(limit) => {

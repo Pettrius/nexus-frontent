@@ -1,7 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { vendaService } from '../../services/vendaService';
-import { pessoaService } from '../../services/pessoaService';
+import { recorte } from '../../services/paginacao';
+import { useDebounce } from '../../hooks/useDebounce';
 import { Venda } from '../../types/venda';
 import { formatMoney, toNumber } from '../../utils/formatters';
 import { NovaVendaModal } from './NovaVendaModal';
@@ -109,27 +110,27 @@ export const VendasPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const { data: vendas = [], isLoading, refetch } = useQuery({
-    queryKey: ['vendas'],
-    queryFn: () => vendaService.listar({ limit: 200 }),
+  // A busca vai ao servidor: sem o atraso, cada tecla viraria uma requisição.
+  const buscaServidor = useDebounce(searchTerm);
+
+  // Página, busca e período são resolvidos no banco, não no navegador.
+  const { data: pagina, isLoading, refetch } = useQuery({
+    queryKey: ['vendas', { currentPage, itemsPerPage, busca: buscaServidor, dataInicio, dataFim }],
+    queryFn: () =>
+      vendaService.listarPagina({
+        ...recorte(currentPage, itemsPerPage),
+        busca: buscaServidor.trim() || undefined,
+        data_inicio: dataInicio || undefined,
+        data_fim: dataFim || undefined,
+      }),
+    placeholderData: keepPreviousData,  // a tabela não pisca ao trocar de página
   });
 
-  const { data: pessoas = [] } = useQuery({
-    queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar(),
-  });
+  const vendas = pagina?.itens ?? [];
+  const totalVendas = pagina?.total ?? 0;
 
-  const pessoasMap = useMemo(() => {
-    return new Map(pessoas.map((p) => [p.id, p]));
-  }, [pessoas]);
-
-  const getClienteNome = (venda: Venda): string => {
-    if (venda.cliente_nome) return venda.cliente_nome;
-    if (venda.cliente_id && pessoasMap.has(venda.cliente_id)) {
-      return pessoasMap.get(venda.cliente_id)!.nome;
-    }
-    return 'Consumidor Final';
-  };
+  // O nome vem resolvido do backend; venda sem cliente é balcão.
+  const getClienteNome = (venda: Venda): string => venda.cliente_nome || 'Consumidor Final';
 
   const handleOpenDetalhes = (venda: Venda) => {
     setSelectedVendaDetalhes(venda);
@@ -161,54 +162,12 @@ export const VendasPage: React.FC = () => {
 
   const hasActiveFilters = Boolean(searchTerm || dataInicio || dataFim);
 
-  const filteredVendas = useMemo(() => {
-    return vendas.filter((venda) => {
-      // Filtro de texto / busca por cliente e número
-      if (searchTerm.trim()) {
-        const term = searchTerm.toLowerCase().trim();
-        const clienteNome = getClienteNome(venda).toLowerCase();
-        const numVenda = (venda.numero_venda || venda.id).toString();
-        const status = (venda.status || '').toLowerCase();
-        const obs = (venda.observacoes || '').toLowerCase();
-
-        const matches =
-          clienteNome.includes(term) ||
-          numVenda.includes(term) ||
-          status.includes(term) ||
-          obs.includes(term);
-
-        if (!matches) return false;
-      }
-
-      // Filtro por Data
-      if (dataInicio || dataFim) {
-        const vendaDate = new Date(venda.data_venda);
-        if (dataInicio) {
-          const [startY, startM, startD] = dataInicio.split('-').map(Number);
-          const startDate = new Date(startY, startM - 1, startD, 0, 0, 0, 0);
-          if (vendaDate < startDate) return false;
-        }
-        if (dataFim) {
-          const [endY, endM, endD] = dataFim.split('-').map(Number);
-          const endDate = new Date(endY, endM - 1, endD, 23, 59, 59, 999);
-          if (vendaDate > endDate) return false;
-        }
-      }
-
-      return true;
-    });
-  }, [vendas, searchTerm, dataInicio, dataFim, pessoasMap]);
-
-  // Reseta para a página 1 ao alterar filtros ou busca
+  // Filtrar volta para a primeira página: a página 5 do filtro antigo não existe.
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, dataInicio, dataFim, itemsPerPage]);
+  }, [buscaServidor, dataInicio, dataFim, itemsPerPage]);
 
-  const totalPages = Math.ceil(filteredVendas.length / itemsPerPage) || 1;
-  const paginatedVendas = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredVendas.slice(start, start + itemsPerPage);
-  }, [filteredVendas, currentPage, itemsPerPage]);
+  const totalPages = Math.ceil(totalVendas / itemsPerPage) || 1;
 
   const statusBadges = {
     concluida: <Badge variant="success">Concluída</Badge>,
@@ -344,7 +303,7 @@ export const VendasPage: React.FC = () => {
           <TableBody>
             {isLoading ? (
               <TableLoading colSpan={8} message="Carregando vendas..." />
-            ) : filteredVendas.length === 0 ? (
+            ) : vendas.length === 0 ? (
               <TableEmpty
                 colSpan={8}
                 message={
@@ -354,7 +313,7 @@ export const VendasPage: React.FC = () => {
                 }
               />
             ) : (
-              paginatedVendas.map((venda) => {
+              vendas.map((venda) => {
                 const clienteNome = getClienteNome(venda);
                 const isConsumidorFinal = clienteNome === 'Consumidor Final';
 
@@ -437,11 +396,11 @@ export const VendasPage: React.FC = () => {
         </Table>
 
         {/* Rodapé com Paginação */}
-        {filteredVendas.length > 0 && (
+        {totalVendas > 0 && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
-            totalItems={filteredVendas.length}
+            totalItems={totalVendas}
             itemsPerPage={itemsPerPage}
             onPageChange={(p) => setCurrentPage(p)}
             onItemsPerPageChange={(limit) => {

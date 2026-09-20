@@ -1,8 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { financeiroService } from '../../services/financeiroService';
-import { pessoaService } from '../../services/pessoaService';
+import { recorte } from '../../services/paginacao';
+import { useDebounce } from '../../hooks/useDebounce';
 import { TituloFinanceiro } from '../../types/financeiro';
 import { formatMoney, toNumber } from '../../utils/formatters';
 import { Badge } from '../../components/ui/Badge';
@@ -90,11 +91,30 @@ export const FinanceiroPage: React.FC = () => {
     setIsNovoTituloOpen(true);
   };
 
-  // Queries
-  const { data: titulos = [], isLoading: isLoadingTitulos, refetch } = useQuery({
-    queryKey: ['titulos'],
-    queryFn: () => financeiroService.listarTitulos({ limit: 200 }),
+  // A busca vai ao servidor: sem o atraso, cada tecla viraria uma requisição.
+  const buscaServidor = useDebounce(searchTerm);
+
+  // Queries — página, filtros e busca são resolvidos no banco.
+  const { data: pagina, isLoading: isLoadingTitulos, refetch } = useQuery({
+    queryKey: [
+      'titulos',
+      { currentPage, itemsPerPage, tipoTab, statusFilter, dataTipo, dataInicio, dataFim, busca: buscaServidor },
+    ],
+    queryFn: () =>
+      financeiroService.listarTitulosPagina({
+        ...recorte(currentPage, itemsPerPage),
+        tipo: tipoTab === 'all' ? undefined : tipoTab,
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        data_inicio: dataInicio || undefined,
+        data_fim: dataFim || undefined,
+        data_tipo: dataTipo,
+        busca: buscaServidor.trim() || undefined,
+      }),
+    placeholderData: keepPreviousData,  // a tabela não pisca ao trocar de página
   });
+
+  const titulos = pagina?.itens ?? [];
+  const totalTitulos = pagina?.total ?? 0;
 
   // KPIs calculados no banco, sobre todos os títulos (a lista abaixo é paginada
   // e somar só o que está carregado daria totais errados).
@@ -103,18 +123,6 @@ export const FinanceiroPage: React.FC = () => {
     queryFn: financeiroService.obterResumo,
   });
 
-  const { data: pessoas = [] } = useQuery({
-    queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar(),
-  });
-
-  const { data: categorias = [] } = useQuery({
-    queryKey: ['categoriasFinanceiras'],
-    queryFn: () => financeiroService.listarCategorias(),
-  });
-
-  const pessoasMap = useMemo(() => new Map(pessoas.map((p) => [p.id, p])), [pessoas]);
-  const categoriasMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
 
   // Helper para verificar se um título está vencido
   const isVencido = (titulo: TituloFinanceiro): boolean => {
@@ -168,74 +176,12 @@ export const FinanceiroPage: React.FC = () => {
     quantidadeVencidos: resumo?.quantidade_vencidos ?? 0,
   };
 
-  // Filtragem de Títulos com Suporte Unificado de Datas
-  const filteredTitulos = useMemo(() => {
-    return titulos.filter((titulo) => {
-      // Filtro de Aba (Tipo)
-      if (tipoTab !== 'all' && titulo.tipo !== tipoTab) return false;
-
-      // Filtro de Status
-      if (statusFilter === 'vencido') {
-        if (!isVencido(titulo)) return false;
-      } else if (statusFilter !== 'all' && titulo.status !== statusFilter) {
-        return false;
-      }
-
-      // Filtro de Busca
-      if (searchTerm.trim()) {
-        const term = searchTerm.toLowerCase().trim();
-        const desc = (titulo.descricao || '').toLowerCase();
-        const pessoaNome = (pessoasMap.get(titulo.pessoa_id || 0)?.nome || titulo.pessoa_nome || '').toLowerCase();
-        const catNome = (categoriasMap.get(titulo.categoria_id)?.nome || titulo.categoria_nome || '').toLowerCase();
-        const obs = (titulo.observacoes || '').toLowerCase();
-        const numId = `#${titulo.id}`;
-
-        const matches =
-          desc.includes(term) ||
-          pessoaNome.includes(term) ||
-          catNome.includes(term) ||
-          obs.includes(term) ||
-          numId.includes(term);
-
-        if (!matches) return false;
-      }
-
-      // Filtro de Data
-      if (dataInicio || dataFim) {
-        const checkInRange = (dateStr?: string | null): boolean => {
-          if (!dateStr) return false;
-          const ymd = dateStr.slice(0, 10);
-          if (dataInicio && ymd < dataInicio) return false;
-          if (dataFim && ymd > dataFim) return false;
-          return true;
-        };
-
-        if (dataTipo === 'vencimento') {
-          if (!checkInRange(titulo.data_vencimento)) return false;
-        } else if (dataTipo === 'pagamento') {
-          if (!checkInRange(titulo.data_pagamento)) return false;
-        } else {
-          // 'qualquer': verifica tanto vencimento quanto pagamento/operação
-          const inVenc = checkInRange(titulo.data_vencimento);
-          const inPag = checkInRange(titulo.data_pagamento);
-          if (!inVenc && !inPag) return false;
-        }
-      }
-
-      return true;
-    });
-  }, [titulos, tipoTab, statusFilter, dataTipo, searchTerm, dataInicio, dataFim, pessoasMap, categoriasMap]);
-
-  // Reset de página ao alterar filtros
+  // Filtrar volta para a primeira página: a página 5 do filtro antigo não existe.
   useEffect(() => {
     setCurrentPage(1);
-  }, [tipoTab, statusFilter, dataTipo, searchTerm, dataInicio, dataFim, itemsPerPage]);
+  }, [tipoTab, statusFilter, dataTipo, buscaServidor, dataInicio, dataFim, itemsPerPage]);
 
-  const totalPages = Math.ceil(filteredTitulos.length / itemsPerPage) || 1;
-  const paginatedTitulos = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredTitulos.slice(start, start + itemsPerPage);
-  }, [filteredTitulos, currentPage, itemsPerPage]);
+  const totalPages = Math.ceil(totalTitulos / itemsPerPage) || 1;
 
   // Helpers de Atalhos Rápidos de Datas
   const handlePresetHoje = () => {
@@ -521,7 +467,7 @@ export const FinanceiroPage: React.FC = () => {
                     : 'bg-[#EDF1F6] dark:bg-white/10 text-[#5E6878] dark:text-[#9BBEC8] hover:bg-[#002B5B]/10 dark:hover:bg-white/20 hover:text-[#002B5B] dark:hover:text-white'
                 }`}
               >
-                Todos os Títulos ({titulos.length})
+                Todos os Títulos{tipoTab === 'all' ? ` (${totalTitulos})` : ''}
               </button>
               <button
                 type="button"
@@ -533,7 +479,7 @@ export const FinanceiroPage: React.FC = () => {
                 }`}
               >
                 <ArrowDownLeft className="w-3.5 h-3.5" />
-                Contas a Receber ({titulos.filter((t) => t.tipo === 'receita').length})
+                Contas a Receber{tipoTab === 'receita' ? ` (${totalTitulos})` : ''}
               </button>
               <button
                 type="button"
@@ -545,7 +491,7 @@ export const FinanceiroPage: React.FC = () => {
                 }`}
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
-                Contas a Pagar ({titulos.filter((t) => t.tipo === 'despesa').length})
+                Contas a Pagar{tipoTab === 'despesa' ? ` (${totalTitulos})` : ''}
               </button>
             </div>
 
@@ -694,7 +640,7 @@ export const FinanceiroPage: React.FC = () => {
           <TableBody>
             {isLoadingTitulos ? (
               <TableLoading colSpan={8} message="Carregando títulos financeiros..." />
-            ) : filteredTitulos.length === 0 ? (
+            ) : titulos.length === 0 ? (
               <TableEmpty
                 colSpan={8}
                 message={
@@ -704,11 +650,9 @@ export const FinanceiroPage: React.FC = () => {
                 }
               />
             ) : (
-              paginatedTitulos.map((titulo) => {
-                const pessoa = titulo.pessoa_id ? pessoasMap.get(titulo.pessoa_id) : null;
-                const pessoaNome = pessoa?.nome || titulo.pessoa_nome || 'Não vinculado';
-                const categoria = categoriasMap.get(titulo.categoria_id);
-                const categoriaNome = categoria?.nome || titulo.categoria_nome || 'Geral';
+              titulos.map((titulo) => {
+                const pessoaNome = titulo.pessoa_nome || 'Não vinculado';
+                const categoriaNome = titulo.categoria_nome || 'Geral';
                 const vencido = isVencido(titulo);
                 const isReceita = titulo.tipo === 'receita';
                 // Título de venda: valor e vencimento pertencem à venda, não ao financeiro.
@@ -863,7 +807,7 @@ export const FinanceiroPage: React.FC = () => {
           onPageChange={setCurrentPage}
           itemsPerPage={itemsPerPage}
           onItemsPerPageChange={setItemsPerPage}
-          totalItems={filteredTitulos.length}
+          totalItems={totalTitulos}
           itemName="lançamentos"
         />
       </TableContainer>

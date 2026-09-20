@@ -1,11 +1,23 @@
 import api from './api';
+import { Pagina, extrairPagina } from './paginacao';
 import { Produto, ProdutoPayload, MovimentacaoEstoque, MovimentacaoPayload } from '../types/produto';
 
+export interface ProdutoListaParams {
+  skip?: number;
+  limit?: number;
+  fornecedor_id?: number;
+  busca?: string;
+}
+
 export const produtoService = {
-  listar: async (params?: { skip?: number; limit?: number; fornecedor_id?: number }): Promise<Produto[]> => {
+  listar: async (params?: ProdutoListaParams): Promise<Produto[]> => {
     const response = await api.get<Produto[]>('/produtos', { params });
     return response.data;
   },
+
+  /** Uma página da listagem, com o total de registros que o filtro encontrou. */
+  listarPagina: async (params: ProdutoListaParams): Promise<Pagina<Produto>> =>
+    extrairPagina(await api.get<Produto[]>('/produtos', { params })),
 
   obterPorId: async (id: number): Promise<Produto> => {
     const response = await api.get<Produto>(`/produtos/${id}`);

@@ -1,6 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { produtoService } from '../../services/produtoService';
+import { recorte } from '../../services/paginacao';
+import { useDebounce } from '../../hooks/useDebounce';
 import { Produto, ProdutoPayload } from '../../types/produto';
 import { formatMoney, toNumber } from '../../utils/formatters';
 import { ProdutoFormModal } from './ProdutoFormModal';
@@ -63,11 +65,22 @@ export const ProdutosPage: React.FC = () => {
   const [isHistoricoOpen, setIsHistoricoOpen] = useState(false);
   const [historicoProduto, setHistoricoProduto] = useState<Produto | null>(null);
 
-  // Queries
-  const { data: produtos = [], isLoading, refetch } = useQuery({
-    queryKey: ['produtos'],
-    queryFn: () => produtoService.listar({ limit: 200 }),
+  // A busca vai ao servidor: sem o atraso, cada tecla viraria uma requisição.
+  const buscaServidor = useDebounce(searchTerm);
+
+  // Queries — a página e o filtro são resolvidos no banco, não no navegador.
+  const { data: pagina, isLoading, refetch } = useQuery({
+    queryKey: ['produtos', { currentPage, itemsPerPage, busca: buscaServidor }],
+    queryFn: () =>
+      produtoService.listarPagina({
+        ...recorte(currentPage, itemsPerPage),
+        busca: buscaServidor.trim() || undefined,
+      }),
+    placeholderData: keepPreviousData,  // a tabela não pisca ao trocar de página
   });
+
+  const produtos = pagina?.itens ?? [];
+  const totalProdutos = pagina?.total ?? 0;
 
   // Mutations
   const createMutation = useMutation({
@@ -125,23 +138,12 @@ export const ProdutosPage: React.FC = () => {
     },
   });
 
-  const filteredProdutos = produtos.filter(
-    (p) =>
-      p.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (p.codigo_barras && p.codigo_barras.includes(searchTerm))
-  );
-
-  // Reseta página ao buscar ou mudar tamanho da página
+  // Buscar volta para a primeira página: a página 5 do filtro antigo não existe.
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, itemsPerPage]);
+  }, [buscaServidor, itemsPerPage]);
 
-  const totalPages = Math.ceil(filteredProdutos.length / itemsPerPage) || 1;
-  const paginatedProdutos = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredProdutos.slice(start, start + itemsPerPage);
-  }, [filteredProdutos, currentPage, itemsPerPage]);
+  const totalPages = Math.ceil(totalProdutos / itemsPerPage) || 1;
 
   const handleSaveProduto = async (payload: ProdutoPayload) => {
     if (selectedProduto) {
@@ -261,13 +263,13 @@ export const ProdutosPage: React.FC = () => {
           <TableBody>
             {isLoading ? (
               <TableLoading colSpan={7} message="Carregando produtos..." />
-            ) : filteredProdutos.length === 0 ? (
+            ) : produtos.length === 0 ? (
               <TableEmpty
                 colSpan={7}
                 message={searchTerm ? 'Nenhum produto localizado para esta busca.' : 'Nenhum produto cadastrado ainda.'}
               />
             ) : (
-              paginatedProdutos.map((produto) => {
+              produtos.map((produto) => {
                 const saldo = toNumber(produto.saldo_atual ?? produto.estoque_atual ?? 0);
                 const minEstoque = toNumber(produto.estoque_minimo ?? 0);
                 const isCritico = saldo <= minEstoque;
@@ -337,11 +339,11 @@ export const ProdutosPage: React.FC = () => {
         </Table>
 
         {/* Rodapé com Paginação */}
-        {filteredProdutos.length > 0 && (
+        {totalProdutos > 0 && (
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
-            totalItems={filteredProdutos.length}
+            totalItems={totalProdutos}
             itemsPerPage={itemsPerPage}
             onPageChange={(p) => setCurrentPage(p)}
             onItemsPerPageChange={(limit) => {

@@ -1,4 +1,5 @@
 import api from './api';
+import { Pagina, extrairPagina } from './paginacao';
 import {
   FormaPagamento,
   FormaPagamentoPayload,
@@ -8,6 +9,22 @@ import {
   TituloFinanceiroPayload,
   ResumoFinanceiro,
 } from '../types/financeiro';
+
+export interface TituloListaParams {
+  skip?: number;
+  limit?: number;
+  tipo?: 'receita' | 'despesa' | 'todos';
+  /** 'vencido' = pendente com vencimento no passado (calculado no servidor). */
+  status?: 'pendente' | 'pago' | 'cancelado' | 'vencido' | 'todos';
+  pessoa_id?: number;
+  categoria_id?: number;
+  data_inicio?: string;
+  data_fim?: string;
+  /** Qual data o período filtra. */
+  data_tipo?: 'vencimento' | 'pagamento' | 'qualquer';
+  busca?: string;
+  ordem?: 'vencimento_desc' | 'vencimento_asc' | 'id_desc';
+}
 
 export const financeiroService = {
   // Formas de Pagamento
@@ -51,16 +68,14 @@ export const financeiroService = {
   },
 
   // Títulos Financeiros (Contas a Pagar / Receber)
-  listarTitulos: async (params?: {
-    skip?: number;
-    limit?: number;
-    tipo?: 'receita' | 'despesa';
-    status?: 'pendente' | 'pago' | 'cancelado';
-    pessoa_id?: number;
-  }): Promise<TituloFinanceiro[]> => {
+  listarTitulos: async (params?: TituloListaParams): Promise<TituloFinanceiro[]> => {
     const response = await api.get<TituloFinanceiro[]>('/titulos', { params });
     return response.data;
   },
+
+  /** Uma página da listagem, com o total de registros que o filtro encontrou. */
+  listarTitulosPagina: async (params: TituloListaParams): Promise<Pagina<TituloFinanceiro>> =>
+    extrairPagina(await api.get<TituloFinanceiro[]>('/titulos', { params })),
 
   obterTituloPorId: async (id: number): Promise<TituloFinanceiro> => {
     const response = await api.get<TituloFinanceiro>(`/titulos/${id}`);

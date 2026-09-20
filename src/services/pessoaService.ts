@@ -1,11 +1,22 @@
 import api from './api';
+import { Pagina, extrairPagina } from './paginacao';
 import { Pessoa, PessoaPayload } from '../types/pessoa';
 
+export interface PessoaListaParams {
+  skip?: number;
+  limit?: number;
+  busca?: string;
+}
+
 export const pessoaService = {
-  listar: async (params?: { skip?: number; limit?: number }): Promise<Pessoa[]> => {
+  listar: async (params?: PessoaListaParams): Promise<Pessoa[]> => {
     const response = await api.get<Pessoa[]>('/pessoas', { params });
     return response.data;
   },
+
+  /** Uma página da listagem, com o total de registros que o filtro encontrou. */
+  listarPagina: async (params: PessoaListaParams): Promise<Pagina<Pessoa>> =>
+    extrairPagina(await api.get<Pessoa[]>('/pessoas', { params })),
 
   obterPorId: async (id: number): Promise<Pessoa> => {
     const response = await api.get<Pessoa>(`/pessoas/${id}`);

@@ -1,16 +1,26 @@
 import api from './api';
+import { Pagina, extrairPagina } from './paginacao';
 import { Venda, VendaPayload, ItemVendaResponse, PagamentoVendaResponse } from '../types/venda';
 
+export interface VendaListaParams {
+  skip?: number;
+  limit?: number;
+  cliente_id?: number;
+  status?: 'prospecto' | 'concluida' | 'cancelada' | 'todos';
+  busca?: string;
+  data_inicio?: string;
+  data_fim?: string;
+}
+
 export const vendaService = {
-  listar: async (params?: {
-    skip?: number;
-    limit?: number;
-    cliente_id?: number;
-    status?: 'prospecto' | 'concluida' | 'cancelada' | 'todos';
-  }): Promise<Venda[]> => {
+  listar: async (params?: VendaListaParams): Promise<Venda[]> => {
     const response = await api.get<Venda[]>('/vendas/', { params });
     return response.data;
   },
+
+  /** Uma página da listagem, com o total de registros que o filtro encontrou. */
+  listarPagina: async (params: VendaListaParams): Promise<Pagina<Venda>> =>
+    extrairPagina(await api.get<Venda[]>('/vendas/', { params })),
 
   obterPorId: async (id: number): Promise<Venda> => {
     const response = await api.get<Venda>(`/vendas/${id}`);
