@@ -64,6 +64,24 @@ interface AIChatState {
 // Controller mantido no escopo do módulo para persistir navegações entre rotas
 let activeAbortController: AbortController | null = null;
 
+/**
+ * Encerra as mensagens que ficaram em streaming quando a resposta é cancelada.
+ * Mantém o texto já recebido e sinaliza a interrupção; se nada chegou, troca a
+ * bolha vazia por um aviso, para a animação não ficar rodando indefinidamente.
+ */
+const finalizarMensagensEmAndamento = (messages: ChatMessage[]): ChatMessage[] =>
+  messages.map((m) =>
+    m.isStreaming
+      ? {
+          ...m,
+          isStreaming: false,
+          text: m.text?.trim()
+            ? `${m.text}\n\n_(resposta interrompida)_`
+            : '_Consulta cancelada._',
+        }
+      : m
+  );
+
 const createWelcomeMessage = (model = 'gemini-flash-latest', provider: AIProviderId = 'gemini'): ChatMessage => ({
   id: 'welcome-msg',
   sender: 'ai',
@@ -148,11 +166,14 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
       activeAbortController.abort();
       activeAbortController = null;
     }
-    set({
+    set((s) => ({
       isChatLoading: false,
       activeLiveTool: null,
       activeLiveStatus: null,
-    });
+      // Sem isto a bolha continua com isStreaming=true e texto vazio, e a
+      // animação "Consultando base do ERP..." roda para sempre.
+      messages: finalizarMensagensEmAndamento(s.messages),
+    }));
   },
 
   sendMessage: async ({ promptText, provedorOverride, modeloOverride, onSuccessCallback }) => {
@@ -162,6 +183,7 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
     // Cancela eventual requisição anterior pendente
     if (activeAbortController) {
       activeAbortController.abort();
+      set((s) => ({ messages: finalizarMensagensEmAndamento(s.messages) }));
     }
     const abortController = new AbortController();
     activeAbortController = abortController;
@@ -281,7 +303,12 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
         abortController.signal
       );
     } catch (error: any) {
-      if (abortController.signal.aborted) return;
+      if (abortController.signal.aborted) {
+        // Cancelamento também pode chegar por aqui (fetch abortado): garante que
+        // nenhuma bolha fique presa na animação.
+        set((s) => ({ messages: finalizarMensagensEmAndamento(s.messages) }));
+        return;
+      }
       const parsed = parseAIError(error, currentProvider, promptText);
       set((s) => ({
         messages: s.messages.map((m) =>

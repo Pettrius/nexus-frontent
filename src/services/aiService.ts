@@ -9,8 +9,6 @@ import {
   AIConversaDetalheResponse,
   AIConversaResumoResponse,
   AIConversaUpdatePayload,
-  AIInsightsResponse,
-  AISugestoesEstoqueResponse,
   AIToolCall,
   AISSEEvent,
   ProvedoresResponse,
@@ -239,16 +237,6 @@ export const aiService = {
       callbacks?.onError?.(streamError);
       throw streamError;
     }
-  },
-
-  insightsVendas: async (params?: { provedor?: string; modelo?: string }): Promise<AIInsightsResponse> => {
-    const response = await api.post<AIInsightsResponse>('/ai/insights-vendas', null, { params });
-    return response.data;
-  },
-
-  sugestoesEstoque: async (params?: { provedor?: string; modelo?: string }): Promise<AISugestoesEstoqueResponse> => {
-    const response = await api.post<AISugestoesEstoqueResponse>('/ai/sugestoes-estoque', null, { params });
-    return response.data;
   },
 };
 
