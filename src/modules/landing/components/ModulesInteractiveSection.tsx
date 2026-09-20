@@ -5,21 +5,11 @@ import {
   Users, 
   Package, 
   CheckCircle2, 
-  ArrowRight, 
-  Sparkles, 
   Search,
   Plus,
-  Pencil,
-  Trash2,
   AlertTriangle,
   Receipt,
-  FileText,
-  Calendar,
-  Layers,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Eye,
-  Settings
+  Layers
 } from 'lucide-react';
 
 export const ModulesInteractiveSection: React.FC = () => {

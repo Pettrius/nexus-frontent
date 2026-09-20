@@ -1,10 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { vendaService } from '../../services/vendaService';
 import { produtoService } from '../../services/produtoService';
 import { pessoaService } from '../../services/pessoaService';
 import { financeiroService } from '../../services/financeiroService';
-import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { DatePicker } from '../../components/ui/DatePicker';
@@ -13,26 +12,19 @@ import { formatMoney, toNumber, formatDate } from '../../utils/formatters';
 import {
   DollarSign,
   ShoppingCart,
-  Package,
   TrendingUp,
   AlertTriangle,
   Sparkles,
   ArrowUpRight,
-  ArrowDownLeft,
   ArrowRight,
   Calendar,
-  Layers,
   RotateCcw,
   X,
-  CreditCard,
   BarChart3,
   TrendingDown,
-  Percent,
   CheckCircle2,
   ExternalLink,
   Receipt,
-  AlertCircle,
-  FileText,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -52,7 +44,6 @@ export const OverviewPage: React.FC = () => {
     overview: { presetPeriodo, statusVenda, dataInicio, dataFim },
     setOverviewFilters,
     resetOverviewFilters,
-    setFinanceiroFilters,
   } = useFilterStore();
 
   // ==========================================

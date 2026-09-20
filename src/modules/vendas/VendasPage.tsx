@@ -7,7 +7,6 @@ import { formatMoney, toNumber } from '../../utils/formatters';
 import { NovaVendaModal } from './NovaVendaModal';
 import { DetalhesVendaModal } from './DetalhesVendaModal';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
 import { DatePicker } from '../../components/ui/DatePicker';

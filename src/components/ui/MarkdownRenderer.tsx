@@ -97,7 +97,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
           td: ({ children }) => (
             <td className="px-3 py-2 text-[#2E3644] dark:text-slate-200">{children}</td>
           ),
-          code: ({ node, className, children, ...props }: any) => {
+          code: ({ node: _node, className, children, ...props }: any) => {
             const isInline = !props.inline && !String(children).includes('\n') && !className;
             if (isInline) {
               return (

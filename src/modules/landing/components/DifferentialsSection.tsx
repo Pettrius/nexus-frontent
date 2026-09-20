@@ -4,11 +4,8 @@ import {
   Layers, 
   Zap, 
   Headphones, 
-  Cloud, 
   Sparkles, 
-  ArrowRight,
-  CheckCircle2,
-  Lock
+  ArrowRight
 } from 'lucide-react';
 
 interface DifferentialsSectionProps {

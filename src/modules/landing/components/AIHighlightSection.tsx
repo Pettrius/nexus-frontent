@@ -4,14 +4,11 @@ import {
   Sparkles, 
   TrendingUp, 
   AlertTriangle, 
-  CheckCircle2, 
   Cpu, 
   Bot, 
   BarChart3, 
   Clock, 
-  Zap, 
-  ArrowRight,
-  Send
+  ArrowRight
 } from 'lucide-react';
 
 export const AIHighlightSection: React.FC = () => {

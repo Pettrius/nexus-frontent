@@ -19,8 +19,6 @@ import {
   XCircle,
   Clock,
   Calendar,
-  FileText,
-  Percent,
   Receipt,
   Phone,
   Mail,

@@ -4,9 +4,7 @@ import {
   Linkedin, 
   Instagram, 
   Youtube, 
-  Mail, 
-  ShieldCheck, 
-  Sparkles 
+  ShieldCheck 
 } from 'lucide-react';
 
 interface LandingFooterProps {

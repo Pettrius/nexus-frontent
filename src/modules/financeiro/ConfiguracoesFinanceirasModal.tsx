@@ -25,7 +25,6 @@ import {
   Trash2,
   Percent,
   Calendar,
-  AlertCircle,
 } from 'lucide-react';
 
 interface ConfiguracoesFinanceirasModalProps {

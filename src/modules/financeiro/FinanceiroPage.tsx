@@ -1,11 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { financeiroService } from '../../services/financeiroService';
 import { pessoaService } from '../../services/pessoaService';
 import { TituloFinanceiro } from '../../types/financeiro';
 import { formatMoney, toNumber } from '../../utils/formatters';
-import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -36,7 +35,6 @@ import {
   Search,
   CheckCircle2,
   MinusCircle,
-  AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeft,
@@ -44,14 +42,12 @@ import {
   X,
   User,
   Calendar,
-  Layers,
   Pencil,
   Trash2,
 } from 'lucide-react';
 import {
   useFilterStore,
   TipoTituloFilter,
-  StatusTituloFilter,
   DataTipoTituloFilter,
   formatYMD,
 } from '../../store/useFilterStore';
@@ -63,7 +59,6 @@ export const FinanceiroPage: React.FC = () => {
   const { pode, propsAcao } = usePermissao();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const location = useLocation();
 
   // Estados de Filtro Persistidos via Store Global
   const {
@@ -88,12 +83,6 @@ export const FinanceiroPage: React.FC = () => {
   const [novoTituloTipo, setNovoTituloTipo] = useState<'receita' | 'despesa'>('despesa');
   const [tituloParaEditar, setTituloParaEditar] = useState<TituloFinanceiro | null>(null);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
-
-  const handleOpenCreate = (tipo: 'receita' | 'despesa') => {
-    setTituloParaEditar(null);
-    setNovoTituloTipo(tipo);
-    setIsNovoTituloOpen(true);
-  };
 
   const handleOpenEdit = (titulo: TituloFinanceiro) => {
     setTituloParaEditar(titulo);

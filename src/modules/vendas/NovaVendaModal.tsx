@@ -5,7 +5,6 @@ import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { SearchableSelect, SearchableSelectOption } from '../../components/ui/SearchableSelect';
 import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { produtoService } from '../../services/produtoService';
 import { pessoaService } from '../../services/pessoaService';
 import { financeiroService } from '../../services/financeiroService';
@@ -15,7 +14,7 @@ import { formatMoney, toNumber } from '../../utils/formatters';
 import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
 import { toast } from '../../store/useToastStore';
 import { parseApiError } from '../../utils/apiError';
-import { ShoppingCart, Plus, Trash2, DollarSign, UserCheck, AlertCircle } from 'lucide-react';
+import { ShoppingCart, Plus, Trash2, DollarSign } from 'lucide-react';
 
 interface NovaVendaModalProps {
   isOpen: boolean;

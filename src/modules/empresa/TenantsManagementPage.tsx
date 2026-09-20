@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tenantService } from '../../services/tenantService';
-import { Tenant, TenantCreatePayload } from '../../types/tenant';
-import { Card } from '../../components/ui/Card';
+import { TenantCreatePayload } from '../../types/tenant';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
@@ -31,10 +30,7 @@ import {
   CheckCircle2,
   Ban,
   Database,
-  Calendar,
   Layers,
-  ShieldCheck,
-  Server,
 } from 'lucide-react';
 
 export const TenantsManagementPage: React.FC = () => {
@@ -53,7 +49,7 @@ export const TenantsManagementPage: React.FC = () => {
   const [formDbSenha, setFormDbSenha] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const { data: tenants = [], isLoading, isError, error, refetch } = useQuery({
+  const { data: tenants = [], isLoading, refetch } = useQuery({
     queryKey: ['tenantsCatalog'],
     queryFn: () => tenantService.listar(),
   });

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { clsx } from 'clsx';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import {

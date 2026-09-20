@@ -18,12 +18,8 @@ import { Produto } from '../../types/produto';
 import { produtoService } from '../../services/produtoService';
 import { formatDateTime, formatMoney, toNumber } from '../../utils/formatters';
 import {
-  History,
   ArrowDownRight,
   ArrowUpRight,
-  Package,
-  Hash,
-  Layers,
   ArrowDownUp,
 } from 'lucide-react';
 

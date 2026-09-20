@@ -32,7 +32,6 @@ export const AIErrorCard: React.FC<AIErrorCardProps> = ({
   onRetry,
   onSwitchProviderAndRetry,
   onOpenConfig,
-  isCompact = false,
 }) => {
   const [showDetails, setShowDetails] = useState(false);
   const [copied, setCopied] = useState(false);

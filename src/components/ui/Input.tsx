@@ -40,7 +40,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                 setTimeout(() => {
                   try {
                     e.target.select();
-                  } catch (_) {}
+                  } catch {
+                    // Alguns navegadores recusam select() em input number: sem problema.
+                  }
                 }, 0);
               }
               props.onFocus?.(e);

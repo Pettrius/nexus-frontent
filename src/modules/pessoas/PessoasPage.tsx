@@ -35,8 +35,6 @@ import {
   Phone,
   MapPin,
   Loader2,
-  AlertCircle,
-  Building2,
   KeyRound,
   BarChart3,
 } from 'lucide-react';
@@ -103,9 +101,6 @@ export const PessoasPage: React.FC = () => {
 
   const { pode, propsAcao } = usePermissao();
   const podeCriar = pode(P.PESSOAS_CRIAR);
-  const podeEditar = pode(P.PESSOAS_EDITAR);
-  const podeExcluir = pode(P.PESSOAS_EXCLUIR);
-  const podeGerenciarAcessos = pode(P.USUARIOS_GERENCIAR);
   // A visão do cliente só aparece para quem enxerga ao menos uma das duas áreas
   const podeVerCompras = pode(P.VENDAS_LER);
   const podeVerFinanceiro = pode(P.FINANCEIRO_LER);

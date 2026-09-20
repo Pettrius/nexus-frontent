@@ -8,8 +8,7 @@ import { authService } from '../../services/authService';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { 
-  Building,
-  Building2, 
+  Building, 
   Mail, 
   Lock, 
   Sparkles, 

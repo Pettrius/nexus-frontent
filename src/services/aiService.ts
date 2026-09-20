@@ -216,7 +216,7 @@ export const aiService = {
                 if (event.provedor) finalResponse.provedor = event.provedor;
                 if (event.conversa_id) finalResponse.conversa_id = event.conversa_id;
               }
-            } catch (err: any) {
+            } catch {
               // Se o dado não for JSON, tratar como token de texto puro
               if (dataStr && !dataStr.startsWith('{')) {
                 accumulatedText += dataStr;

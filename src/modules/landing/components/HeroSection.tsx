@@ -1,6 +1,5 @@
 import React from 'react';
 import { 
-  Sparkles, 
   ArrowRight, 
   TrendingUp, 
   BarChart3, 
@@ -11,7 +10,6 @@ import {
   Zap,
   Activity,
   AlertTriangle,
-  ShoppingCart,
   DollarSign,
   Package,
   Layers

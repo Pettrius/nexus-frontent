@@ -11,11 +11,9 @@ import { MarkdownRenderer } from '../../components/ui/MarkdownRenderer';
 import { AIErrorCard } from '../../components/ui/AIErrorCard';
 import { AIModelSelector } from '../../components/ui/AIModelSelector';
 import { AIAgentLiveStatus, AIAgentToolHistory } from '../../components/ui/AIAgentActivity';
-import { parseAIError, AIErrorInfo } from '../../utils/aiErrorParser';
 import { toast } from '../../store/useToastStore';
 import {
   Bot,
-  Sparkles,
   Send,
   AlertTriangle,
   BrainCircuit,
@@ -39,18 +37,15 @@ import {
   ExternalLink,
   Settings,
   RefreshCw,
-  Info,
   Square,
 } from 'lucide-react';
 import {
-  AIConfiguracaoResponse,
   AIConversaResumoResponse,
   TestarChaveResponse,
   TestarOllamaResponse,
   AIProviderId,
-  AIToolCall,
 } from '../../types/ai';
-import { useAIChatStore, ChatMessage } from '../../store/useAIChatStore';
+import { useAIChatStore } from '../../store/useAIChatStore';
 
 export const AIAssistantPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -209,7 +204,7 @@ export const AIAssistantPage: React.FC = () => {
 
   const salvarConfigMutation = useMutation({
     mutationFn: aiService.atualizarConfiguracao,
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ai-configuracao'] });
       queryClient.invalidateQueries({ queryKey: ['ai-provedores'] });
       toast.success('Configurações de IA salvas com sucesso!');
@@ -406,7 +401,6 @@ export const AIAssistantPage: React.FC = () => {
   );
 
   const activeConversaObj = (conversasQuery.data || []).find((c) => c.id === selectedConversaId);
-  const activeProvedorObj = provedoresList.find((p) => p.id === selectedProvedor);
 
   return (
     <div className="space-y-6">

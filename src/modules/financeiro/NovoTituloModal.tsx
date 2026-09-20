@@ -12,7 +12,7 @@ import { TituloFinanceiro, TituloFinanceiroPayload } from '../../types/financeir
 import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
 import { toast } from '../../store/useToastStore';
 import { parseApiError } from '../../utils/apiError';
-import { DollarSign, AlertCircle, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { DollarSign, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 
 interface NovoTituloModalProps {
   isOpen: boolean;

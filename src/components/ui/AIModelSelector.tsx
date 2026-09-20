@@ -11,7 +11,6 @@ import {
   Settings,
   BrainCircuit,
   KeyRound,
-  ShieldAlert,
   Cpu,
   Star,
 } from 'lucide-react';
