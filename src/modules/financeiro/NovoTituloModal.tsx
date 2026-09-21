@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { Modal } from '../../components/ui/Modal';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -8,6 +8,7 @@ import { SearchableSelect, SearchableSelectOption } from '../../components/ui/Se
 import { DatePicker } from '../../components/ui/DatePicker';
 import { financeiroService } from '../../services/financeiroService';
 import { pessoaService } from '../../services/pessoaService';
+import { useDebounce } from '../../hooks/useDebounce';
 import { TituloFinanceiro, TituloFinanceiroPayload } from '../../types/financeiro';
 import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
 import { toast } from '../../store/useToastStore';
@@ -46,10 +47,15 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
     enabled: isOpen,
   });
 
-  const { data: pessoas = [] } = useQuery({
-    queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar(),
+  // A carteira não cabe numa lista só: o que o usuário digita vira busca no servidor.
+  const [buscaPessoa, setBuscaPessoa] = useState('');
+  const buscaPessoaServidor = useDebounce(buscaPessoa);
+
+  const { data: pessoas = [], isFetching: buscandoPessoas } = useQuery({
+    queryKey: ['pessoas', 'seletor', buscaPessoaServidor],
+    queryFn: () => pessoaService.listar({ busca: buscaPessoaServidor.trim() || undefined, limit: 50 }),
     enabled: isOpen,
+    placeholderData: keepPreviousData,
   });
 
   const { data: formas = [] } = useQuery({
@@ -65,14 +71,24 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
 
   // Opções para SearchableSelect de Pessoas
   const pessoaOptions: SearchableSelectOption[] = useMemo(() => {
-    return pessoas.map((p) => ({
+    const opcoes: SearchableSelectOption[] = pessoas.map((p) => ({
       value: p.id,
       label: p.nome,
       subLabel: p.cpf_cnpj || undefined,
       badge: p.is_fornecedor ? 'Fornecedor' : p.is_cliente ? 'Cliente' : 'Contato',
       badgeVariant: p.is_fornecedor ? 'warning' : p.is_cliente ? 'info' : 'default',
     }));
-  }, [pessoas]);
+
+    // Em edição, o contato do título pode não estar na página atual da busca —
+    // sem esta entrada o campo apareceria vazio como se não tivesse vínculo.
+    if (pessoaId && !opcoes.some((o) => o.value === pessoaId)) {
+      opcoes.unshift({
+        value: pessoaId,
+        label: tituloParaEditar?.pessoa_nome || `Contato #${pessoaId}`,
+      });
+    }
+    return opcoes;
+  }, [pessoas, pessoaId, tituloParaEditar]);
 
   // Reset form when modal opens or tituloParaEditar changes
   useEffect(() => {
@@ -317,6 +333,8 @@ export const NovoTituloModal: React.FC<NovoTituloModalProps> = ({
             clearable={true}
             emptyMessage="Nenhum contato encontrado."
             disabled={origemVenda}
+            onSearchChange={setBuscaPessoa}
+            loading={buscandoPessoas}
           />
 
           <Select

@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { Modal } from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { SearchableSelect, SearchableSelectOption } from '../../components/ui/SearchableSelect';
 import { Button } from '../../components/ui/Button';
 import { produtoService } from '../../services/produtoService';
+import { useDebounce } from '../../hooks/useDebounce';
 import { pessoaService } from '../../services/pessoaService';
 import { financeiroService } from '../../services/financeiroService';
 import { vendaService } from '../../services/vendaService';
 import { Venda, VendaPayload, ItemVendaPayload, PagamentoVendaPayload } from '../../types/venda';
+import { Produto } from '../../types/produto';
 import { formatMoney, toNumber } from '../../utils/formatters';
 import { FormErrorAlert } from '../../components/ui/FormErrorAlert';
 import { toast } from '../../store/useToastStore';
@@ -23,6 +25,11 @@ interface NovaVendaModalProps {
   vendaParaEditar?: Venda | null;
 }
 
+type ItemNoCarrinho = ItemVendaPayload & {
+  produto_nome?: string;
+  saldo_disponivel?: number;
+};
+
 export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
   isOpen,
   onClose,
@@ -35,12 +42,16 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
   const [descontoTipo, setDescontoTipo] = useState<'percentual' | 'valor'>('percentual');
   const [descontoValor, setDescontoValor] = useState<number | ''>('');
   const [observacoes, setObservacoes] = useState('');
-  const [itens, setItens] = useState<ItemVendaPayload[]>([]);
+  // O carrinho guarda nome e saldo do produto: a lista do seletor muda a cada
+  // busca no servidor, e sem isso as linhas já adicionadas perderiam o nome.
+  const [itens, setItens] = useState<ItemNoCarrinho[]>([]);
   const [pagamentos, setPagamentos] = useState<PagamentoVendaPayload[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Form selection state for new item
   const [selectedProdId, setSelectedProdId] = useState<number | ''>('');
+  // Guarda o produto inteiro: ele pode sair da lista quando a busca muda.
+  const [produtoSelecionado, setProdutoSelecionado] = useState<Produto | null>(null);
   const [itemQtd, setItemQtd] = useState<number | ''>(1);
   const [itemPreco, setItemPreco] = useState<number | ''>('');
 
@@ -81,6 +92,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
               produto_id: i.produto_id,
               quantidade: toNumber(i.quantidade),
               preco_unitario: toNumber(i.preco_unitario),
+              produto_nome: i.produto_nome,
             }))
           );
           setPagamentos(
@@ -113,22 +125,27 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
     }
   }, [isOpen, vendaParaEditar]);
 
-  // Fetch reference data
-  const { data: produtos = [] } = useQuery({
-    queryKey: ['produtos'],
-    queryFn: () => produtoService.listar(),
+  // Catálogo e carteira são grandes demais para caber numa lista só: o que o
+  // operador digita no seletor vira busca no servidor.
+  const [buscaProduto, setBuscaProduto] = useState('');
+  const [buscaCliente, setBuscaCliente] = useState('');
+  const buscaProdutoServidor = useDebounce(buscaProduto);
+  const buscaClienteServidor = useDebounce(buscaCliente);
+
+  const { data: produtos = [], isFetching: buscandoProdutos } = useQuery({
+    queryKey: ['produtos', 'seletor', buscaProdutoServidor],
+    queryFn: () => produtoService.listar({ busca: buscaProdutoServidor.trim() || undefined, limit: 50 }),
     enabled: isOpen,
+    placeholderData: keepPreviousData,
   });
 
-  const { data: pessoas = [] } = useQuery({
-    queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar(),
+  const { data: clientes = [], isFetching: buscandoClientes } = useQuery({
+    queryKey: ['pessoas', 'clientes', buscaClienteServidor],
+    queryFn: () =>
+      pessoaService.listar({ tipo: 'cliente', busca: buscaClienteServidor.trim() || undefined, limit: 50 }),
     enabled: isOpen,
+    placeholderData: keepPreviousData,
   });
-
-  const clientes = useMemo(() => {
-    return pessoas.filter((p) => p.is_cliente || (!p.is_fornecedor && !p.is_funcionario));
-  }, [pessoas]);
 
   const { data: formasPagamento = [] } = useQuery({
     queryKey: ['formasPagamento'],
@@ -157,19 +174,28 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
   }, [produtos]);
 
   const clienteOptions: SearchableSelectOption[] = useMemo(() => {
-    return clientes.map((c) => ({
+    const opcoes = clientes.map((c) => ({
       value: c.id,
       label: c.nome,
       subLabel: c.cpf_cnpj || undefined,
       extra: c.email || undefined,
     }));
-  }, [clientes]);
+
+    // Em edição, o cliente da venda pode não estar na página atual da busca —
+    // sem esta entrada o campo apareceria vazio como se não tivesse cliente.
+    if (clienteId && !opcoes.some((o) => o.value === clienteId)) {
+      opcoes.unshift({
+        value: clienteId,
+        label: vendaParaEditar?.cliente_nome || `Cliente #${clienteId}`,
+        subLabel: undefined,
+        extra: undefined,
+      });
+    }
+    return opcoes;
+  }, [clientes, clienteId, vendaParaEditar]);
 
   // Produto selecionado no formulário de adição
-  const selectedProdutoObj = useMemo(() => {
-    if (!selectedProdId) return null;
-    return produtos.find((p) => p.id === selectedProdId) || null;
-  }, [selectedProdId, produtos]);
+  const selectedProdutoObj = produtoSelecionado;
 
   const selectedProdutoSaldo = useMemo(() => {
     if (!selectedProdutoObj) return 0;
@@ -199,6 +225,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
     setErrorMsg(null);
     if (!prodIdNum) {
       setSelectedProdId('');
+      setProdutoSelecionado(null);
       setItemPreco('');
       return;
     }
@@ -208,10 +235,12 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       if (saldo <= 0) {
         setErrorMsg(`O produto "${p.nome}" está sem estoque disponível e não pode ser vendido.`);
         setSelectedProdId('');
+        setProdutoSelecionado(null);
         setItemPreco('');
         return;
       }
       setSelectedProdId(prodIdNum);
+      setProdutoSelecionado(p);
       const precoVenda = toNumber(p.preco_venda);
       setItemPreco(precoVenda > 0 ? precoVenda : '');
     }
@@ -222,7 +251,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
     if (!selectedProdId) return;
     setErrorMsg(null);
 
-    const prod = produtos.find((item) => item.id === selectedProdId);
+    const prod = produtoSelecionado;
     if (!prod) return;
 
     const saldo = toNumber(prod.saldo_atual ?? prod.estoque_atual ?? 0);
@@ -268,10 +297,13 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
           produto_id: Number(selectedProdId),
           quantidade: qtdNum,
           preco_unitario: Number(itemPreco) || 0,
+          produto_nome: prod.nome,
+          saldo_disponivel: saldo,
         },
       ]);
     }
     setSelectedProdId('');
+    setProdutoSelecionado(null);
     setItemQtd(1);
     setItemPreco('');
   };
@@ -370,15 +402,18 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
 
   const validarEstoqueItens = (): boolean => {
     for (const item of itens) {
-      const prod = produtos.find((p) => p.id === item.produto_id);
-      const saldo = prod ? toNumber(prod.saldo_atual ?? prod.estoque_atual ?? 0) : 0;
-      if (saldo <= 0) {
-        setErrorMsg(`O produto "${prod?.nome || item.produto_id}" está sem estoque disponível.`);
+      // Item carregado de uma venda em edição não traz saldo: o backend valida
+      // o estoque de novo na hora de salvar e devolve o motivo.
+      if (item.saldo_disponivel === undefined) continue;
+
+      const nome = item.produto_nome || `#${item.produto_id}`;
+      if (item.saldo_disponivel <= 0) {
+        setErrorMsg(`O produto "${nome}" está sem estoque disponível.`);
         return false;
       }
-      if (item.quantidade > saldo) {
+      if (item.quantidade > item.saldo_disponivel) {
         setErrorMsg(
-          `A quantidade de "${prod?.nome || item.produto_id}" (${item.quantidade}) excede o saldo em estoque (${saldo}).`
+          `A quantidade de "${nome}" (${item.quantidade}) excede o saldo em estoque (${item.saldo_disponivel}).`
         );
         return false;
       }
@@ -402,7 +437,11 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       percentual_desconto: descontoTipo === 'percentual' ? Number(descontoPerc) || 0 : 0,
       status: 'prospecto',
       observacoes,
-      itens,
+      itens: itens.map(({ produto_id, quantidade, preco_unitario }) => ({
+        produto_id,
+        quantidade,
+        preco_unitario,
+      })),
       pagamentos,
     };
 
@@ -442,7 +481,11 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       percentual_desconto: descontoTipo === 'percentual' ? Number(descontoPerc) || 0 : 0,
       status: 'concluida',
       observacoes,
-      itens,
+      itens: itens.map(({ produto_id, quantidade, preco_unitario }) => ({
+        produto_id,
+        quantidade,
+        preco_unitario,
+      })),
       pagamentos,
     };
 
@@ -484,6 +527,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
           options={clienteOptions}
           clearable={true}
           emptyMessage="Nenhum cliente localizado."
+          onSearchChange={setBuscaCliente}
+          loading={buscandoClientes}
         />
 
         {/* Adicionar Produto Area */}
@@ -501,6 +546,8 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
                 onChange={(val) => handleSelectProduto(val ? Number(val) : '')}
                 options={produtoOptions}
                 emptyMessage="Nenhum produto coincide com a pesquisa."
+                onSearchChange={setBuscaProduto}
+                loading={buscandoProdutos}
               />
             </div>
             <div className="sm:col-span-2">
@@ -563,13 +610,13 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
                 </tr>
               ) : (
                 itens.map((item, idx) => {
-                  const p = produtos.find((prod) => prod.id === item.produto_id);
+                  const nomeDoItem = item.produto_nome || `Produto #${item.produto_id}`;
                   const totalItem = toNumber(item.quantidade) * toNumber(item.preco_unitario);
 
                   return (
                     <tr key={idx} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
                       <td className="p-3 font-semibold text-[#002B5B] dark:text-white">
-                        {p?.nome || `Produto #${item.produto_id}`}
+                        {nomeDoItem}
                       </td>
                       <td className="p-3 font-medium text-[#2E3644] dark:text-slate-200">{item.quantidade}</td>
                       <td className="p-3 num-tabular text-[#5E6878] dark:text-slate-300">R$ {formatMoney(item.preco_unitario)}</td>

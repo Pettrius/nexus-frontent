@@ -9,6 +9,8 @@ export interface ItemVendaResponse {
   venda_id: number;
   produto_id: number;
   produto_nome?: string;
+  produto_sku?: string;
+  produto_unidade?: string;
   quantidade: number | string;
   preco_unitario: number | string;
   subtotal?: number | string;

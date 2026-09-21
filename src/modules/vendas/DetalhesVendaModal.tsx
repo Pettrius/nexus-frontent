@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Venda } from '../../types/venda';
 import { vendaService } from '../../services/vendaService';
-import { produtoService } from '../../services/produtoService';
 import { pessoaService } from '../../services/pessoaService';
 import { financeiroService } from '../../services/financeiroService';
 import { formatMoney, toNumber } from '../../utils/formatters';
@@ -59,16 +58,12 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
     enabled: isOpen && !!venda,
   });
 
-  const { data: produtos = [] } = useQuery({
-    queryKey: ['produtos'],
-    queryFn: () => produtoService.listar(),
-    enabled: isOpen,
-  });
-
-  const { data: pessoas = [] } = useQuery({
-    queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar(),
-    enabled: isOpen,
+  // Busca só o cliente desta venda: varrer a lista de pessoas para achar um
+  // cadastro parava de funcionar assim que a carteira passava de uma página.
+  const { data: cliente } = useQuery({
+    queryKey: ['pessoa', venda?.cliente_id],
+    queryFn: () => pessoaService.obterPorId(venda!.cliente_id!),
+    enabled: isOpen && Boolean(venda?.cliente_id),
   });
 
   const { data: formasPagamento = [] } = useQuery({
@@ -93,9 +88,6 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
 
   if (!venda) return null;
 
-  // Dados auxiliares vinculados
-  const cliente = pessoas.find((p) => p.id === venda.cliente_id);
-  const vendedor = pessoas.find((p) => p.id === venda.vendedor_id);
 
   // Cálculos consolidados
   const totalQuantidadeItens = itens.reduce((acc, item) => acc + toNumber(item.quantidade), 0);
@@ -227,7 +219,7 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
                 <p className="text-[#5E6878] dark:text-slate-300">
                   Vendedor/Operador:{' '}
                   <strong className="text-[#002B5B] dark:text-white">
-                    {vendedor?.nome || venda.vendedor_nome || 'Sistema / Caixa Central'}
+                    {venda.vendedor_nome || 'Sistema / Caixa Central'}
                   </strong>
                 </p>
                 {venda.observacoes ? (
@@ -279,7 +271,6 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
                   </tr>
                 ) : (
                   itens.map((item) => {
-                    const prod = produtos.find((p) => p.id === item.produto_id);
                     const precoUnit = toNumber(item.preco_unitario);
                     const qtd = toNumber(item.quantidade);
                     const totalItem = toNumber(item.subtotal ?? qtd * precoUnit);
@@ -289,15 +280,15 @@ export const DetalhesVendaModal: React.FC<DetalhesVendaModalProps> = ({
                         <td className="py-2.5 px-3">
                           <div className="flex flex-col">
                             <span className="font-bold text-[#002B5B] dark:text-white">
-                              {prod?.nome || item.produto_nome || `Produto #${item.produto_id}`}
+                              {item.produto_nome || `Produto #${item.produto_id}`}
                             </span>
-                            {prod?.sku && (
-                              <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] mono">{prod.sku}</span>
+                            {item.produto_sku && (
+                              <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] mono">{item.produto_sku}</span>
                             )}
                           </div>
                         </td>
                         <td className="py-2.5 px-3 text-center font-semibold num-tabular text-[#2E3644] dark:text-slate-200">
-                          {qtd} {prod?.unidade_medida || 'un'}
+                          {qtd} {item.produto_unidade || 'un'}
                         </td>
                         <td className="py-2.5 px-3 text-right num-tabular text-[#5E6878] dark:text-slate-300">
                           R$ {formatMoney(precoUnit)}

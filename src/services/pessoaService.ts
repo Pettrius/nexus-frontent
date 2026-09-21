@@ -6,6 +6,8 @@ export interface PessoaListaParams {
   skip?: number;
   limit?: number;
   busca?: string;
+  /** 'cliente' inclui o contato sem marcação, que também compra no balcão. */
+  tipo?: 'cliente' | 'fornecedor' | 'colaborador';
 }
 
 export const pessoaService = {

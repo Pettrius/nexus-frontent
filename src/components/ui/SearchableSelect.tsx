@@ -23,6 +23,14 @@ export interface SearchableSelectProps {
   clearable?: boolean;
   className?: string;
   emptyMessage?: string;
+  /**
+   * Quando informado, a busca é feita no servidor: o componente para de
+   * filtrar localmente e apenas avisa o termo digitado. Use quando a lista for
+   * grande demais para caber numa página só.
+   */
+  onSearchChange?: (termo: string) => void;
+  /** Mostra "Buscando..." enquanto a consulta do servidor não volta. */
+  loading?: boolean;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -36,6 +44,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   clearable = true,
   className,
   emptyMessage = 'Nenhum resultado encontrado.',
+  onSearchChange,
+  loading = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -50,9 +60,17 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     return options.find((opt) => String(opt.value) === String(value));
   }, [options, value]);
 
+  // Com busca no servidor, as opções já chegam filtradas — filtrar de novo aqui
+  // esconderia resultados que o servidor encontrou por outros campos.
+  const buscaNoServidor = Boolean(onSearchChange);
+
+  useEffect(() => {
+    onSearchChange?.(searchQuery);
+  }, [searchQuery, onSearchChange]);
+
   // Filtra as opções com base no termo de busca (busca em label, subLabel, extra e value)
   const filteredOptions = useMemo(() => {
-    if (!searchQuery.trim()) return options;
+    if (buscaNoServidor || !searchQuery.trim()) return options;
     const query = searchQuery.toLowerCase().trim();
     return options.filter((opt) => {
       const matchLabel = opt.label?.toLowerCase().includes(query);
@@ -61,7 +79,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       const matchVal = String(opt.value).toLowerCase().includes(query);
       return matchLabel || matchSub || matchExtra || matchVal;
     });
-  }, [options, searchQuery]);
+  }, [options, searchQuery, buscaNoServidor]);
 
   // Fechar ao clicar fora
   useEffect(() => {
@@ -264,7 +282,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             tabIndex={-1}
             className="max-h-60 overflow-y-auto divide-y divide-[#002B5B]/6 dark:divide-white/5 p-1 scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-white/10"
           >
-            {filteredOptions.length === 0 ? (
+            {loading && filteredOptions.length === 0 ? (
+              <li className="py-6 px-4 text-center text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                Buscando...
+              </li>
+            ) : filteredOptions.length === 0 ? (
               <li className="py-6 px-4 text-center text-xs text-[#5E6878] dark:text-[#9BBEC8] flex flex-col items-center gap-1.5">
                 <Search className="w-5 h-5 text-[#5E6878]/40 dark:text-[#9BBEC8]/40" />
                 <span>{emptyMessage}</span>
