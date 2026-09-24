@@ -1,28 +1,39 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
-  ArrowRight, 
-  TrendingUp, 
-  BarChart3, 
-  ShieldCheck, 
+  Sparkles, 
   BrainCircuit, 
+  ArrowRight,
+  Terminal,
+  Bot,
   ChevronDown,
-  Cpu,
-  Zap,
-  Activity,
-  AlertTriangle,
-  DollarSign,
-  Package,
-  Layers
+  ShieldCheck,
+  Layers,
+  Zap
 } from 'lucide-react';
-import { useThemeStore } from '../../../store/useThemeStore';
+import { HERO_INSIGHTS } from '../data/heroInsights';
 
 interface HeroSectionProps {
   onOpenContact: () => void;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenContact }) => {
-  const { theme } = useThemeStore();
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  baseAlpha: number;
+}
 
+export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenContact }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [activeInsightIndex, setActiveInsightIndex] = useState(0);
+  const [displayedFinding, setDisplayedFinding] = useState('');
+  const [isTyping, setIsTyping] = useState(true);
+
+  const currentInsight = HERO_INSIGHTS[activeInsightIndex];
+
+  // Scroll to next section
   const scrollToNextSection = () => {
     const el = document.getElementById('inteligencia-artificial');
     if (el) {
@@ -32,296 +43,343 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenContact }) => {
     }
   };
 
-  /**
-   * REGRA DE DESTAQUE DO "SOBRE" (HERO SECTION):
-   * - No tema claro (theme === 'light'): O sobre é ESCURO (fundo marinho profundo, texto branco, glow ciano).
-   * - No modo escuro (theme === 'dark'): O sobre INVERTE e fica CLARO (fundo branco luminoso, texto marinho, sombras limpas), ficando em DESTAQUE frente ao resto da página escura!
-   */
-  const isDarkHero = theme === 'light';
+  // Typewriter effect for the AI answer
+  useEffect(() => {
+    const fullText = currentInsight.finding;
+    setDisplayedFinding('');
+    setIsTyping(true);
+
+    let charIndex = 0;
+    const typeSpeed = 22; // ms per character
+
+    const typingInterval = setInterval(() => {
+      if (charIndex < fullText.length) {
+        setDisplayedFinding(fullText.slice(0, charIndex + 1));
+        charIndex++;
+      } else {
+        clearInterval(typingInterval);
+        setIsTyping(false);
+      }
+    }, typeSpeed);
+
+    return () => clearInterval(typingInterval);
+  }, [activeInsightIndex, currentInsight.finding]);
+
+  // Rotate to next insight 4.5 seconds AFTER typing finishes
+  useEffect(() => {
+    if (isTyping) return;
+
+    const pauseTimer = setTimeout(() => {
+      setActiveInsightIndex((prev) => (prev + 1) % HERO_INSIGHTS.length);
+    }, 4500);
+
+    return () => clearTimeout(pauseTimer);
+  }, [isTyping]);
+
+  // Canvas Interactive Neural / Particle Network Animation
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animationFrameId: number;
+    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
+    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
+
+    const handleResize = () => {
+      if (!canvas || !canvas.parentElement) return;
+      width = canvas.width = canvas.parentElement.clientWidth;
+      height = canvas.height = canvas.parentElement.clientHeight;
+    };
+    window.addEventListener('resize', handleResize);
+
+    const mouse = { x: -1000, y: -1000, radius: 140 };
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    };
+    const handleMouseLeave = () => {
+      mouse.x = -1000;
+      mouse.y = -1000;
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseleave', handleMouseLeave);
+
+    const particleCount = Math.min(Math.floor((width * height) / 18000), 55);
+    const particles: Particle[] = [];
+
+    for (let i = 0; i < particleCount; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.7,
+        vy: (Math.random() - 0.5) * 0.7,
+        radius: Math.random() * 2 + 1.2,
+        baseAlpha: Math.random() * 0.45 + 0.25,
+      });
+    }
+
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const dotColor = isDark ? 'rgba(56, 189, 248, ' : 'rgba(0, 43, 91, ';
+      const lineColor = isDark ? 'rgba(56, 189, 248, ' : 'rgba(66, 125, 157, ';
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > width) p.vx *= -1;
+        if (p.y < 0 || p.y > height) p.vy *= -1;
+
+        const dx = mouse.x - p.x;
+        const dy = mouse.y - p.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < mouse.radius && dist > 0) {
+          const force = (mouse.radius - dist) / mouse.radius;
+          p.x -= (dx / dist) * force * 2;
+          p.y -= (dy / dist) * force * 2;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `${dotColor}${p.baseAlpha})`;
+        ctx.fill();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const dist2 = Math.hypot(p.x - p2.x, p.y - p2.y);
+          const maxDist = 120;
+
+          if (dist2 < maxDist) {
+            const alpha = (1 - dist2 / maxDist) * (isDark ? 0.25 : 0.15);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `${lineColor}${alpha})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
 
   return (
-    <section 
-      id="hero" 
-      className={`relative w-full overflow-x-hidden pt-28 pb-16 sm:pt-36 sm:pb-24 transition-colors duration-300 ${
-        isDarkHero 
-          ? 'bg-gradient-to-b from-[#021024] via-[#051B38] to-[#010C1B] text-white' 
-          : 'bg-gradient-to-b from-white via-[#F8FAFC] to-[#EEF2F6] text-[#002B5B] border-b border-slate-200/80 shadow-lg'
-      }`}
+    <section
+      id="hero"
+      className="relative w-full min-h-[calc(100vh-80px)] flex flex-col items-center justify-between overflow-hidden px-4 sm:px-8 pt-24 sm:pt-28 pb-8 sm:pb-12 select-none"
     >
-      {/* AMBIENT LIGHTING EFFECTS (Ajustados para não vazar bordas) */}
-      {isDarkHero ? (
-        <>
-          <div className="absolute -top-32 -left-20 w-[500px] h-[500px] bg-[#00C2FF]/15 rounded-full blur-[140px] pointer-events-none" />
-          <div className="absolute top-1/3 -right-10 w-[450px] h-[450px] bg-[#6366F1]/15 rounded-full blur-[140px] pointer-events-none" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_45%,#000_70%,transparent_100%)] pointer-events-none" />
-        </>
-      ) : (
-        <>
-          <div className="absolute -top-20 -left-10 w-[400px] h-[400px] bg-[#38BDF8]/10 rounded-full blur-[100px] pointer-events-none" />
-          <div className="absolute top-1/3 -right-10 w-[400px] h-[400px] bg-[#427D9D]/10 rounded-full blur-[100px] pointer-events-none" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#002B5B0a_1px,transparent_1px),linear-gradient(to_bottom,#002B5B0a_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] pointer-events-none" />
-        </>
-      )}
+      {/* Interactive Neural Canvas Background */}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full pointer-events-auto z-0"
+        title="Rede neural interativa"
+      />
 
-      {/* HERO CONTENT CONTAINER */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          
-          {/* LEFT COLUMN: HEADLINE & ACTIONS */}
-          <div className="lg:col-span-7 space-y-7 text-left">
-            
-            {/* Breadcrumb / Category Tag */}
-            <div className={`flex items-center flex-wrap gap-2 text-xs font-bold tracking-wide ${
-              isDarkHero ? 'text-sky-400' : 'text-sky-700'
-            }`}>
-              <span>IntelliData</span>
-              <span className={isDarkHero ? 'text-slate-500' : 'text-slate-400'}>&gt;</span>
-              <span>Sistema de Gestão</span>
-              <span className={isDarkHero ? 'text-slate-500' : 'text-slate-400'}>&gt;</span>
-              <span className={isDarkHero ? 'text-slate-300' : 'text-[#264572]'}>IntelliData Backoffice &amp; ERP Core</span>
+      {/* Atmospheric Radial Glow behind Hero */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] sm:w-[680px] sm:h-[680px] bg-gradient-to-tr from-sky-500/15 via-[#427D9D]/10 to-[#002B5B]/15 dark:from-sky-500/20 dark:via-[#00C2FF]/10 dark:to-primary-600/20 rounded-full blur-3xl pointer-events-none z-0" />
+
+      {/* TOP: Official Institutional Logos */}
+      <div className="relative z-10 w-full max-w-5xl flex items-center justify-center sm:justify-start pt-1 pb-2">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-white/80 dark:bg-[#00244D]/80 backdrop-blur-md border border-primary-600/10 dark:border-white/10 shadow-sm shrink-0">
+          <img
+            src="/fetin-logo.png"
+            alt="FETIN"
+            className="h-5 sm:h-7 w-auto object-contain brightness-0 dark:brightness-100 opacity-90 drop-shadow-sm shrink-0"
+          />
+          <div className="h-3.5 sm:h-4 w-px bg-primary-600/20 dark:bg-white/20" />
+          <img
+            src="/inatel-logo.png"
+            alt="Inatel"
+            className="h-3.5 sm:h-5 w-auto object-contain brightness-0 dark:brightness-100 opacity-90 drop-shadow-sm shrink-0"
+          />
+          <div className="h-3.5 sm:h-4 w-px bg-primary-600/20 dark:bg-white/20 hidden sm:block" />
+          <span className="text-[11px] sm:text-xs font-bold text-primary-700 dark:text-sky-300 hidden sm:inline">
+            Inovação Tecnológica Inatel &amp; FETIN
+          </span>
+        </div>
+      </div>
+
+      {/* CENTER SECTION: Orbital Brand Core, Title & Live Prompt Simulator */}
+      <div className="relative z-10 flex flex-col items-center text-center my-auto py-2 sm:py-4 max-w-4xl w-full">
+        {/* Animated Brand Pulsing Hub */}
+        <div className="relative flex items-center justify-center mb-3 sm:mb-5">
+          <div className="absolute w-24 h-24 sm:w-40 sm:h-40 rounded-full border border-sky-400/20 dark:border-sky-400/30 animate-ping opacity-25" />
+          <div className="absolute w-20 h-20 sm:w-32 sm:h-32 rounded-full border border-secondary-500/30 dark:border-sky-300/40 animate-pulse" />
+          <div className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-primary-600/30 via-sky-500/25 to-secondary-500/30 blur-xl opacity-70 dark:opacity-90" />
+
+          {/* Core App Icon */}
+          <div className="relative flex items-center justify-center w-14 h-14 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#002B5B] via-[#003875] to-[#38BDF8] shadow-2xl shadow-sky-500/30 border border-white/25 shrink-0">
+            <svg
+              className="w-7 h-7 sm:w-10 sm:h-10 text-white drop-shadow-md"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/>
+              <path d="M9 13a4.5 4.5 0 0 0 3-4"/>
+              <path d="M12 13h4"/>
+              <path d="M12 18h6a2 2 0 0 1 2 2v1"/>
+              <path d="M12 8h8"/>
+              <path d="M16 8V5a2 2 0 0 1 2-2"/>
+              <circle cx="16" cy="13" r="1.2" fill="#38BDF8" stroke="#38BDF8"/>
+              <circle cx="20" cy="8" r="1.2" fill="#38BDF8" stroke="#38BDF8"/>
+            </svg>
+          </div>
+        </div>
+
+        {/* Project Title */}
+        <h1 className="text-3xl sm:text-6xl font-black tracking-tight text-primary-900 dark:text-white leading-[1.08]">
+          Intelli<span className="bg-gradient-to-r from-secondary-500 via-sky-400 to-tertiary-500 bg-clip-text text-transparent">Data</span>
+        </h1>
+
+        {/* Subtitle */}
+        <p className="mt-1.5 sm:mt-2 text-xs sm:text-lg text-neutral-600 dark:text-neutral-300 font-medium max-w-2xl leading-relaxed">
+          Gestão Comercial &amp; Inteligência Artificial para Pequenas e Médias Empresas
+        </p>
+
+        {/* PROMPT & LIVE TYPEWRITER RESPONSE CARD */}
+        <div className="mt-4 sm:mt-6 w-full max-w-2xl">
+          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl glass-card border border-primary-600/15 dark:border-sky-500/30 shadow-2xl bg-white/80 dark:bg-[#00244D]/85 transition-all duration-500">
+            {/* Header: Category and Metric Tag */}
+            <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-300">
+                  <BrainCircuit className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-pulse" />
+                </div>
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-primary-900 dark:text-white">
+                  {currentInsight.category}
+                </span>
+              </div>
+
+              {/* Metric Pill */}
+              <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-sky-500/10 dark:bg-sky-400/20 border border-sky-500/20 text-sky-700 dark:text-sky-200">
+                <span className="text-xs font-bold font-mono">{currentInsight.metric}</span>
+                <span className="text-[10px] opacity-75 hidden sm:inline">{currentInsight.metricLabel}</span>
+              </div>
             </div>
 
-            {/* Main Headline with IA Badge */}
-            <div className="space-y-4">
-              <h1 className={`text-3xl sm:text-5xl lg:text-[3.25rem] font-black tracking-tight leading-[1.12] ${
-                isDarkHero ? 'text-white' : 'text-[#002B5B]'
-              }`}>
-                Conte com o <span className={isDarkHero ? 'text-white' : 'text-[#001530]'}>ERP IntelliData</span> para uma gestão empresarial mais eficiente{' '}
-                <span className="inline-flex items-center gap-1.5 align-middle px-3 py-1 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-base sm:text-lg font-black shadow-lg shadow-sky-500/30 border border-sky-300/30 -translate-y-1">
-                  <BrainCircuit className="w-4 h-4 sm:w-5 sm:h-5 text-sky-200 animate-pulse" />
-                  IA
+            {/* The Prompt */}
+            <div className="mb-2.5 sm:mb-3 text-left p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-primary-600/5 dark:bg-white/5 border border-primary-600/10 dark:border-white/10">
+              <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400 mb-1">
+                <Terminal className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider">
+                  Pergunta do Gestor
                 </span>
-              </h1>
-
-              <p className={`text-base sm:text-lg font-normal leading-relaxed max-w-2xl ${
-                isDarkHero ? 'text-slate-300' : 'text-[#4D668B]'
-              }`}>
-                Tudo que sua empresa precisa para automatizar processos administrativos, financeiros, comerciais e de estoque, com <strong className={isDarkHero ? 'text-sky-300 font-semibold' : 'text-[#002B5B] font-bold'}>Inteligência Artificial nativa</strong> para ser mais produtiva e antecipar decisões.
+              </div>
+              <p className="text-sm sm:text-lg font-semibold text-primary-900 dark:text-white leading-snug">
+                &ldquo;{currentInsight.query}&rdquo;
               </p>
             </div>
 
-            {/* Bullet Points with Cyan Dots */}
-            <div className="space-y-3 pt-1">
-              <div className="flex items-start gap-3">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#00C2FF] shadow-[0_0_10px_#00C2FF] mt-2 shrink-0" />
-                <p className={`text-sm sm:text-base ${isDarkHero ? 'text-slate-200' : 'text-[#264572]'}`}>
-                  <strong className={isDarkHero ? 'text-white font-semibold' : 'text-[#001530] font-bold'}>Sistema de gestão personalizado</strong> de acordo com as rotinas do seu negócio
-                </p>
+            {/* The AI Answer with Typewriter Effect */}
+            <div className="text-left p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-sky-500/5 dark:bg-[#001C3E]/80 border border-sky-500/20 dark:border-sky-500/30">
+              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 mb-1.5">
+                <Bot className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3 text-amber-500" />
+                  Resposta da IA
+                </span>
               </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#00C2FF] shadow-[0_0_10px_#00C2FF] mt-2 shrink-0" />
-                <p className={`text-sm sm:text-base ${isDarkHero ? 'text-slate-200' : 'text-[#264572]'}`}>
-                  <strong className={isDarkHero ? 'text-white font-semibold' : 'text-[#001530] font-bold'}>Automação de atividades de backoffice</strong> para diminuir erros operacionais
-                </p>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#00C2FF] shadow-[0_0_10px_#00C2FF] mt-2 shrink-0" />
-                <p className={`text-sm sm:text-base ${isDarkHero ? 'text-slate-200' : 'text-[#264572]'}`}>
-                  <strong className={isDarkHero ? 'text-white font-semibold' : 'text-[#001530] font-bold'}>IA preditiva de dados</strong> para previsão de vendas, demanda e fluxo de caixa
-                </p>
-              </div>
-            </div>
-
-            {/* CTA Button */}
-            <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-              <button
-                type="button"
-                onClick={onOpenContact}
-                className="px-8 py-4 rounded-full bg-[#00C2FF] hover:bg-[#00ADEF] active:scale-98 text-[#001528] font-black text-sm uppercase tracking-wider shadow-xl shadow-[#00C2FF]/30 transition-all flex items-center justify-center gap-3 cursor-pointer group"
-              >
-                <span>Falar com Consultor</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-
-            {/* Trust badges */}
-            <div className={`pt-4 flex flex-wrap items-center gap-6 text-xs font-semibold ${
-              isDarkHero ? 'text-slate-400' : 'text-[#5E6878]'
-            }`}>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                <span>Multi-Tenant Isolado</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-sky-500" />
-                <span>Integração Total de Módulos</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-500" />
-                <span>Setup Instantâneo</span>
-              </div>
-            </div>
-
-          </div>
-
-          {/* RIGHT COLUMN: TELA REAL DO SISTEMA INTELLIDATA (OverviewPage Dashboard) */}
-          <div className="lg:col-span-5 relative">
-            
-            {/* Outer Glow */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-sky-500/15 to-indigo-500/15 rounded-3xl blur-2xl -z-10" />
-
-            {/* Main Showcase Card representando fielmente o Dashboard do IntelliData */}
-            <div className={`p-5 sm:p-7 rounded-3xl backdrop-blur-xl shadow-2xl space-y-5 border transition-all ${
-              isDarkHero 
-                ? 'bg-[#061830]/95 border-sky-400/25 text-white' 
-                : 'bg-white border-[#002B5B]/15 text-[#002B5B] shadow-slate-300/50'
-            }`}>
               
-              {/* Top Banner similar ao OverviewPage */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200/20 dark:border-white/10">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#002B5B] to-[#427D9D] flex items-center justify-center text-white">
-                    <BarChart3 className="w-4 h-4 text-sky-200" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-black block leading-none">
-                      Dashboard da Operação
-                    </span>
-                    <span className={`text-[10px] ${isDarkHero ? 'text-slate-400' : 'text-slate-500'}`}>
-                      Filtro: Este Mês &bull; Tenant demo
-                    </span>
-                  </div>
-                </div>
+              <p className="text-xs sm:text-base text-primary-900 dark:text-neutral-100 font-medium leading-relaxed min-h-[44px] sm:min-h-[48px]">
+                {displayedFinding}
+                {isTyping && (
+                  <span className="inline-block w-1.5 sm:w-2 h-3.5 sm:h-4 ml-1 bg-sky-500 dark:bg-sky-400 animate-pulse align-middle" />
+                )}
+              </p>
+            </div>
 
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 flex items-center gap-1">
-                  <Activity className="w-3 h-3" /> Operacional
-                </span>
-              </div>
-
-              {/* Grid dos 4 KPIs Reais do Sistema (OverviewPage) */}
-              <div className="grid grid-cols-2 gap-3">
-                {/* KPI 1: Faturamento Líquido */}
-                <div className={`p-3.5 rounded-xl border space-y-0.5 ${
-                  isDarkHero ? 'bg-[#0A2244] border-sky-500/20' : 'bg-[#F4F7FA] border-slate-200'
-                }`}>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider block ${isDarkHero ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Faturamento Líquido
-                  </span>
-                  <div className="text-lg sm:text-xl font-black">
-                    R$ 48.920,00
-                  </div>
-                  <div className="text-[10px] text-emerald-500 font-bold flex items-center gap-1">
-                    <TrendingUp className="w-3 h-3" /> +28.4% no período
-                  </div>
-                </div>
-
-                {/* KPI 2: Lucro Líquido */}
-                <div className={`p-3.5 rounded-xl border space-y-0.5 ${
-                  isDarkHero ? 'bg-[#0A2244] border-sky-500/20' : 'bg-[#F4F7FA] border-slate-200'
-                }`}>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider block ${isDarkHero ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Lucro Líquido
-                  </span>
-                  <div className="text-lg sm:text-xl font-black">
-                    R$ 18.340,00
-                  </div>
-                  <div className="text-[10px] text-sky-500 font-bold flex items-center gap-1">
-                    Margem Líquida: 37.5%
-                  </div>
-                </div>
-
-                {/* KPI 3: Vendas Concluídas */}
-                <div className={`p-3.5 rounded-xl border space-y-0.5 ${
-                  isDarkHero ? 'bg-[#0A2244] border-sky-500/20' : 'bg-[#F4F7FA] border-slate-200'
-                }`}>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider block ${isDarkHero ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Vendas Concluídas
-                  </span>
-                  <div className="text-lg sm:text-xl font-black">
-                    142 vendas
-                  </div>
-                  <div className={`text-[10px] font-semibold ${isDarkHero ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Ticket Médio: R$ 344,50
-                  </div>
-                </div>
-
-                {/* KPI 4: Estoque Crítico Real */}
-                <div className={`p-3.5 rounded-xl border space-y-0.5 ${
-                  isDarkHero ? 'bg-[#0A2244] border-sky-500/20' : 'bg-[#F4F7FA] border-slate-200'
-                }`}>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider block ${isDarkHero ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Estoque Crítico
-                  </span>
-                  <div className="text-lg sm:text-xl font-black text-rose-500 flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4" /> 3 itens
-                  </div>
-                  <div className="text-[10px] text-rose-500 font-bold">
-                    Saldo &le; Estoque Mínimo
-                  </div>
-                </div>
-              </div>
-
-              {/* CARD COPILOT IA EM TEMPO REAL */}
-              <div className={`p-4 rounded-2xl border relative overflow-hidden space-y-2 ${
-                isDarkHero 
-                  ? 'bg-gradient-to-r from-sky-950/80 to-indigo-950/80 border-sky-400/40 text-slate-200' 
-                  : 'bg-gradient-to-r from-sky-50 to-indigo-50 border-sky-300/60 text-[#002B5B]'
-              }`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-sky-500/20 border border-sky-400/40 flex items-center justify-center">
-                      <Cpu className="w-3 h-3 text-sky-500" />
-                    </div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-[#0088B5] dark:text-sky-300">
-                      IntelliData AI Copilot
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-mono opacity-70">Auditoria ao Vivo</span>
-                </div>
-
-                <p className="text-xs leading-relaxed">
-                  &ldquo;Foram identificadas <strong>142 vendas</strong> concluídas no mês. O item <strong>Notebook Dell Inspiron 15</strong> gerou 42% da receita, mas possui saldo crítico (restam 2 unidades).&rdquo;
-                </p>
-
-                <div className="flex items-center justify-between pt-1 text-[10px]">
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    ✓ Sugestão: emitir ordem de compra de 10 un.
-                  </span>
-                  <button 
-                    onClick={onOpenContact}
-                    className="font-bold underline text-[#00C2FF] hover:text-[#0099CC] cursor-pointer"
-                  >
-                    Ver Demonstração
-                  </button>
-                </div>
-              </div>
-
-              {/* Indicadores de Módulos Reais Conectados */}
-              <div className="pt-1 flex items-center justify-between text-[11px] font-semibold opacity-80">
-                <span className="flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-500" />
-                  Contas a Pagar: R$ 12.800 pendentes
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Package className="w-3.5 h-3.5 text-sky-500" />
-                  Produtos: 100% ativos
-                </span>
-              </div>
-
+            {/* Step Indicators */}
+            <div className="flex items-center justify-center gap-1.5 mt-3 sm:mt-4 pt-2 sm:pt-3 border-t border-primary-600/10 dark:border-white/10">
+              {HERO_INSIGHTS.map((_, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveInsightIndex(idx)}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    idx === activeInsightIndex
+                      ? 'w-6 sm:w-7 bg-sky-500'
+                      : 'w-2 bg-neutral-300 dark:bg-neutral-600 hover:bg-neutral-400'
+                  }`}
+                  aria-label={`Ver insight ${idx + 1}`}
+                />
+              ))}
             </div>
           </div>
-
         </div>
 
-        {/* SETA CENTRALIZADA DE NAVEGAÇÃO LIMPA (Sem a figura em branco/arco) */}
-        <div className="pt-12 sm:pt-16 flex justify-center">
+        {/* PRIMARY CALLS TO ACTION & TRUST BADGES */}
+        <div className="mt-5 sm:mt-6 flex flex-col items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
+            <button
+              onClick={onOpenContact}
+              className="group relative inline-flex items-center justify-center gap-2.5 sm:gap-3 px-6 sm:px-8 py-3 sm:py-3.5 rounded-2xl bg-gradient-to-r from-primary-600 via-secondary-500 to-sky-500 hover:from-primary-700 hover:to-sky-600 text-white font-bold text-sm sm:text-base shadow-xl shadow-sky-500/25 transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+            >
+              <span>Falar com Consultor</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+            </button>
+
+            <button
+              onClick={scrollToNextSection}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-3.5 rounded-2xl bg-white/80 dark:bg-[#00244D]/80 backdrop-blur-md border border-primary-600/15 dark:border-white/15 hover:border-sky-500/50 text-primary-900 dark:text-white font-bold text-sm transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4 text-sky-500" />
+              <span>Ver Recursos do Sistema</span>
+            </button>
+          </div>
+
+          {/* Trust Badges */}
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 pt-2 text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              <span>Multi-Tenant Isolado</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Layers className="w-4 h-4 text-sky-500" />
+              <span>Integração Total de Módulos</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Zap className="w-4 h-4 text-amber-500" />
+              <span>Setup Instantâneo</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Scroll Down Button */}
+        <div className="pt-6 sm:pt-8 flex justify-center">
           <button
             type="button"
             onClick={scrollToNextSection}
             aria-label="Rolar para a próxima seção"
-            className={`w-11 h-11 rounded-full shadow-lg border flex items-center justify-center hover:scale-110 active:scale-95 transition-all cursor-pointer ${
-              isDarkHero 
-                ? 'bg-[#00244D] text-white border-white/20 hover:border-white/40' 
-                : 'bg-white text-[#002B5B] border-slate-300 hover:border-[#002B5B]/30'
-            }`}
+            className="w-10 h-10 rounded-full shadow-lg border flex items-center justify-center bg-white/80 dark:bg-[#00244D]/80 text-primary-900 dark:text-white border-primary-600/15 dark:border-white/15 hover:border-sky-500 hover:scale-110 active:scale-95 transition-all cursor-pointer"
           >
-            <ChevronDown className="w-5 h-5 animate-bounce" />
+            <ChevronDown className="w-5 h-5 animate-bounce text-sky-500" />
           </button>
         </div>
-
       </div>
     </section>
   );
 };
+
+export default HeroSection;

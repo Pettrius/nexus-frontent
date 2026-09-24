@@ -7,6 +7,7 @@ import { SearchableSelect, SearchableSelectOption } from '../../components/ui/Se
 import { Button } from '../../components/ui/Button';
 import { produtoService } from '../../services/produtoService';
 import { useDebounce } from '../../hooks/useDebounce';
+import { centavosDoDesconto, centavosDoItem, paraCentavos } from '../../utils/centavos';
 import { pessoaService } from '../../services/pessoaService';
 import { financeiroService } from '../../services/financeiroService';
 import { vendaService } from '../../services/vendaService';
@@ -325,7 +326,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
 
     // O valor lançado é o que o cliente deve, não o que ele entregou em mãos —
     // dinheiro a mais aparece como troco, sem virar pagamento.
-    if (val - saldoRestante > 0.01) {
+    if (paraCentavos(val) > restanteCentavos) {
       setErrorMsg(
         `O valor lançado (R$ ${formatMoney(val)}) passa do que falta receber (R$ ${formatMoney(saldoRestante)}). ` +
           'Ajuste o valor ou o desconto da venda.'
@@ -350,20 +351,34 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
   };
 
   // Calculations
-  const subtotalItens = itens.reduce((acc, curr) => acc + curr.quantidade * curr.preco_unitario, 0);
-  const valorDesconto =
-    descontoTipo === 'valor'
-      ? Math.min(Number(descontoValor) || 0, subtotalItens)
-      : (subtotalItens * (Number(descontoPerc) || 0)) / 100;
-  const valorLiquido = Math.max(0, subtotalItens - valorDesconto);
-  const totalPago = pagamentos.reduce((acc, curr) => acc + curr.valor, 0);
-  const saldoRestante = Math.max(0, valorLiquido - totalPago);
+  // Contas em centavos inteiros, com as mesmas regras do backend: a tela mostra
+  // exatamente o que será gravado, e o backend confere os pagamentos ao centavo.
+  const subtotalCentavos = itens.reduce(
+    (acc, item) => acc + centavosDoItem(item.quantidade, item.preco_unitario),
+    0
+  );
+  const descontoCentavos = centavosDoDesconto(
+    subtotalCentavos,
+    descontoTipo,
+    Number(descontoPerc) || 0,
+    Number(descontoValor) || 0
+  );
+  const totalCentavos = subtotalCentavos - descontoCentavos;
+  const pagoCentavos = pagamentos.reduce((acc, pag) => acc + paraCentavos(pag.valor), 0);
+  const restanteCentavos = Math.max(0, totalCentavos - pagoCentavos);
+
+  // Em reais, só para exibir.
+  const subtotalItens = subtotalCentavos / 100;
+  const valorDesconto = descontoCentavos / 100;
+  const valorLiquido = totalCentavos / 100;
+  const totalPago = pagoCentavos / 100;
+  const saldoRestante = restanteCentavos / 100;
 
   // Sugere automaticamente o valor que falta lançar
   useEffect(() => {
     if (pagamentoEditado) return;
-    setPagamentoValor(saldoRestante > 0 ? Number(saldoRestante.toFixed(2)) : '');
-  }, [saldoRestante, pagamentoEditado]);
+    setPagamentoValor(restanteCentavos > 0 ? restanteCentavos / 100 : '');
+  }, [restanteCentavos, pagamentoEditado]);
 
   const createVendaMutation = useMutation({
     mutationFn: (payload: VendaPayload) => vendaService.criar(payload),
@@ -463,12 +478,16 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
       setErrorMsg('Adicione pelo menos um item à venda.');
       return;
     }
-    if (pagamentos.length === 0) {
+    // Venda com desconto total (R$ 0,00) conclui sem pagamento, como no backend.
+    if (pagamentos.length === 0 && totalCentavos > 0) {
       setErrorMsg('Adicione pelo menos uma forma de pagamento para concluir a venda.');
       return;
     }
-    if (Math.abs(totalPago - valorLiquido) > 0.01) {
-      setErrorMsg('O total de pagamentos deve ser exatamente igual ao valor líquido da venda.');
+    if (pagoCentavos !== totalCentavos) {
+      setErrorMsg(
+        `Os pagamentos somam R$ ${formatMoney(totalPago)}, mas o total da venda é R$ ${formatMoney(valorLiquido)}. ` +
+          'Para concluir, a soma precisa ser igual ao total.'
+      );
       return;
     }
 
@@ -611,7 +630,7 @@ export const NovaVendaModal: React.FC<NovaVendaModalProps> = ({
               ) : (
                 itens.map((item, idx) => {
                   const nomeDoItem = item.produto_nome || `Produto #${item.produto_id}`;
-                  const totalItem = toNumber(item.quantidade) * toNumber(item.preco_unitario);
+                  const totalItem = centavosDoItem(item.quantidade, item.preco_unitario) / 100;
 
                   return (
                     <tr key={idx} className="hover:bg-[#F4F7FA] dark:hover:bg-white/5 transition-colors">
