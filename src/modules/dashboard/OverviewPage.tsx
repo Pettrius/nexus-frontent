@@ -428,14 +428,28 @@ export const OverviewPage: React.FC = () => {
           <p className="text-2xl font-extrabold text-[#002B5B] dark:text-white num-tabular">
             R$ {formatMoney(dashboard.faturamentoLiquido)}
           </p>
-          {/* Bruto em Caixa Menor */}
-          <div className="flex items-center justify-between text-xs text-[#5E6878] dark:text-slate-300 pt-0.5">
+          {/* Bruto em Caixa Menor e Deduções de Taxas/Descontos */}
+          <div className="flex items-center justify-between text-xs text-[#5E6878] dark:text-slate-300 pt-0.5 flex-wrap gap-x-2 gap-y-0.5">
             <span>Bruto: <strong className="text-[#002B5B] dark:text-white font-semibold">R$ {formatMoney(dashboard.faturamentoBruto)}</strong></span>
-            {dashboard.totalDescontos > 0 && (
-              <span className="text-[#C63B3B] dark:text-rose-400 font-medium text-[11px]">
-                -R$ {formatMoney(dashboard.totalDescontos)} desc.
+            <div className="flex items-center gap-1.5 text-[11px]">
+              {dashboard.totalDescontos > 0 && (
+                <span className="text-[#C63B3B] dark:text-rose-400 font-medium" title="Descontos comerciais concedidos">
+                  -R$ {formatMoney(dashboard.totalDescontos)} desc.
+                </span>
+              )}
+              <span
+                className={`font-medium ${
+                  dashboard.totalTaxasPagamento > 0
+                    ? 'text-[#C63B3B] dark:text-rose-400'
+                    : 'text-[#5E6878] dark:text-slate-400'
+                }`}
+                title="Taxas deduzidas por operadoras de pagamento / maquininhas"
+              >
+                {dashboard.totalTaxasPagamento > 0
+                  ? `-R$ ${formatMoney(dashboard.totalTaxasPagamento)} taxas`
+                  : 'R$ 0,00 taxas'}
               </span>
-            )}
+            </div>
           </div>
         </div>
 
