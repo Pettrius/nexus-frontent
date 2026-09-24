@@ -104,6 +104,8 @@ export const ProdutosPage: React.FC = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const deleteMutation = useMutation({
+    // O motivo aparece dentro do modal de exclusão: sem isto o toast global repetiria a frase.
+    meta: { suppressGlobalToast: true },
     mutationFn: (id: number) => produtoService.deletar(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['produtos'] });
@@ -112,10 +114,7 @@ export const ProdutosPage: React.FC = () => {
       setDeleteError(null);
     },
     onError: (err: unknown) => {
-      const parsed = parseApiError(
-        err,
-        'Não foi possível excluir o produto. Verifique se ele possui movimentações ou vendas vinculadas.'
-      );
+      const parsed = parseApiError(err, 'Não foi possível excluir o produto.');
       setDeleteError(parsed.message);
     },
   });

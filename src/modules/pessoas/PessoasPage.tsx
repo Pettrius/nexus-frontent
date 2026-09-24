@@ -241,6 +241,8 @@ export const PessoasPage: React.FC = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const deleteMutation = useMutation({
+    // O motivo aparece dentro do modal de exclusão: sem isto o toast global repetiria a frase.
+    meta: { suppressGlobalToast: true },
     mutationFn: (id: number) => pessoaService.deletar(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pessoas'] });
@@ -249,10 +251,7 @@ export const PessoasPage: React.FC = () => {
       setDeleteError(null);
     },
     onError: (err: unknown) => {
-      const parsed = parseApiError(
-        err,
-        'Não foi possível excluir este cadastro. Verifique se ele possui movimentações ativas no sistema.'
-      );
+      const parsed = parseApiError(err, 'Não foi possível excluir este cadastro.');
       setDeleteError(parsed.message);
     },
   });
