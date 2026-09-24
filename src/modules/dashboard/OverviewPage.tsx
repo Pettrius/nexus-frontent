@@ -201,7 +201,9 @@ export const OverviewPage: React.FC = () => {
     const concluidas = filteredVendas.filter((v) => v.status === 'concluida');
     const faturamentoLiquido = concluidas.reduce((acc, v) => acc + toNumber(v.valor_liquido), 0);
     const faturamentoBruto = concluidas.reduce((acc, v) => acc + toNumber(v.valor_sem_desconto), 0);
-    const totalDescontos = Math.max(0, faturamentoBruto - faturamentoLiquido);
+    const faturamentoComDesconto = concluidas.reduce((acc, v) => acc + toNumber(v.valor_com_desconto ?? v.valor_sem_desconto), 0);
+    const totalDescontos = Math.max(0, faturamentoBruto - faturamentoComDesconto);
+    const totalTaxasPagamento = concluidas.reduce((acc, v) => acc + toNumber(v.valor_taxa_pagamento ?? 0), 0);
 
     // 2. VENDAS REALIZADAS
     const totalVendasConcluidas = concluidas.length;
@@ -214,7 +216,10 @@ export const OverviewPage: React.FC = () => {
         v.itens.forEach((it) => {
           const prod = produtosMap.get(it.produto_id);
           const qtd = toNumber(it.quantidade);
-          const precoCustoUnit = prod ? toNumber(prod.preco_custo) : toNumber(it.preco_unitario) * 0.55;
+          const precoCustoUnit =
+            prod && prod.preco_custo !== null && prod.preco_custo !== undefined && prod.preco_custo !== ''
+              ? toNumber(prod.preco_custo)
+              : toNumber(it.preco_unitario) * 0.55;
           custoMercadorias += (precoCustoUnit * qtd);
         });
       } else {
@@ -228,7 +233,7 @@ export const OverviewPage: React.FC = () => {
       .reduce((acc, t) => acc + toNumber(t.valor), 0);
 
     // Lucro Bruto e Lucro Líquido
-    const lucroBruto = Math.max(0, faturamentoLiquido - custoMercadorias);
+    const lucroBruto = Math.max(0, faturamentoComDesconto - custoMercadorias);
     const lucroLiquido = faturamentoLiquido - custoMercadorias - despesasPagas;
     const margemLucro = faturamentoLiquido > 0 ? (lucroLiquido / faturamentoLiquido) * 100 : 0;
 
@@ -247,7 +252,9 @@ export const OverviewPage: React.FC = () => {
     return {
       faturamentoLiquido,
       faturamentoBruto,
+      faturamentoComDesconto,
       totalDescontos,
+      totalTaxasPagamento,
       totalVendasConcluidas,
       ticketMedio,
       custoMercadorias,
@@ -776,6 +783,13 @@ export const OverviewPage: React.FC = () => {
               <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Descontos Concedidos</span>
               <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalDescontos)}</span>
             </div>
+
+            {dashboard.totalTaxasPagamento > 0 && (
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
+                <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Taxas de Pagamento / Operadoras</span>
+                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalTaxasPagamento)}</span>
+              </div>
+            )}
 
             <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#ECF3F6] dark:bg-white/10 font-bold text-[#002B5B] dark:text-white">
               <span>(=) Receita Líquida Realizada</span>
