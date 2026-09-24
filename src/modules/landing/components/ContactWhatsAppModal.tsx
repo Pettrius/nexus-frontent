@@ -23,7 +23,7 @@ export const ContactWhatsAppModal: React.FC<ContactWhatsAppModalProps> = ({
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.replace(/\D/g, '');
     if (val.length > 11) val = val.slice(0, 11);
-    
+
     // Format mask: (99) 99999-9999
     if (val.length > 6) {
       val = `(${val.slice(0, 2)}) ${val.slice(2, 7)}-${val.slice(7)}`;
@@ -64,7 +64,7 @@ export const ContactWhatsAppModal: React.FC<ContactWhatsAppModalProps> = ({
   };
 
   const handleOpenWhatsAppDirectly = () => {
-    const rawNumber = '5511999998888'; // Número de atendimento IntelliData
+    const rawNumber = '5535998498280'; // Número de atendimento IntelliData
     const msg = encodeURIComponent(
       `Olá! Meu nome é ${nome} ${sobrenome}. Tenho interesse em conhecer o ERP IntelliData para minha empresa. E-mail: ${email}`
     );
