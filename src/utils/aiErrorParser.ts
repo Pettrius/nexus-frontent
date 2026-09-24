@@ -114,6 +114,8 @@ export function parseAIError(
   if (
     detailLower.includes('model not found') ||
     detailLower.includes('modelo não encontrado') ||
+    // Mensagem do backend: "Modelo 'x' não encontrado no Ollama local..."
+    detailLower.includes('não encontrado no ollama') ||
     detailLower.includes('not found in') ||
     detailLower.includes('model not available')
   ) {

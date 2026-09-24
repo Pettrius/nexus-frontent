@@ -112,30 +112,36 @@ export interface AIToolCall {
   timestamp?: string;
 }
 
-export interface AISSEEvent {
-  type: 'tool_call' | 'content' | 'chunk' | 'token' | 'delta' | 'status' | 'done' | 'error' | string;
-  tool?: string;
-  arguments?: Record<string, any>;
-  content?: string;
-  text?: string;
-  delta?: string;
-  status?: string;
-  message?: string;
-  resposta?: string;
-  conversa_id?: number | null;
-  titulo?: string | null;
-  modelo?: string;
-  provedor?: string;
-  mensagem_usuario_id?: number | null;
-  mensagem_assistente_id?: number | null;
-  error?: string;
-  detail?: string;
-}
+/**
+ * Eventos do stream do chat (POST /ai/chat/stream). São só estes cinco — o
+ * contrato é o mesmo de app/modules/ai/service.py no backend.
+ *
+ * - init: conversa criada ou retomada; sempre o primeiro.
+ * - tool_call: o agente acionou uma skill.
+ * - chunk: pedaço do texto da resposta.
+ * - done: resposta completa e salva; último evento em caso de sucesso.
+ * - error: falhou; último evento, sem `done` depois.
+ */
+export type AIStreamEvent =
+  | {
+      type: 'init';
+      conversa_id: number;
+      titulo: string | null;
+      provedor: string;
+      modelo: string;
+      mensagem_usuario_id: number;
+    }
+  | { type: 'tool_call'; tool: string; arguments?: Record<string, unknown> }
+  | { type: 'chunk'; delta: string }
+  | { type: 'done'; conversa_id: number; mensagem_assistente_id: number }
+  | { type: 'error'; erro: string; conversa_id: number };
+
+export type AIStreamInit = Extract<AIStreamEvent, { type: 'init' }>;
+export type AIStreamDone = Extract<AIStreamEvent, { type: 'done' }>;
 
 export interface AIChatStreamCallbacks {
+  /** A conversa já existe no banco a partir daqui, mesmo que a resposta falhe depois. */
+  onInit?: (init: AIStreamInit) => void;
   onToolCall?: (toolCall: AIToolCall) => void;
   onChunk?: (chunkText: string, accumulatedText: string) => void;
-  onStatus?: (status: string) => void;
-  onDone?: (response: AIChatResponse, toolCalls: AIToolCall[]) => void;
-  onError?: (error: any) => void;
 }

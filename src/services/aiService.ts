@@ -9,8 +9,9 @@ import {
   AIConversaDetalheResponse,
   AIConversaResumoResponse,
   AIConversaUpdatePayload,
-  AIToolCall,
-  AISSEEvent,
+  AIStreamDone,
+  AIStreamEvent,
+  AIStreamInit,
   ProvedoresResponse,
   TestarChavePayload,
   TestarChaveResponse,
@@ -76,168 +77,144 @@ export const aiService = {
     return response.data;
   },
 
-  // Chat com Streaming SSE e visualização de Tool Calls do Agente
+  /**
+   * Chat com streaming (SSE). Resolve com a resposta completa quando chega o
+   * `done`; rejeita com a mensagem do backend quando chega um `error`, quando a
+   * requisição falha ou quando a conexão fecha antes do fim.
+   *
+   * Sucesso e erro têm um caminho só cada: quem chama usa await e catch.
+   */
   chatStream: async (
     payload: AIChatPayload,
-    callbacks?: AIChatStreamCallbacks,
+    callbacks: AIChatStreamCallbacks = {},
     signal?: AbortSignal
   ): Promise<AIChatResponse> => {
     const token = useAuthStore.getState().accessToken;
     const baseURL = api.defaults.baseURL || '/api';
-    const streamUrl = `${baseURL}/ai/chat/stream`;
 
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
+    const response = await fetch(`${baseURL}/ai/chat/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+
+    // Conversa inexistente, IA sem chave etc. chegam aqui com o status certo:
+    // o backend resolve tudo isso antes de começar a transmitir.
+    if (!response.ok) {
+      throw new Error(await lerMensagemDeErroHttp(response));
+    }
+    if (!response.body) {
+      throw new Error('O servidor não devolveu o conteúdo da resposta.');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    // Objeto em vez de `let`: o TypeScript não enxerga atribuição feita dentro
+    // de closure e trataria `inicio`/`fim` como sempre nulos depois do laço.
+    const estado: { texto: string; inicio: AIStreamInit | null; fim: AIStreamDone | null } = {
+      texto: '',
+      inicio: null,
+      fim: null,
     };
 
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
+    // Fora de qualquer try: o `throw` do evento de erro precisa chegar a quem
+    // chamou. Antes ele era lançado dentro do try do JSON.parse e o catch o
+    // descartava em silêncio.
+    const tratar = (evento: AIStreamEvent) => {
+      switch (evento.type) {
+        case 'init':
+          estado.inicio = evento;
+          callbacks.onInit?.(evento);
+          break;
+        case 'tool_call':
+          callbacks.onToolCall?.({
+            tool: evento.tool,
+            arguments: evento.arguments || {},
+            timestamp: new Date().toISOString(),
+          });
+          break;
+        case 'chunk':
+          estado.texto += evento.delta;
+          callbacks.onChunk?.(evento.delta, estado.texto);
+          break;
+        case 'done':
+          estado.fim = evento;
+          break;
+        case 'error':
+          throw new Error(evento.erro || 'Erro ao processar a resposta da IA.');
+      }
+    };
+
+    const consumirLinhas = (bloco: string) => {
+      for (const linha of bloco.split(/\r?\n/)) {
+        const evento = lerEvento(linha);
+        if (evento) tratar(evento);
+      }
+    };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      // A última linha pode ter chegado pela metade: fica no buffer até completar.
+      const corte = buffer.lastIndexOf('\n');
+      if (corte >= 0) {
+        consumirLinhas(buffer.slice(0, corte));
+        buffer = buffer.slice(corte + 1);
+      }
+    }
+    consumirLinhas(buffer + decoder.decode());
+
+    // Sem `done` e sem `error`: a conexão caiu no meio. Não é uma resposta.
+    const { texto, inicio, fim } = estado;
+    if (!fim) {
+      throw new Error('A conexão com a IA foi encerrada antes do fim da resposta.');
     }
 
-    try {
-      const response = await fetch(streamUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-        signal,
-      });
-
-      // Caso o backend não implemente ou rejeite o endpoint de stream (ex: 404/405/501), fallback transparente
-      if (!response.ok) {
-        if (response.status === 404 || response.status === 405 || response.status === 501) {
-          const fallbackData = await aiService.chat(payload);
-          callbacks?.onDone?.(fallbackData, []);
-          return fallbackData;
-        }
-
-        let errorDetails = `Erro HTTP ${response.status}: ${response.statusText}`;
-        try {
-          const errJson = await response.json();
-          if (errJson.detail || errJson.message) {
-            errorDetails = errJson.detail || errJson.message;
-          }
-        } catch {
-          // Ignore JSON parse error on non-json error responses
-        }
-        throw new Error(errorDetails);
-      }
-
-      if (!response.body) {
-        throw new Error('Corpo de resposta vazio retornado pelo servidor');
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-      let accumulatedText = '';
-      const accumulatedToolCalls: AIToolCall[] = [];
-      let finalResponse: AIChatResponse = {
-        resposta: '',
-        modelo: payload.modelo || 'gemini-flash-latest',
-        provedor: payload.provedor || 'gemini',
-        status: 'sucesso',
-        conversa_id: payload.conversa_id || null,
-      };
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split(/\r?\n/);
-        buffer = lines.pop() || '';
-
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line || line.startsWith(':')) continue; // Linhas vazias ou comentários SSE
-
-          if (line.startsWith('data:')) {
-            const dataStr = line.slice(5).trim();
-
-            if (dataStr === '[DONE]') {
-              continue;
-            }
-
-            try {
-              const event: AISSEEvent = JSON.parse(dataStr);
-
-              // 1. Tool Call do Agente (ex: consultar_estoque, consultar_manual, etc.)
-              if (event.type === 'tool_call' && event.tool) {
-                const toolCall: AIToolCall = {
-                  tool: event.tool,
-                  arguments: event.arguments || {},
-                  timestamp: new Date().toISOString(),
-                };
-                accumulatedToolCalls.push(toolCall);
-                callbacks?.onToolCall?.(toolCall);
-              }
-              // 2. Chunks de texto progressivo
-              else if (
-                event.type === 'chunk' ||
-                event.type === 'token' ||
-                event.type === 'content' ||
-                event.type === 'delta'
-              ) {
-                const chunk = event.text || event.content || event.delta || '';
-                if (chunk) {
-                  accumulatedText += chunk;
-                  callbacks?.onChunk?.(chunk, accumulatedText);
-                }
-              }
-              // 3. Status/raciocínio textual
-              else if (event.type === 'status' && (event.message || event.status)) {
-                callbacks?.onStatus?.(event.message || event.status || '');
-              }
-              // 4. Conclusão da resposta com metadados
-              else if (event.type === 'done') {
-                if (event.resposta) {
-                  accumulatedText = event.resposta;
-                }
-                finalResponse = {
-                  resposta: accumulatedText || event.resposta || '',
-                  modelo: event.modelo || finalResponse.modelo,
-                  provedor: event.provedor || finalResponse.provedor,
-                  status: 'sucesso',
-                  conversa_id: event.conversa_id !== undefined ? event.conversa_id : finalResponse.conversa_id,
-                  titulo: event.titulo || null,
-                  mensagem_usuario_id: event.mensagem_usuario_id || null,
-                  mensagem_assistente_id: event.mensagem_assistente_id || null,
-                };
-              }
-              // 5. Erro no stream
-              else if (event.type === 'error') {
-                throw new Error(event.error || event.detail || 'Erro durante o streaming da IA');
-              }
-              // 6. Resposta direta em JSON simples
-              else if (event.resposta) {
-                accumulatedText = event.resposta;
-                if (event.modelo) finalResponse.modelo = event.modelo;
-                if (event.provedor) finalResponse.provedor = event.provedor;
-                if (event.conversa_id) finalResponse.conversa_id = event.conversa_id;
-              }
-            } catch {
-              // Se o dado não for JSON, tratar como token de texto puro
-              if (dataStr && !dataStr.startsWith('{')) {
-                accumulatedText += dataStr;
-                callbacks?.onChunk?.(dataStr, accumulatedText);
-              }
-            }
-          }
-        }
-      }
-
-      finalResponse.resposta = accumulatedText || finalResponse.resposta;
-      callbacks?.onDone?.(finalResponse, accumulatedToolCalls);
-      return finalResponse;
-    } catch (streamError: any) {
-      if (signal?.aborted) {
-        throw streamError;
-      }
-      callbacks?.onError?.(streamError);
-      throw streamError;
-    }
+    return {
+      resposta: texto,
+      modelo: inicio?.modelo || payload.modelo || '',
+      provedor: inicio?.provedor || payload.provedor || '',
+      status: 'sucesso',
+      conversa_id: fim.conversa_id,
+      titulo: inicio?.titulo ?? null,
+      mensagem_usuario_id: inicio?.mensagem_usuario_id ?? null,
+      mensagem_assistente_id: fim.mensagem_assistente_id,
+    };
   },
 };
 
+/** Uma linha SSE vira um evento; linha vazia, comentário ou outro campo, não. */
+const lerEvento = (linha: string): AIStreamEvent | null => {
+  const conteudo = linha.trim();
+  if (!conteudo.startsWith('data:')) return null;
 
+  const json = conteudo.slice(5).trim();
+  if (!json) return null;
+
+  try {
+    return JSON.parse(json) as AIStreamEvent;
+  } catch {
+    // O backend manda um JSON por linha; uma linha quebrada é defeito de
+    // protocolo. Registra e segue: uma linha ruim não deve derrubar a resposta.
+    console.warn('Evento do stream da IA com JSON inválido:', json);
+    return null;
+  }
+};
+
+const lerMensagemDeErroHttp = async (response: Response): Promise<string> => {
+  try {
+    const corpo = await response.json();
+    if (typeof corpo?.detail === 'string') return corpo.detail;
+  } catch {
+    // corpo sem JSON: fica a mensagem padrão abaixo
+  }
+  return `Erro HTTP ${response.status} ao consultar a IA.`;
+};

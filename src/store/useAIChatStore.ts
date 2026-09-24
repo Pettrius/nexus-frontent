@@ -3,7 +3,6 @@ import { aiService } from '../services/aiService';
 import {
   AIProviderId,
   AIToolCall,
-  AIChatResponse,
   AIConversaDetalheResponse,
 } from '../types/ai';
 import { parseAIError, AIErrorInfo } from '../utils/aiErrorParser';
@@ -26,6 +25,12 @@ export interface ChatMessage {
 interface AIChatState {
   // Estado da conversa ativa
   selectedConversaId: number | null;
+  /**
+   * Conversa cujas mensagens estão na tela. Quando difere de selectedConversaId,
+   * a página carrega o histórico do banco. O stream já nasce com as duas iguais,
+   * então a resposta que acabou de chegar não é trocada por um histórico velho.
+   */
+  conversaExibidaId: number | null;
   messages: ChatMessage[];
   isChatLoading: boolean;
   activeLiveTool: AIToolCall | null;
@@ -54,7 +59,6 @@ interface AIChatState {
     promptText: string;
     provedorOverride?: AIProviderId;
     modeloOverride?: string;
-    onSuccessCallback?: (response: AIChatResponse) => void;
   }) => Promise<void>;
 
   // Cancelamento explícito manual
@@ -94,6 +98,7 @@ const createWelcomeMessage = (model = 'gemini-flash-latest', provider: AIProvide
 
 export const useAIChatStore = create<AIChatState>((set, get) => ({
   selectedConversaId: null,
+  conversaExibidaId: null,
   messages: [createWelcomeMessage()],
   isChatLoading: false,
   activeLiveTool: null,
@@ -144,6 +149,7 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
 
     set({
       selectedConversaId: conversa.id,
+      conversaExibidaId: conversa.id,
       messages: historicalMessages,
       isChatLoading: false,
       activeLiveTool: null,
@@ -154,6 +160,7 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
   resetToNewChat: (defaultProvider = 'gemini', defaultModel = '') => {
     set({
       selectedConversaId: null,
+      conversaExibidaId: null,
       messages: [createWelcomeMessage(defaultModel || 'gemini-flash-latest', defaultProvider)],
       isChatLoading: false,
       activeLiveTool: null,
@@ -176,7 +183,7 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
     }));
   },
 
-  sendMessage: async ({ promptText, provedorOverride, modeloOverride, onSuccessCallback }) => {
+  sendMessage: async ({ promptText, provedorOverride, modeloOverride }) => {
     const state = get();
     if (!promptText.trim() || state.isChatLoading) return;
 
@@ -223,7 +230,7 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
     }));
 
     try {
-      await aiService.chatStream(
+      const response = await aiService.chatStream(
         {
           prompt: promptText,
           conversa_id: state.selectedConversaId,
@@ -232,6 +239,14 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
           modelo: currentModel || undefined,
         },
         {
+          onInit: (init) => {
+            // A conversa existe no banco a partir daqui, mesmo que a resposta
+            // falhe depois. Antes o id só chegava no fim, então um erro na
+            // primeira mensagem deixava a conversa órfã e a próxima pergunta
+            // abria outra.
+            set({ selectedConversaId: init.conversa_id, conversaExibidaId: init.conversa_id });
+            queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
+          },
           onToolCall: (toolCall) => {
             set((s) => ({
               activeLiveTool: toolCall,
@@ -249,62 +264,28 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
               ),
             }));
           },
-          onStatus: (status) => {
-            set({ activeLiveStatus: status });
-          },
-          onDone: (response, accumulatedTools) => {
-            set((s) => ({
-              messages: s.messages.map((m) =>
-                m.id === liveMsgId
-                  ? {
-                      ...m,
-                      id: `ai-${response.mensagem_assistente_id || Date.now()}`,
-                      text: response.resposta || m.text,
-                      model: response.modelo || currentModel,
-                      provider: response.provedor || currentProvider,
-                      toolCalls:
-                        accumulatedTools && accumulatedTools.length > 0
-                          ? accumulatedTools
-                          : m.toolCalls,
-                      isStreaming: false,
-                      animate: false,
-                    }
-                  : m
-              ),
-              selectedConversaId: response.conversa_id || s.selectedConversaId,
-            }));
-
-            if (onSuccessCallback) {
-              onSuccessCallback(response);
-            }
-
-            queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
-          },
-          onError: (error) => {
-            const parsed = parseAIError(error, currentProvider, promptText);
-            set((s) => ({
-              messages: s.messages.map((m) =>
-                m.id === liveMsgId
-                  ? {
-                      ...m,
-                      id: `err-${Date.now()}`,
-                      text: parsed.description,
-                      model: currentModel,
-                      provider: currentProvider,
-                      isError: true,
-                      errorInfo: parsed,
-                      isStreaming: false,
-                    }
-                  : m
-              ),
-            }));
-          },
         },
         abortController.signal
       );
-    } catch (error: any) {
+
+      set((s) => ({
+        messages: s.messages.map((m) =>
+          m.id === liveMsgId
+            ? {
+                ...m,
+                id: `ai-${response.mensagem_assistente_id}`,
+                text: response.resposta,
+                model: response.modelo || currentModel,
+                provider: response.provedor || currentProvider,
+                isStreaming: false,
+                animate: false,
+              }
+            : m
+        ),
+      }));
+    } catch (error: unknown) {
       if (abortController.signal.aborted) {
-        // Cancelamento também pode chegar por aqui (fetch abortado): garante que
+        // Cancelamento também chega por aqui (fetch abortado): garante que
         // nenhuma bolha fique presa na animação.
         set((s) => ({ messages: finalizarMensagensEmAndamento(s.messages) }));
         return;
@@ -327,6 +308,12 @@ export const useAIChatStore = create<AIChatState>((set, get) => ({
         ),
       }));
     } finally {
+      // O detalhe em cache foi buscado no init, só com a pergunta.
+      const conversaId = get().selectedConversaId;
+      queryClient.invalidateQueries({ queryKey: ['ai-conversas'] });
+      if (conversaId !== null) {
+        queryClient.invalidateQueries({ queryKey: ['ai-conversa', conversaId] });
+      }
       set({
         isChatLoading: false,
         activeLiveTool: null,

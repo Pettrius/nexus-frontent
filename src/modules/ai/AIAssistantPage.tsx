@@ -59,6 +59,7 @@ export const AIAssistantPage: React.FC = () => {
     activeLiveTool,
     activeLiveStatus,
     selectedConversaId,
+    conversaExibidaId,
     setSelectedConversaId,
     selectedProvedor,
     setSelectedProvedor,
@@ -137,24 +138,19 @@ export const AIAssistantPage: React.FC = () => {
   const geminiProvedor = provedoresList.find((p) => p.id === 'gemini');
   const ollamaProvedor = provedoresList.find((p) => p.id === 'ollama');
 
-  const lastLoadedConversaIdRef = useRef<number | null>(selectedConversaId);
-
-  // Sincroniza mensagens apenas quando o usuário troca explicitamente de conversa e não estiver carregando stream
+  // Carrega o histórico só quando o usuário troca de conversa. A conversa do
+  // stream em andamento já nasce exibida (o store marca no evento init), então
+  // a resposta que acabou de chegar — ou o erro dela — não é sobrescrita.
   useEffect(() => {
-    if (selectedConversaId !== null) {
-      if (
-        !isChatLoading &&
-        selectedConversaId !== lastLoadedConversaIdRef.current &&
-        conversaDetalheQuery.data &&
-        conversaDetalheQuery.data.id === selectedConversaId
-      ) {
-        loadHistoricalConversation(conversaDetalheQuery.data);
-        lastLoadedConversaIdRef.current = selectedConversaId;
-      }
-    } else if (selectedConversaId === null && lastLoadedConversaIdRef.current !== null) {
-      lastLoadedConversaIdRef.current = null;
+    if (
+      selectedConversaId !== null &&
+      selectedConversaId !== conversaExibidaId &&
+      !isChatLoading &&
+      conversaDetalheQuery.data?.id === selectedConversaId
+    ) {
+      loadHistoricalConversation(conversaDetalheQuery.data);
     }
-  }, [selectedConversaId, conversaDetalheQuery.data, isChatLoading, loadHistoricalConversation]);
+  }, [selectedConversaId, conversaExibidaId, conversaDetalheQuery.data, isChatLoading, loadHistoricalConversation]);
 
 
   const renameMutation = useMutation({
@@ -236,11 +232,6 @@ export const AIAssistantPage: React.FC = () => {
     setPrompt('');
     sendMessage({
       promptText: text,
-      onSuccessCallback: (response) => {
-        if (response.conversa_id) {
-          lastLoadedConversaIdRef.current = response.conversa_id;
-        }
-      },
     });
   };
 
@@ -257,11 +248,6 @@ export const AIAssistantPage: React.FC = () => {
     setPrompt('');
     sendMessage({
       promptText: textToSend,
-      onSuccessCallback: (response) => {
-        if (response.conversa_id) {
-          lastLoadedConversaIdRef.current = response.conversa_id;
-        }
-      },
     });
   };
 
@@ -280,11 +266,6 @@ export const AIAssistantPage: React.FC = () => {
       promptText: textToSend,
       provedorOverride: targetProvider,
       modeloOverride: targetModel,
-      onSuccessCallback: (response) => {
-        if (response.conversa_id) {
-          lastLoadedConversaIdRef.current = response.conversa_id;
-        }
-      },
     });
   };
 
@@ -298,7 +279,6 @@ export const AIAssistantPage: React.FC = () => {
   const handleStartNewChat = () => {
     abortChat();
     resetToNewChat(selectedProvedor, selectedModelo);
-    lastLoadedConversaIdRef.current = null;
     setPrompt('');
   };
 
