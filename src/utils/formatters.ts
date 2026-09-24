@@ -15,16 +15,21 @@ export const formatMoney = (val: any): string => {
   return toNumber(val).toFixed(2);
 };
 
+const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
 /**
- * Formats any numeric value safely to Brazilian Real currency format (e.g. "R$ 120,00").
+ * Valor em reais no padrão brasileiro: "R$ 750.670,82".
+ * Negativo sai como "-R$ 151.785,19" (e não "R$ -151785.19").
  */
-export const formatCurrency = (val: any): string => {
-  const num = toNumber(val);
-  return `R$ ${num.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
+export const formatCurrency = (val: unknown): string => REAIS.format(toNumber(val));
+
+/** Quantidade com milhar e até 3 casas, sem zeros à toa: "1.250", "2,5". */
+export const formatQuantity = (val: unknown): string =>
+  toNumber(val).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+
+/** Percentual no padrão brasileiro, sem zeros à toa: "20,2%", "10%". */
+export const formatPercent = (val: unknown, casas = 1): string =>
+  `${toNumber(val).toLocaleString('pt-BR', { maximumFractionDigits: casas })}%`;
 
 /**
  * Formats any date string (ISO or YYYY-MM-DD) to Brazilian date format "DD/MM/AAAA".

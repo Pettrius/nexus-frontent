@@ -7,7 +7,13 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Select } from '../../components/ui/Select';
-import { formatMoney, toNumber, formatDate } from '../../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatPercent,
+  formatQuantity,
+  toNumber,
+} from '../../utils/formatters';
 import {
   DollarSign,
   ShoppingCart,
@@ -342,15 +348,15 @@ export const OverviewPage: React.FC = () => {
           </div>
           {/* Líquido em Destaque */}
           <p className="text-2xl font-extrabold text-[#002B5B] dark:text-white num-tabular">
-            R$ {formatMoney(dashboard.faturamentoLiquido)}
+            {formatCurrency(dashboard.faturamentoLiquido)}
           </p>
           {/* Bruto em Caixa Menor e Deduções de Taxas/Descontos */}
           <div className="flex items-center justify-between text-xs text-[#5E6878] dark:text-slate-300 pt-0.5 flex-wrap gap-x-2 gap-y-0.5">
-            <span>Bruto: <strong className="text-[#002B5B] dark:text-white font-semibold">R$ {formatMoney(dashboard.faturamentoBruto)}</strong></span>
+            <span>Bruto: <strong className="text-[#002B5B] dark:text-white font-semibold">{formatCurrency(dashboard.faturamentoBruto)}</strong></span>
             <div className="flex items-center gap-1.5 text-[11px]">
               {dashboard.totalDescontos > 0 && (
                 <span className="text-[#C63B3B] dark:text-rose-400 font-medium" title="Descontos comerciais concedidos">
-                  -R$ {formatMoney(dashboard.totalDescontos)} desc.
+                  -{formatCurrency(dashboard.totalDescontos)} desc.
                 </span>
               )}
               <span
@@ -362,8 +368,8 @@ export const OverviewPage: React.FC = () => {
                 title="Taxas deduzidas por operadoras de pagamento / maquininhas"
               >
                 {dashboard.totalTaxasPagamento > 0
-                  ? `-R$ ${formatMoney(dashboard.totalTaxasPagamento)} taxas`
-                  : 'R$ 0,00 taxas'}
+                  ? `-${formatCurrency(dashboard.totalTaxasPagamento)} taxas`
+                  : `${formatCurrency(0)} taxas`}
               </span>
             </div>
           </div>
@@ -380,11 +386,11 @@ export const OverviewPage: React.FC = () => {
             </div>
           </div>
           <p className="text-2xl font-extrabold text-[#002B5B] dark:text-white num-tabular">
-            {dashboard.totalVendasConcluidas} <span className="text-xs font-normal text-[#5E6878] dark:text-slate-300">pedidos</span>
+            {formatQuantity(dashboard.totalVendasConcluidas)} <span className="text-xs font-normal text-[#5E6878] dark:text-slate-300">pedidos</span>
           </p>
           <div className="flex items-center justify-between text-xs text-[#427D9D] dark:text-sky-300 font-semibold pt-0.5">
             <span>Ticket Médio:</span>
-            <span className="num-tabular">R$ {formatMoney(dashboard.ticketMedio)}</span>
+            <span className="num-tabular">{formatCurrency(dashboard.ticketMedio)}</span>
           </div>
         </div>
 
@@ -408,13 +414,13 @@ export const OverviewPage: React.FC = () => {
             <p className={`text-2xl font-extrabold num-tabular ${
               dashboard.lucroLiquido >= 0 ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'
             }`}>
-              R$ {formatMoney(dashboard.lucroLiquido)}
+              {formatCurrency(dashboard.lucroLiquido)}
             </p>
             {/* Lucro Bruto em Caixa Menor */}
             <div className="flex items-center justify-between text-xs text-[#5E6878] dark:text-slate-300 pt-0.5">
-              <span>Bruto: <strong className="text-[#002B5B] dark:text-white font-semibold">R$ {formatMoney(dashboard.lucroBruto)}</strong></span>
+              <span>Bruto: <strong className="text-[#002B5B] dark:text-white font-semibold">{formatCurrency(dashboard.lucroBruto)}</strong></span>
               <span className={`font-bold text-[11px] ${dashboard.margemLucro >= 0 ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'}`}>
-                {dashboard.margemLucro.toFixed(1)}% margem
+                {formatPercent(dashboard.margemLucro)} margem
               </span>
             </div>
           </div>
@@ -440,7 +446,7 @@ export const OverviewPage: React.FC = () => {
             </div>
             {/* Total a Pagar em Destaque */}
             <p className="text-2xl font-extrabold text-[#C63B3B] dark:text-rose-400 num-tabular">
-              R$ {formatMoney(dashboard.totalContasAPagar)}
+              {formatCurrency(dashboard.totalContasAPagar)}
             </p>
             <div className="flex items-center justify-between text-xs pt-0.5">
               <span className="text-[#5E6878] dark:text-slate-300">
@@ -521,15 +527,15 @@ export const OverviewPage: React.FC = () => {
                     <div className="text-right flex items-center gap-3">
                       <div className="flex flex-col items-end">
                         <span className="font-extrabold text-[#002B5B] dark:text-white text-sm num-tabular">
-                          R$ {formatMoney(venda.valor_liquido)}
+                          {formatCurrency(venda.valor_liquido)}
                         </span>
                         {toNumber(venda.percentual_desconto) > 0 ? (
                           <span className="text-[10px] text-[#427D9D] dark:text-sky-300 font-medium">
-                            {toNumber(venda.percentual_desconto)}% desc.
+                            {formatPercent(venda.percentual_desconto, 2)} desc.
                           </span>
                         ) : (
                           <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8]">
-                            Bruto: R$ {formatMoney(venda.valor_sem_desconto)}
+                            Bruto: {formatCurrency(venda.valor_sem_desconto)}
                           </span>
                         )}
                       </div>
@@ -605,7 +611,7 @@ export const OverviewPage: React.FC = () => {
                       <div className="text-right flex items-center gap-2.5">
                         <div className="flex flex-col items-end">
                           <span className="font-extrabold text-[#C63B3B] dark:text-rose-400 text-sm num-tabular">
-                            - R$ {formatMoney(titulo.valor)}
+                            - {formatCurrency(titulo.valor)}
                           </span>
                           <span className={`text-[10px] ${vencido ? 'text-[#C63B3B] dark:text-rose-400 font-bold' : 'text-[#5E6878] dark:text-[#9BBEC8]'}`}>
                             Venc: {formatDate(titulo.data_vencimento)}
@@ -687,7 +693,7 @@ export const OverviewPage: React.FC = () => {
                         <div className="flex flex-col items-end">
                           <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] uppercase font-semibold">Estoque Atual</span>
                           <span className="font-extrabold text-[#C63B3B] dark:text-rose-400 text-sm num-tabular">
-                            {saldoAtual} {p.unidade_medida}
+                            {formatQuantity(saldoAtual)} {p.unidade_medida}
                           </span>
                         </div>
 
@@ -695,7 +701,7 @@ export const OverviewPage: React.FC = () => {
                         <div className="flex flex-col items-end pl-3 border-l border-[#C63B3B]/20 dark:border-white/10">
                           <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] uppercase font-semibold">Quantidade Mínima</span>
                           <span className="font-bold text-[#002B5B] dark:text-white text-sm num-tabular">
-                            {qtdMinima} {p.unidade_medida}
+                            {formatQuantity(qtdMinima)} {p.unidade_medida}
                           </span>
                         </div>
                       </div>
@@ -735,29 +741,29 @@ export const OverviewPage: React.FC = () => {
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
                 <span className="font-medium text-[#5E6878] dark:text-slate-300">(+) Receita Bruta de Vendas</span>
-                <span className="font-bold text-[#002B5B] dark:text-white num-tabular">R$ {formatMoney(dashboard.faturamentoBruto)}</span>
+                <span className="font-bold text-[#002B5B] dark:text-white num-tabular">{formatCurrency(dashboard.faturamentoBruto)}</span>
               </div>
 
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
                 <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Descontos Concedidos</span>
-                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalDescontos)}</span>
+                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- {formatCurrency(dashboard.totalDescontos)}</span>
               </div>
 
               {dashboard.totalTaxasPagamento > 0 && (
                 <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
                   <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Taxas de Pagamento / Operadoras</span>
-                  <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalTaxasPagamento)}</span>
+                  <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- {formatCurrency(dashboard.totalTaxasPagamento)}</span>
                 </div>
               )}
 
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#ECF3F6] dark:bg-white/10 font-bold text-[#002B5B] dark:text-white">
                 <span>(=) Receita Líquida Realizada</span>
-                <span className="num-tabular">R$ {formatMoney(dashboard.faturamentoLiquido)}</span>
+                <span className="num-tabular">{formatCurrency(dashboard.faturamentoLiquido)}</span>
               </div>
 
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
                 <span className="font-medium text-[#5E6878] dark:text-slate-300">(-) Custo das Mercadorias (CMV)</span>
-                <span className="font-bold text-[#5E6878] dark:text-slate-300 num-tabular">- R$ {formatMoney(dashboard.custoMercadorias)}</span>
+                <span className="font-bold text-[#5E6878] dark:text-slate-300 num-tabular">- {formatCurrency(dashboard.custoMercadorias)}</span>
               </div>
 
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
@@ -767,7 +773,7 @@ export const OverviewPage: React.FC = () => {
                 >
                   (-) Despesas Operacionais Pagas
                 </span>
-                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.despesasOperacionais)}</span>
+                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- {formatCurrency(dashboard.despesasOperacionais)}</span>
               </div>
 
               <div className={`flex items-center justify-between p-3 rounded-xl border font-extrabold text-sm ${
@@ -776,7 +782,7 @@ export const OverviewPage: React.FC = () => {
                   : 'bg-[#FBE6E6] dark:bg-rose-500/20 border-[#C63B3B]/20 dark:border-rose-500/30 text-[#C63B3B] dark:text-rose-400'
               }`}>
                 <span>(=) Lucro Líquido do Período</span>
-                <span className="num-tabular">R$ {formatMoney(dashboard.lucroLiquido)}</span>
+                <span className="num-tabular">{formatCurrency(dashboard.lucroLiquido)}</span>
               </div>
             </div>
           </div>
