@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { vendaService } from '../../services/vendaService';
-import { produtoService } from '../../services/produtoService';
-import { pessoaService } from '../../services/pessoaService';
-import { financeiroService } from '../../services/financeiroService';
+import { dashboardService } from '../../services/dashboardService';
+import { parseApiError } from '../../utils/apiError';
+import { estaVencido } from '../../utils/titulos';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { DatePicker } from '../../components/ui/DatePicker';
@@ -34,6 +33,13 @@ import {
   formatYMD,
 } from '../../store/useFilterStore';
 
+// Classes literais: o Tailwind só gera o que aparece escrito no código.
+const COLUNAS_KPI: Record<number, string> = {
+  2: 'lg:grid-cols-2',
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4',
+};
+
 export const OverviewPage: React.FC = () => {
   const navigate = useNavigate();
 
@@ -47,47 +53,62 @@ export const OverviewPage: React.FC = () => {
   } = useFilterStore();
 
   // ==========================================
-  // QUERIES DE DADOS
+  // DADOS: TUDO CALCULADO NO SERVIDOR
   // ==========================================
-  const { data: vendas = [], isLoading: isLoadingVendas, refetch: refetchVendas } = useQuery({
-    queryKey: ['vendas'],
-    queryFn: () => vendaService.listar(),
+  // Antes a tela somava as 50 vendas mais recentes (o limite da listagem) e
+  // chutava o custo em 55% do preço — o faturamento do ano saía com 14% do
+  // valor real. Agora ela só exibe o que o servidor calcula sobre tudo.
+  const {
+    data: resumo,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['dashboard', 'resumo', { dataInicio, dataFim, statusVenda }],
+    queryFn: () =>
+      dashboardService.obterResumo({
+        data_inicio: dataInicio || undefined,
+        data_fim: dataFim || undefined,
+        status_venda: statusVenda === 'all' ? undefined : statusVenda,
+      }),
   });
 
-  const { data: produtos = [], isLoading: isLoadingProdutos, refetch: refetchProdutos } = useQuery({
-    queryKey: ['produtos'],
-    queryFn: () => produtoService.listar(),
-  });
+  // Só tradução para números de tela — nenhuma regra de negócio aqui.
+  const dashboard = useMemo(() => {
+    const vendas = resumo?.vendas;
+    const resultado = resumo?.resultado;
+    const contas = resumo?.contas_a_pagar;
+    const estoque = resumo?.estoque_critico;
 
-  const { data: pessoas = [] } = useQuery({
-    queryKey: ['pessoas'],
-    queryFn: () => pessoaService.listar(),
-  });
+    return {
+      faturamentoLiquido: toNumber(vendas?.faturamento_liquido),
+      faturamentoBruto: toNumber(vendas?.faturamento_bruto),
+      totalDescontos: toNumber(vendas?.descontos),
+      totalTaxasPagamento: toNumber(vendas?.taxas),
+      totalVendasConcluidas: vendas?.quantidade ?? 0,
+      ticketMedio: toNumber(vendas?.ticket_medio),
+      ultimasVendas: resumo?.ultimas_vendas ?? [],
 
-  const { data: titulos = [], isLoading: isLoadingTitulos, refetch: refetchTitulos } = useQuery({
-    queryKey: ['titulos'],
-    queryFn: () => financeiroService.listarTitulos(),
-  });
+      // Seções nulas = o perfil do usuário não permite ver aquele assunto.
+      podeVerResultado: Boolean(resultado),
+      custoMercadorias: toNumber(resultado?.custo_mercadorias),
+      despesasOperacionais: toNumber(resultado?.despesas_operacionais),
+      lucroBruto: toNumber(resultado?.lucro_bruto),
+      lucroLiquido: toNumber(resultado?.lucro_liquido),
+      margemLucro: toNumber(resultado?.margem_percentual),
 
-  const { data: categorias = [] } = useQuery({
-    queryKey: ['categoriasFinanceiras'],
-    queryFn: () => financeiroService.listarCategorias(),
-  });
+      podeVerContas: Boolean(contas),
+      totalContasAPagar: toNumber(contas?.total),
+      despesasPendentesCount: contas?.quantidade ?? 0,
+      contasVencidas: contas?.vencidas ?? 0,
+      contasAPagarList: contas?.proximas ?? [],
 
-  // Maps auxiliares
-  const pessoasMap = useMemo(() => new Map(pessoas.map((p) => [p.id, p])), [pessoas]);
-  const produtosMap = useMemo(() => new Map(produtos.map((p) => [p.id, p])), [produtos]);
-  const categoriasMap = useMemo(() => new Map(categorias.map((c) => [c.id, c])), [categorias]);
-
-  // Helper de comparação segura de datas
-  const isDateInRange = (dateStr?: string | null): boolean => {
-    if (!dateStr) return true;
-    if (!dataInicio && !dataFim) return true;
-    const ymd = dateStr.slice(0, 10);
-    if (dataInicio && ymd < dataInicio) return false;
-    if (dataFim && ymd > dataFim) return false;
-    return true;
-  };
+      podeVerEstoque: Boolean(estoque),
+      totalProdutosCriticos: estoque?.quantidade ?? 0,
+      produtosCriticos: estoque?.produtos ?? [],
+    };
+  }, [resumo]);
 
   // Handler de Presets de Data
   const applyPreset = (preset: PresetPeriodo) => {
@@ -152,123 +173,8 @@ export const OverviewPage: React.FC = () => {
     resetOverviewFilters();
   };
 
-  // ==========================================
-  // FILTRAGEM GLOBAL DE VENDAS
-  // ==========================================
-  const filteredVendas = useMemo(() => {
-    return vendas.filter((venda) => {
-      // 1. Data
-      if (!isDateInRange(venda.data_venda)) return false;
-
-      // 2. Status
-      if (statusVenda !== 'all' && venda.status !== statusVenda) return false;
-
-      return true;
-    });
-  }, [vendas, dataInicio, dataFim, statusVenda]);
-
-  // ==========================================
-  // FILTRAGEM GLOBAL DE TÍTULOS (FINANCEIRO & CONTAS A PAGAR)
-  // ==========================================
-  const filteredTitulos = useMemo(() => {
-    return titulos.filter((titulo) => {
-      const targetDate = titulo.data_pagamento || titulo.data_vencimento;
-      return isDateInRange(targetDate);
-    });
-  }, [titulos, dataInicio, dataFim]);
-
-  // Contas a pagar no período filtrado
-  const contasAPagarList = useMemo(() => {
-    return filteredTitulos.filter((t) => t.tipo === 'despesa');
-  }, [filteredTitulos]);
-
-  // Helper para verificar se título está vencido
-  const isTituloVencido = (titulo: any): boolean => {
-    if (titulo.status !== 'pendente') return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const [y, m, d] = (titulo.data_vencimento || '').split('-').map(Number);
-    if (!y || !m || !d) return false;
-    const venc = new Date(y, m - 1, d, 23, 59, 59);
-    return venc < today;
-  };
-
-  // ==========================================
-  // CÁLCULO GERAL DOS KPIS & RELATÓRIOS DO DASHBOARD
-  // ==========================================
-  const dashboard = useMemo(() => {
-    // 1. FATURAMENTO (LÍQUIDO EM DESTAQUE E BRUTO MENOR)
-    const concluidas = filteredVendas.filter((v) => v.status === 'concluida');
-    const faturamentoLiquido = concluidas.reduce((acc, v) => acc + toNumber(v.valor_liquido), 0);
-    const faturamentoBruto = concluidas.reduce((acc, v) => acc + toNumber(v.valor_sem_desconto), 0);
-    const faturamentoComDesconto = concluidas.reduce((acc, v) => acc + toNumber(v.valor_com_desconto ?? v.valor_sem_desconto), 0);
-    const totalDescontos = Math.max(0, faturamentoBruto - faturamentoComDesconto);
-    const totalTaxasPagamento = concluidas.reduce((acc, v) => acc + toNumber(v.valor_taxa_pagamento ?? 0), 0);
-
-    // 2. VENDAS REALIZADAS
-    const totalVendasConcluidas = concluidas.length;
-    const ticketMedio = totalVendasConcluidas > 0 ? faturamentoLiquido / totalVendasConcluidas : 0;
-
-    // 3. LUCRO DO PERÍODO (LUCRO LÍQUIDO EM DESTAQUE E BRUTO EM CAIXA MENOR)
-    let custoMercadorias = 0;
-    concluidas.forEach((v) => {
-      if (v.itens && v.itens.length > 0) {
-        v.itens.forEach((it) => {
-          const prod = produtosMap.get(it.produto_id);
-          const qtd = toNumber(it.quantidade);
-          const precoCustoUnit =
-            prod && prod.preco_custo !== null && prod.preco_custo !== undefined && prod.preco_custo !== ''
-              ? toNumber(prod.preco_custo)
-              : toNumber(it.preco_unitario) * 0.55;
-          custoMercadorias += (precoCustoUnit * qtd);
-        });
-      } else {
-        custoMercadorias += toNumber(v.valor_liquido) * 0.55;
-      }
-    });
-
-    // Despesas pagas no período
-    const despesasPagas = filteredTitulos
-      .filter((t) => t.tipo === 'despesa' && t.status === 'pago')
-      .reduce((acc, t) => acc + toNumber(t.valor), 0);
-
-    // Lucro Bruto e Lucro Líquido
-    const lucroBruto = Math.max(0, faturamentoComDesconto - custoMercadorias);
-    const lucroLiquido = faturamentoLiquido - custoMercadorias - despesasPagas;
-    const margemLucro = faturamentoLiquido > 0 ? (lucroLiquido / faturamentoLiquido) * 100 : 0;
-
-    // 4. ESTOQUE CRÍTICO (QUANTIDADE MÍNIMA E ESTOQUE ATUAL)
-    const produtosCriticos = produtos.filter((p) => {
-      const saldo = toNumber(p.saldo_atual ?? p.estoque_atual ?? 0);
-      const min = toNumber(p.estoque_minimo ?? 0);
-      return saldo <= min;
-    });
-
-    // 5. CONTAS A PAGAR (DESPESAS NO PERÍODO)
-    const despesasPendentes = contasAPagarList.filter((t) => t.status === 'pendente');
-    const totalContasAPagar = despesasPendentes.reduce((acc, t) => acc + toNumber(t.valor), 0);
-    const totalDespesasGeralPeriodo = contasAPagarList.reduce((acc, t) => acc + toNumber(t.valor), 0);
-
-    return {
-      faturamentoLiquido,
-      faturamentoBruto,
-      faturamentoComDesconto,
-      totalDescontos,
-      totalTaxasPagamento,
-      totalVendasConcluidas,
-      ticketMedio,
-      custoMercadorias,
-      despesasPagas,
-      lucroBruto,
-      lucroLiquido,
-      margemLucro,
-      produtosCriticos,
-      totalContasAPagar,
-      totalDespesasGeralPeriodo,
-      despesasPendentesCount: despesasPendentes.length,
-      contasAPagarList,
-    };
-  }, [filteredVendas, filteredTitulos, produtos, produtosMap, contasAPagarList]);
+  // Cards visíveis: faturamento e vendas sempre; lucro e contas conforme o perfil.
+  const quantidadeKpis = 2 + Number(dashboard.podeVerResultado) + Number(dashboard.podeVerContas);
 
   // Função para redirecionar para Contas a Pagar no Financeiro
   const handleIrParaDespesas = () => {
@@ -296,11 +202,7 @@ export const OverviewPage: React.FC = () => {
             variant="outline"
             size="md"
             className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-bold"
-            onClick={() => {
-              refetchVendas();
-              refetchProdutos();
-              refetchTitulos();
-            }}
+            onClick={() => refetch()}
             title="Atualizar dados em tempo real"
           >
             <RotateCcw className="w-4 h-4" />
@@ -410,10 +312,24 @@ export const OverviewPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Falha ao carregar não pode virar "R$ 0,00": zero é um número, erro não é. */}
+      {isError && (
+        <div className="flex items-start gap-3 p-4 rounded-xl border border-[#C63B3B]/30 bg-[#FBE6E6] dark:bg-rose-500/15 text-[#C63B3B] dark:text-rose-300">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="space-y-2 text-sm">
+            <p className="font-bold">Não foi possível carregar os indicadores do período.</p>
+            <p className="text-xs">{parseApiError(error, 'Tente novamente em instantes.').message}</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* ========================================================
           KPIS DO DASHBOARD (REAGINDO AO FILTRO GERAL)
           ======================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${COLUNAS_KPI[quantidadeKpis]} gap-4`}>
         {/* KPI 1: Faturamento (Líquido em Destaque e Bruto Menor) */}
         <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 transition-colors">
           <div className="flex items-center justify-between">
@@ -472,65 +388,79 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI 3: Lucro do Período (Líquido em Destaque e Bruto Menor) */}
-        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
-              Lucro do Período
-            </span>
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-              dashboard.lucroLiquido >= 0
-                ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300'
-                : 'bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400'
+        {dashboard.podeVerResultado && (
+          <>
+          {/* KPI 3: Lucro do Período (Líquido em Destaque e Bruto Menor) */}
+          <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
+                Lucro do Período
+              </span>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                dashboard.lucroLiquido >= 0
+                  ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300'
+                  : 'bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400'
+              }`}>
+                {dashboard.lucroLiquido >= 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
+              </div>
+            </div>
+            {/* Lucro Líquido em Destaque */}
+            <p className={`text-2xl font-extrabold num-tabular ${
+              dashboard.lucroLiquido >= 0 ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'
             }`}>
-              {dashboard.lucroLiquido >= 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
+              R$ {formatMoney(dashboard.lucroLiquido)}
+            </p>
+            {/* Lucro Bruto em Caixa Menor */}
+            <div className="flex items-center justify-between text-xs text-[#5E6878] dark:text-slate-300 pt-0.5">
+              <span>Bruto: <strong className="text-[#002B5B] dark:text-white font-semibold">R$ {formatMoney(dashboard.lucroBruto)}</strong></span>
+              <span className={`font-bold text-[11px] ${dashboard.margemLucro >= 0 ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'}`}>
+                {dashboard.margemLucro.toFixed(1)}% margem
+              </span>
             </div>
           </div>
-          {/* Lucro Líquido em Destaque */}
-          <p className={`text-2xl font-extrabold num-tabular ${
-            dashboard.lucroLiquido >= 0 ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'
-          }`}>
-            R$ {formatMoney(dashboard.lucroLiquido)}
-          </p>
-          {/* Lucro Bruto em Caixa Menor */}
-          <div className="flex items-center justify-between text-xs text-[#5E6878] dark:text-slate-300 pt-0.5">
-            <span>Bruto: <strong className="text-[#002B5B] dark:text-white font-semibold">R$ {formatMoney(dashboard.lucroBruto)}</strong></span>
-            <span className={`font-bold text-[11px] ${dashboard.margemLucro >= 0 ? 'text-[#2F9E6D] dark:text-emerald-400' : 'text-[#C63B3B] dark:text-rose-400'}`}>
-              {dashboard.margemLucro.toFixed(1)}% margem
-            </span>
-          </div>
-        </div>
+          </>
+        )}
 
-        {/* KPI 4: Contas a Pagar com Redirecionamento Direto */}
-        <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 relative group hover:border-[#C63B3B]/40 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
-              Contas a Pagar
-            </span>
-            <button
-              type="button"
-              onClick={handleIrParaDespesas}
-              title="Ir para Financeiro de Despesas"
-              className="w-9 h-9 rounded-xl bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 hover:bg-[#C63B3B] hover:text-white dark:hover:bg-rose-600 flex items-center justify-center transition-colors"
-            >
-              <ArrowUpRight className="w-5 h-5" />
-            </button>
+        {dashboard.podeVerContas && (
+          <>
+          {/* KPI 4: Contas a Pagar com Redirecionamento Direto */}
+          <div className="bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-2 relative group hover:border-[#C63B3B]/40 transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#5E6878] dark:text-[#9BBEC8] uppercase tracking-wider">
+                Contas a Pagar
+              </span>
+              <button
+                type="button"
+                onClick={handleIrParaDespesas}
+                title="Ir para Financeiro de Despesas"
+                className="w-9 h-9 rounded-xl bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 hover:bg-[#C63B3B] hover:text-white dark:hover:bg-rose-600 flex items-center justify-center transition-colors"
+              >
+                <ArrowUpRight className="w-5 h-5" />
+              </button>
+            </div>
+            {/* Total a Pagar em Destaque */}
+            <p className="text-2xl font-extrabold text-[#C63B3B] dark:text-rose-400 num-tabular">
+              R$ {formatMoney(dashboard.totalContasAPagar)}
+            </p>
+            <div className="flex items-center justify-between text-xs pt-0.5">
+              <span className="text-[#5E6878] dark:text-slate-300">
+                {dashboard.despesasPendentesCount} títulos pendentes
+                {dashboard.contasVencidas > 0 && (
+                  <strong className="text-[#C63B3B] dark:text-rose-400"> · {dashboard.contasVencidas} vencidos</strong>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={handleIrParaDespesas}
+                className="text-xs font-bold text-[#C63B3B] dark:text-rose-400 hover:underline flex items-center gap-0.5"
+              >
+                Ver Despesas <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
           </div>
-          {/* Total a Pagar em Destaque */}
-          <p className="text-2xl font-extrabold text-[#C63B3B] dark:text-rose-400 num-tabular">
-            R$ {formatMoney(dashboard.totalContasAPagar)}
-          </p>
-          <div className="flex items-center justify-between text-xs pt-0.5">
-            <span className="text-[#5E6878] dark:text-slate-300">{dashboard.despesasPendentesCount} títulos pendentes</span>
-            <button
-              type="button"
-              onClick={handleIrParaDespesas}
-              className="text-xs font-bold text-[#C63B3B] dark:text-rose-400 hover:underline flex items-center gap-0.5"
-            >
-              Ver Despesas <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
+          </>
+        )}
+
       </div>
 
       {/* ========================================================
@@ -538,7 +468,7 @@ export const OverviewPage: React.FC = () => {
           ======================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Relatório 1: Transações de Venda no Período */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-4 transition-colors">
+        <div className={`${dashboard.podeVerContas ? 'lg:col-span-7' : 'lg:col-span-12'} bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-4 transition-colors`}>
           <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-[#ECF3F6] dark:bg-sky-500/20 text-[#427D9D] dark:text-sky-300 flex items-center justify-center">
@@ -561,13 +491,13 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           <div className="space-y-2.5">
-            {isLoadingVendas ? (
+            {isLoading ? (
               <p className="text-xs text-[#5E6878] dark:text-slate-400 py-6 text-center">Carregando transações...</p>
-            ) : filteredVendas.length === 0 ? (
+            ) : dashboard.ultimasVendas.length === 0 ? (
               <p className="text-xs text-[#5E6878] dark:text-slate-400 py-6 text-center">Nenhuma venda encontrada no período selecionado.</p>
             ) : (
-              filteredVendas.slice(0, 5).map((venda) => {
-                const clienteNome = venda.cliente_nome || (venda.cliente_id ? pessoasMap.get(venda.cliente_id)?.nome : 'Consumidor Final') || 'Consumidor Final';
+              dashboard.ultimasVendas.map((venda) => {
+                const clienteNome = venda.cliente_nome || 'Consumidor Final';
 
                 return (
                   <div
@@ -614,222 +544,245 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Relatório 2: Contas a Pagar (Despesas do Período) com Redirecionamento */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-4 transition-colors">
-          <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 flex items-center justify-center">
-                <Receipt className="w-4 h-4" />
+        {dashboard.podeVerContas && (
+          <>
+          {/* Relatório 2: Contas a Pagar (Despesas do Período) com Redirecionamento */}
+          <div className="lg:col-span-5 bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-4 transition-colors">
+            <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 flex items-center justify-center">
+                  <Receipt className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#002B5B] dark:text-white text-sm">Contas a Pagar</h3>
+                  <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Em aberto até o fim do período, as mais urgentes primeiro</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-bold text-[#002B5B] dark:text-white text-sm">Contas a Pagar no Período</h3>
-                <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Compromissos financeiros e despesas</p>
-              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleIrParaDespesas}
+                rightIcon={<ExternalLink className="w-3.5 h-3.5" />}
+                className="text-xs font-bold text-[#C63B3B] dark:text-rose-400 border-[#C63B3B]/30 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20"
+              >
+                Ver Despesas
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleIrParaDespesas}
-              rightIcon={<ExternalLink className="w-3.5 h-3.5" />}
-              className="text-xs font-bold text-[#C63B3B] dark:text-rose-400 border-[#C63B3B]/30 hover:bg-[#FBE6E6] dark:hover:bg-rose-500/20"
-            >
-              Ver Despesas
-            </Button>
-          </div>
 
-          <div className="space-y-2.5">
-            {isLoadingTitulos ? (
-              <p className="text-xs text-[#5E6878] dark:text-slate-400 py-6 text-center">Carregando contas a pagar...</p>
-            ) : dashboard.contasAPagarList.length === 0 ? (
-              <div className="text-center py-6 space-y-1">
-                <CheckCircle2 className="w-7 h-7 text-[#2F9E6D] dark:text-emerald-400 mx-auto" />
-                <p className="text-xs font-bold text-[#002B5B] dark:text-white">Nenhuma Conta a Pagar</p>
-                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">Nenhuma despesa registrada para o período selecionado.</p>
-              </div>
-            ) : (
-              dashboard.contasAPagarList.slice(0, 5).map((titulo) => {
-                const vencido = isTituloVencido(titulo);
-                const pessoaNome = titulo.pessoa_nome || (titulo.pessoa_id ? pessoasMap.get(titulo.pessoa_id)?.nome : 'Geral') || 'Geral';
-                const catNome = titulo.categoria_nome || (titulo.categoria_id ? categoriasMap.get(titulo.categoria_id)?.nome : 'Despesa') || 'Despesa';
+            <div className="space-y-2.5">
+              {isLoading ? (
+                <p className="text-xs text-[#5E6878] dark:text-slate-400 py-6 text-center">Carregando contas a pagar...</p>
+              ) : dashboard.contasAPagarList.length === 0 ? (
+                <div className="text-center py-6 space-y-1">
+                  <CheckCircle2 className="w-7 h-7 text-[#2F9E6D] dark:text-emerald-400 mx-auto" />
+                  <p className="text-xs font-bold text-[#002B5B] dark:text-white">Nenhuma Conta a Pagar</p>
+                  <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">Nenhuma despesa em aberto vencendo até o fim do período.</p>
+                </div>
+              ) : (
+                dashboard.contasAPagarList.map((titulo) => {
+                  const vencido = estaVencido(titulo);
+                  const pessoaNome = titulo.pessoa_nome || 'Geral';
+                  const catNome = titulo.categoria_nome || 'Despesa';
 
-                return (
-                  <div
-                    key={titulo.id}
-                    className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10 flex items-center justify-between hover:bg-[#F4F7FA] dark:hover:bg-white/10 transition-colors"
-                  >
-                    <div className="space-y-0.5 max-w-[60%]">
-                      <span className="font-bold text-[#002B5B] dark:text-white text-xs block truncate" title={titulo.descricao}>
-                        {titulo.descricao}
-                      </span>
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
-                        <span className="truncate">{pessoaNome}</span>
-                        <span>&bull;</span>
-                        <span className="text-[10px] bg-[#EDF1F6] dark:bg-white/15 px-1.5 py-0.2 rounded font-medium text-[#002B5B] dark:text-white">
-                          {catNome}
+                  return (
+                    <div
+                      key={titulo.id}
+                      className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10 flex items-center justify-between hover:bg-[#F4F7FA] dark:hover:bg-white/10 transition-colors"
+                    >
+                      <div className="space-y-0.5 max-w-[60%]">
+                        <span className="font-bold text-[#002B5B] dark:text-white text-xs block truncate" title={titulo.descricao}>
+                          {titulo.descricao}
                         </span>
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">
+                          <span className="truncate">{pessoaNome}</span>
+                          <span>&bull;</span>
+                          <span className="text-[10px] bg-[#EDF1F6] dark:bg-white/15 px-1.5 py-0.2 rounded font-medium text-[#002B5B] dark:text-white">
+                            {catNome}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right flex items-center gap-2.5">
+                        <div className="flex flex-col items-end">
+                          <span className="font-extrabold text-[#C63B3B] dark:text-rose-400 text-sm num-tabular">
+                            - R$ {formatMoney(titulo.valor)}
+                          </span>
+                          <span className={`text-[10px] ${vencido ? 'text-[#C63B3B] dark:text-rose-400 font-bold' : 'text-[#5E6878] dark:text-[#9BBEC8]'}`}>
+                            Venc: {formatDate(titulo.data_vencimento)}
+                          </span>
+                        </div>
+                        <Badge variant={titulo.status === 'pago' ? 'success' : vencido ? 'danger' : 'warning'}>
+                          {vencido ? 'Vencido' : titulo.status}
+                        </Badge>
                       </div>
                     </div>
-
-                    <div className="text-right flex items-center gap-2.5">
-                      <div className="flex flex-col items-end">
-                        <span className="font-extrabold text-[#C63B3B] dark:text-rose-400 text-sm num-tabular">
-                          - R$ {formatMoney(titulo.valor)}
-                        </span>
-                        <span className={`text-[10px] ${vencido ? 'text-[#C63B3B] dark:text-rose-400 font-bold' : 'text-[#5E6878] dark:text-[#9BBEC8]'}`}>
-                          Venc: {formatDate(titulo.data_vencimento)}
-                        </span>
-                      </div>
-                      <Badge variant={titulo.status === 'pago' ? 'success' : vencido ? 'danger' : 'warning'}>
-                        {vencido ? 'Vencido' : titulo.status}
-                      </Badge>
-                    </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
+          </>
+        )}
+
       </div>
 
       {/* ========================================================
           RELATÓRIOS DO DASHBOARD (GRID 2: ESTOQUE CRÍTICO & DRE LUCRO)
           ======================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Relatório 3: Estoque Crítico (Quantidade Mínima e Estoque Atual) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#00244D] rounded-xl border border-[#C63B3B]/20 dark:border-[#C63B3B]/40 p-5 shadow-xs space-y-4 transition-colors">
-          <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 flex items-center justify-center">
-                <AlertTriangle className="w-4 h-4" />
+        {dashboard.podeVerEstoque && (
+          <>
+          {/* Relatório 3: Estoque Crítico (Quantidade Mínima e Estoque Atual) */}
+          <div className={`${dashboard.podeVerResultado ? 'lg:col-span-7' : 'lg:col-span-12'} bg-white dark:bg-[#00244D] rounded-xl border border-[#C63B3B]/20 dark:border-[#C63B3B]/40 p-5 shadow-xs space-y-4 transition-colors`}>
+            <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#FBE6E6] dark:bg-rose-500/20 text-[#C63B3B] dark:text-rose-400 flex items-center justify-center">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#C63B3B] dark:text-rose-400 text-sm">Estoque Crítico (Abaixo do Mínimo)</h3>
+                  <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">
+                  {dashboard.totalProdutosCriticos > dashboard.produtosCriticos.length
+                    ? `${dashboard.totalProdutosCriticos} itens no mínimo ou abaixo — os ${dashboard.produtosCriticos.length} mais urgentes`
+                    : 'Comparativo entre saldo atual e estoque mínimo de segurança'}
+                </p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-bold text-[#C63B3B] dark:text-rose-400 text-sm">Estoque Crítico (Abaixo do Mínimo)</h3>
-                <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Comparativo entre saldo atual e estoque mínimo de segurança</p>
-              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate('/produtos')}
+                className="text-xs font-bold text-[#C63B3B] dark:text-rose-400 dark:hover:bg-rose-500/20"
+              >
+                Ir ao Estoque
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/produtos')}
-              className="text-xs font-bold text-[#C63B3B] dark:text-rose-400 dark:hover:bg-rose-500/20"
-            >
-              Ir ao Estoque
-            </Button>
-          </div>
 
-          <div className="space-y-2.5">
-            {isLoadingProdutos ? (
-              <p className="text-xs text-[#5E6878] dark:text-slate-400 py-6 text-center">Verificando estoque...</p>
-            ) : dashboard.produtosCriticos.length === 0 ? (
-              <div className="text-center py-6 space-y-1">
-                <CheckCircle2 className="w-7 h-7 text-[#2F9E6D] dark:text-emerald-400 mx-auto" />
-                <p className="text-xs font-bold text-[#002B5B] dark:text-white">Estoque Totalmente Abastecido</p>
-                <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">Nenhum item está abaixo do limite de segurança cadastrado.</p>
-              </div>
-            ) : (
-              dashboard.produtosCriticos.map((p) => {
-                const saldoAtual = toNumber(p.saldo_atual ?? p.estoque_atual ?? 0);
-                const qtdMinima = toNumber(p.estoque_minimo ?? 0);
+            <div className="space-y-2.5">
+              {isLoading ? (
+                <p className="text-xs text-[#5E6878] dark:text-slate-400 py-6 text-center">Verificando estoque...</p>
+              ) : dashboard.produtosCriticos.length === 0 ? (
+                <div className="text-center py-6 space-y-1">
+                  <CheckCircle2 className="w-7 h-7 text-[#2F9E6D] dark:text-emerald-400 mx-auto" />
+                  <p className="text-xs font-bold text-[#002B5B] dark:text-white">Estoque Totalmente Abastecido</p>
+                  <p className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">Nenhum item está abaixo do limite de segurança cadastrado.</p>
+                </div>
+              ) : (
+                dashboard.produtosCriticos.map((p) => {
+                  const saldoAtual = toNumber(p.saldo_atual);
+                  const qtdMinima = toNumber(p.estoque_minimo);
 
-                return (
-                  <div
-                    key={p.id}
-                    className="p-3.5 rounded-xl bg-[#FBE6E6]/60 dark:bg-[#C63B3B]/10 border border-[#C63B3B]/20 dark:border-[#C63B3B]/30 flex items-center justify-between hover:border-[#C63B3B]/40 transition-colors"
-                  >
-                    <div className="space-y-0.5">
-                      <span className="font-bold text-[#002B5B] dark:text-white text-xs block">{p.nome}</span>
-                      <span className="text-[#5E6878] dark:text-[#9BBEC8] mono text-[11px]">SKU: {p.sku}</span>
-                    </div>
-
-                    <div className="flex items-center gap-4 text-right">
-                      {/* Estoque Atual */}
-                      <div className="flex flex-col items-end">
-                        <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] uppercase font-semibold">Estoque Atual</span>
-                        <span className="font-extrabold text-[#C63B3B] dark:text-rose-400 text-sm num-tabular">
-                          {saldoAtual} {p.unidade_medida}
-                        </span>
+                  return (
+                    <div
+                      key={p.id}
+                      className="p-3.5 rounded-xl bg-[#FBE6E6]/60 dark:bg-[#C63B3B]/10 border border-[#C63B3B]/20 dark:border-[#C63B3B]/30 flex items-center justify-between hover:border-[#C63B3B]/40 transition-colors"
+                    >
+                      <div className="space-y-0.5">
+                        <span className="font-bold text-[#002B5B] dark:text-white text-xs block">{p.nome}</span>
+                        <span className="text-[#5E6878] dark:text-[#9BBEC8] mono text-[11px]">SKU: {p.sku}</span>
                       </div>
 
-                      {/* Quantidade Mínima */}
-                      <div className="flex flex-col items-end pl-3 border-l border-[#C63B3B]/20 dark:border-white/10">
-                        <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] uppercase font-semibold">Quantidade Mínima</span>
-                        <span className="font-bold text-[#002B5B] dark:text-white text-sm num-tabular">
-                          {qtdMinima} {p.unidade_medida}
-                        </span>
+                      <div className="flex items-center gap-4 text-right">
+                        {/* Estoque Atual */}
+                        <div className="flex flex-col items-end">
+                          <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] uppercase font-semibold">Estoque Atual</span>
+                          <span className="font-extrabold text-[#C63B3B] dark:text-rose-400 text-sm num-tabular">
+                            {saldoAtual} {p.unidade_medida}
+                          </span>
+                        </div>
+
+                        {/* Quantidade Mínima */}
+                        <div className="flex flex-col items-end pl-3 border-l border-[#C63B3B]/20 dark:border-white/10">
+                          <span className="text-[10px] text-[#5E6878] dark:text-[#9BBEC8] uppercase font-semibold">Quantidade Mínima</span>
+                          <span className="font-bold text-[#002B5B] dark:text-white text-sm num-tabular">
+                            {qtdMinima} {p.unidade_medida}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
+          </>
+        )}
 
-        {/* Relatório 4: Demonstrativo de Lucratividade & DRE Resumido */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-4 transition-colors">
-          <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300 flex items-center justify-center">
-                <BarChart3 className="w-4 h-4" />
+        {dashboard.podeVerResultado && (
+          <>
+          {/* Relatório 4: Demonstrativo de Lucratividade & DRE Resumido */}
+          <div className={`${dashboard.podeVerEstoque ? 'lg:col-span-5' : 'lg:col-span-12'} bg-white dark:bg-[#00244D] rounded-xl border border-[#002B5B]/10 dark:border-white/15 p-5 shadow-xs space-y-4 transition-colors`}>
+            <div className="flex items-center justify-between pb-3 border-b border-[#002B5B]/8 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-[#E4F4EC] dark:bg-emerald-500/20 text-[#2F9E6D] dark:text-emerald-300 flex items-center justify-center">
+                  <BarChart3 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#002B5B] dark:text-white text-sm">Demonstrativo de Lucratividade</h3>
+                  <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Composição de receita, custos e resultado</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-bold text-[#002B5B] dark:text-white text-sm">Demonstrativo de Lucratividade</h3>
-                <p className="text-xs text-[#5E6878] dark:text-[#9BBEC8]">Composição de receita, custos e resultado</p>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/financeiro')}
-              className="text-xs font-bold dark:text-white dark:hover:bg-white/10"
-            >
-              Financeiro
-            </Button>
-          </div>
-
-          <div className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
-              <span className="font-medium text-[#5E6878] dark:text-slate-300">(+) Receita Bruta de Vendas</span>
-              <span className="font-bold text-[#002B5B] dark:text-white num-tabular">R$ {formatMoney(dashboard.faturamentoBruto)}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate('/financeiro')}
+                className="text-xs font-bold dark:text-white dark:hover:bg-white/10"
+              >
+                Financeiro
+              </Button>
             </div>
 
-            <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
-              <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Descontos Concedidos</span>
-              <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalDescontos)}</span>
-            </div>
-
-            {dashboard.totalTaxasPagamento > 0 && (
+            <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
-                <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Taxas de Pagamento / Operadoras</span>
-                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalTaxasPagamento)}</span>
+                <span className="font-medium text-[#5E6878] dark:text-slate-300">(+) Receita Bruta de Vendas</span>
+                <span className="font-bold text-[#002B5B] dark:text-white num-tabular">R$ {formatMoney(dashboard.faturamentoBruto)}</span>
               </div>
-            )}
 
-            <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#ECF3F6] dark:bg-white/10 font-bold text-[#002B5B] dark:text-white">
-              <span>(=) Receita Líquida Realizada</span>
-              <span className="num-tabular">R$ {formatMoney(dashboard.faturamentoLiquido)}</span>
-            </div>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
+                <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Descontos Concedidos</span>
+                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalDescontos)}</span>
+              </div>
 
-            <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
-              <span className="font-medium text-[#5E6878] dark:text-slate-300">(-) Custo das Mercadorias (CMV)</span>
-              <span className="font-bold text-[#5E6878] dark:text-slate-300 num-tabular">- R$ {formatMoney(dashboard.custoMercadorias)}</span>
-            </div>
+              {dashboard.totalTaxasPagamento > 0 && (
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
+                  <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Taxas de Pagamento / Operadoras</span>
+                  <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.totalTaxasPagamento)}</span>
+                </div>
+              )}
 
-            <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
-              <span className="font-medium text-[#C63B3B] dark:text-rose-400">(-) Despesas Pagas no Período</span>
-              <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.despesasPagas)}</span>
-            </div>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#ECF3F6] dark:bg-white/10 font-bold text-[#002B5B] dark:text-white">
+                <span>(=) Receita Líquida Realizada</span>
+                <span className="num-tabular">R$ {formatMoney(dashboard.faturamentoLiquido)}</span>
+              </div>
 
-            <div className={`flex items-center justify-between p-3 rounded-xl border font-extrabold text-sm ${
-              dashboard.lucroLiquido >= 0
-                ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 border-[#2F9E6D]/20 dark:border-emerald-500/30 text-[#2F9E6D] dark:text-emerald-300'
-                : 'bg-[#FBE6E6] dark:bg-rose-500/20 border-[#C63B3B]/20 dark:border-rose-500/30 text-[#C63B3B] dark:text-rose-400'
-            }`}>
-              <span>(=) Lucro Líquido do Período</span>
-              <span className="num-tabular">R$ {formatMoney(dashboard.lucroLiquido)}</span>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
+                <span className="font-medium text-[#5E6878] dark:text-slate-300">(-) Custo das Mercadorias (CMV)</span>
+                <span className="font-bold text-[#5E6878] dark:text-slate-300 num-tabular">- R$ {formatMoney(dashboard.custoMercadorias)}</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-white/5 border border-[#002B5B]/5 dark:border-white/10">
+                <span
+                  className="font-medium text-[#C63B3B] dark:text-rose-400"
+                  title="Compras de mercadoria para revenda não entram aqui: o custo delas já está no CMV."
+                >
+                  (-) Despesas Operacionais Pagas
+                </span>
+                <span className="font-bold text-[#C63B3B] dark:text-rose-400 num-tabular">- R$ {formatMoney(dashboard.despesasOperacionais)}</span>
+              </div>
+
+              <div className={`flex items-center justify-between p-3 rounded-xl border font-extrabold text-sm ${
+                dashboard.lucroLiquido >= 0
+                  ? 'bg-[#E4F4EC] dark:bg-emerald-500/20 border-[#2F9E6D]/20 dark:border-emerald-500/30 text-[#2F9E6D] dark:text-emerald-300'
+                  : 'bg-[#FBE6E6] dark:bg-rose-500/20 border-[#C63B3B]/20 dark:border-rose-500/30 text-[#C63B3B] dark:text-rose-400'
+              }`}>
+                <span>(=) Lucro Líquido do Período</span>
+                <span className="num-tabular">R$ {formatMoney(dashboard.lucroLiquido)}</span>
+              </div>
             </div>
           </div>
-        </div>
+          </>
+        )}
+
       </div>
     </div>
   );

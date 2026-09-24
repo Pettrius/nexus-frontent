@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { financeiroService } from '../../services/financeiroService';
 import { recorte } from '../../services/paginacao';
+import { estaVencido } from '../../utils/titulos';
 import { useDebounce } from '../../hooks/useDebounce';
 import { TituloFinanceiro } from '../../types/financeiro';
 import { formatMoney, toNumber } from '../../utils/formatters';
@@ -123,17 +124,6 @@ export const FinanceiroPage: React.FC = () => {
     queryFn: financeiroService.obterResumo,
   });
 
-
-  // Helper para verificar se um título está vencido
-  const isVencido = (titulo: TituloFinanceiro): boolean => {
-    if (titulo.status !== 'pendente') return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const [y, m, d] = (titulo.data_vencimento || '').split('-').map(Number);
-    if (!y || !m || !d) return false;
-    const venc = new Date(y, m - 1, d, 23, 59, 59);
-    return venc < today;
-  };
 
   // Mutations
   const liquidarMutation = useMutation({
@@ -653,7 +643,7 @@ export const FinanceiroPage: React.FC = () => {
               titulos.map((titulo) => {
                 const pessoaNome = titulo.pessoa_nome || 'Não vinculado';
                 const categoriaNome = titulo.categoria_nome || 'Geral';
-                const vencido = isVencido(titulo);
+                const vencido = estaVencido(titulo);
                 const isReceita = titulo.tipo === 'receita';
                 // Título de venda: valor e vencimento pertencem à venda, não ao financeiro.
                 const origemVenda = Boolean(titulo.venda_id);

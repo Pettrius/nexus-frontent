@@ -18,6 +18,8 @@ export interface CategoriaFinanceira {
   nome: string;
   tipo: 'receita' | 'despesa';
   descricao?: string;
+  /** Compra de mercadoria para revenda: entra no CMV, não nas despesas do resultado. */
+  custo_mercadoria: boolean;
 }
 
 export type CategoriaFinanceiraPayload = Omit<CategoriaFinanceira, 'id'>;

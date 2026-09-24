@@ -65,6 +65,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
     nome: '',
     tipo: 'despesa',
     descricao: '',
+    custo_mercadoria: false,
   });
 
   // Queries
@@ -162,7 +163,7 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
   function fecharCategoriaForm() {
     setIsAddingCategoria(false);
     setCategoriaEditandoId(null);
-    setCategoriaData({ nome: '', tipo: 'despesa', descricao: '' });
+    setCategoriaData({ nome: '', tipo: 'despesa', descricao: '', custo_mercadoria: false });
     setErrorMsg(null);
   }
 
@@ -181,7 +182,12 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
   };
 
   const abrirEdicaoCategoria = (c: CategoriaFinanceira) => {
-    setCategoriaData({ nome: c.nome, tipo: c.tipo, descricao: c.descricao || '' });
+    setCategoriaData({
+      nome: c.nome,
+      tipo: c.tipo,
+      descricao: c.descricao || '',
+      custo_mercadoria: c.custo_mercadoria,
+    });
     setCategoriaEditandoId(c.id);
     setIsAddingCategoria(true);
     setErrorMsg(null);
@@ -499,7 +505,14 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                   <Select
                     label="Tipo *"
                     value={categoriaData.tipo}
-                    onChange={(e) => setCategoriaData({ ...categoriaData, tipo: e.target.value as 'receita' | 'despesa' })}
+                    onChange={(e) => {
+                      const tipo = e.target.value as 'receita' | 'despesa';
+                      setCategoriaData({
+                        ...categoriaData,
+                        tipo,
+                        custo_mercadoria: tipo === 'despesa' && categoriaData.custo_mercadoria,
+                      });
+                    }}
                     options={[
                       { label: 'Despesa (Saída)', value: 'despesa' },
                       { label: 'Receita (Entrada)', value: 'receita' },
@@ -513,6 +526,22 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                   value={categoriaData.descricao || ''}
                   onChange={(e) => setCategoriaData({ ...categoriaData, descricao: e.target.value })}
                 />
+
+                {categoriaData.tipo === 'despesa' && (
+                  <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#002B5B]/10 dark:border-white/15 bg-white dark:bg-[#00244D] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 w-4 h-4 accent-[#002B5B]"
+                      checked={categoriaData.custo_mercadoria}
+                      onChange={(e) => setCategoriaData({ ...categoriaData, custo_mercadoria: e.target.checked })}
+                    />
+                    <span className="text-xs text-[#2E3644] dark:text-slate-200">
+                      <strong className="block text-[#002B5B] dark:text-white">Compra de mercadoria para revenda</strong>
+                      O custo do que é vendido já aparece no CMV do dashboard. Marque aqui para que estas
+                      compras não sejam descontadas do lucro uma segunda vez como despesa.
+                    </span>
+                  </label>
+                )}
 
                 <FormErrorAlert error={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
@@ -553,6 +582,11 @@ export const ConfiguracoesFinanceirasModal: React.FC<ConfiguracoesFinanceirasMod
                       <div>
                         <span className="font-bold text-[#002B5B] dark:text-white block text-sm">{c.nome}</span>
                         {c.descricao && <span className="text-[11px] text-[#5E6878] dark:text-[#9BBEC8]">{c.descricao}</span>}
+                        {c.custo_mercadoria && (
+                          <span className="text-[11px] font-semibold text-[#427D9D] dark:text-sky-300 block">
+                            Compra de mercadoria · entra no CMV
+                          </span>
+                        )}
                       </div>
                     </div>
 
